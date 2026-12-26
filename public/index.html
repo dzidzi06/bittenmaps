@@ -129,15 +129,39 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
   const width=1000;
   const bounds=$('map').getBoundingClientRect();
   const height=Math.max(760,width*bounds.height/Math.max(1,bounds.width));
-  const pad=24;
-  svg.attr('viewBox','0 0 '+width+' '+height).attr('preserveAspectRatio','xMidYMid meet');
-  const root=d3.hierarchy({children:items}).sum(d=>Math.max(0,Number(radiusValue(d))||0));
-  const packed=d3.pack().size([width-pad*2,height-pad*2]).padding(12)(root).leaves();
-  const groups=svg.selectAll('g.bubble').data(packed).join('g')
+  const pad=18;
+  svg.attr('viewBox','0 0 '+width+' '+height).attr('preserveAspectRatio','none');
+  const count=items.length;
+  if(!count) return;
+  // Grille adaptative : les bulles sont réparties sur toute la surface,
+  // au lieu d'être regroupées dans un amas circulaire.
+  const columns=Math.max(1,Math.ceil(Math.sqrt(count*width/height)));
+  const rows=Math.ceil(count/columns);
+  const cellW=(width-pad*2)/columns;
+  const cellH=(height-pad*2)/rows;
+  const cell=Math.min(cellW,cellH);
+  const values=items.map(d=>Math.max(0,Number(radiusValue(d))||0));
+  const minV=Math.min(...values), maxV=Math.max(...values);
+  const scale=d3.scaleSqrt()
+    .domain([Math.max(0,minV),Math.max(minV+0.000001,maxV)])
+    .range([cell*.19,cell*.43]);
+  const nodes=items.map((data,i)=>{
+    const col=i%columns, row=Math.floor(i/columns);
+    const jitterX=((i*37)%11-5)*cellW*.025;
+    const jitterY=((i*19)%9-4)*cellH*.018;
+    return {
+      data,
+      x:pad+cellW*(col+.5)+jitterX,
+      y:pad+cellH*(row+.5)+jitterY,
+      r:scale(Math.max(0,Number(radiusValue(data))||0)),
+      phase:i*1.37
+    };
+  });
+  const groups=svg.selectAll('g.bubble').data(nodes).join('g')
     .attr('class','bubble')
-    .attr('transform',d=>'translate('+(d.x+pad)+','+(d.y+pad)+')');
+    .attr('transform',d=>'translate('+d.x+','+d.y+')');
   const motion=groups.append('g').attr('class','bubble-motion')
-    .style('animation-delay',(d,i)=>'-'+((i%29)*.16)+'s');
+    .style('animation-delay',(d,i)=>'-'+((i%31)*.17)+'s');
   motion.append('circle')
     .attr('class','bubble-live')
     .attr('r',d=>d.r)
@@ -145,7 +169,7 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     .attr('fill-opacity',.96)
     .on('click',(event,d)=>clickValue(d.data))
     .append('title').text(d=>tooltipValue(d.data));
-  motion.filter(d=>d.r>17).append('text')
+  motion.filter(d=>d.r>15).append('text')
     .attr('class','map-label')
     .attr('text-anchor','middle')
     .attr('dy','.35em')
