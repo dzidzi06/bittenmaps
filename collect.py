@@ -1,6 +1,7 @@
 import json
 import os
 import statistics
+import time
 from collections import defaultdict
 from datetime import datetime, timezone
 
@@ -8,6 +9,9 @@ import bittensor as bt
 from scalecodec.utils.ss58 import ss58_encode
 
 MODULE = "SubtensorModule"
+NETWORK = "archive"
+PAGE = 200
+RETRIES = 8
 
 
 def plain(x):
@@ -35,26 +39,50 @@ def number(x):
 
 
 def main():
-    subtensor = bt.Subtensor(network="finney")
-    substrate = subtensor.substrate
-    block = substrate.get_chain_head()
+    subtensor = bt.Subtensor(network=NETWORK)
+    block = subtensor.substrate.get_chain_head()
 
     def read(name):
+        nonlocal subtensor
         print(f"Lecture de {name}", flush=True)
         count = 0
-        for key, value in substrate.query_map(MODULE, name, block_hash=block, page_size=1000):
-            count += 1
-            yield key, value
-        print(f"  {count} lignes", flush=True)
+        start = None
+        failures = 0
+        while True:
+            try:
+                result = subtensor.substrate.query_map(
+                    MODULE, name, block_hash=block, page_size=PAGE, start_key=start
+                )
+                records = list(result.records)
+            except Exception as error:
+                failures += 1
+                print(f"  erreur apres {count} lignes (essai {failures}): {error}", flush=True)
+                if failures >= RETRIES:
+                    raise
+                time.sleep(min(60, 5 * failures))
+                try:
+                    subtensor = bt.Subtensor(network=NETWORK)
+                except Exception as reconnect_error:
+                    print(f"  reconnexion impossible: {reconnect_error}", flush=True)
+                continue
+            failures = 0
+            for record in records:
+                yield record
+            count += len(records)
+            if records and count % 10000 < PAGE:
+                print(f"  {count} lignes...", flush=True)
+            if len(records) < PAGE or result.last_key == start:
+                break
+            start = result.last_key
+        print(f"  {count} lignes au total", flush=True)
 
     # Taille de chaque pool (hotkey, subnet)
     pool_alpha = {(address(k[0]), int(plain(k[1]))): number(v) for k, v in read("TotalHotkeyAlpha")}
     pool_shares = {}
-    for name in ("TotalHotkeyShares", "TotalHotkeySharesV2"):
-        for k, v in read(name):
-            n = number(v)
-            if n:
-                pool_shares[(address(k[0]), int(plain(k[1])))] = n
+    for k, v in read("TotalHotkeySharesV2"):
+        n = number(v)
+        if n:
+            pool_shares[(address(k[0]), int(plain(k[1])))] = n
 
     # Les lignes d'un pool ferme puis rouvert ne valent plus rien
     pool_epoch = {(address(k[0]), int(plain(k[1]))): int(plain(v)) for k, v in read("AlphaSharePoolEpoch")}
@@ -62,18 +90,15 @@ def main():
     for k, v in read("AlphaShareEpoch"):
         row_epoch[(address(k[0]), address(k[1]), int(plain(k[2])))] = int(plain(v))
 
-    shares = {}
-    for name in ("Alpha", "AlphaV2"):
-        for k, v in read(name):
-            netuid = int(plain(k[2]))
-            if netuid == 0:
-                continue
-            n = number(v)
-            if n:
-                shares[(address(k[0]), address(k[1]), netuid)] = n
-
     stakes = defaultdict(lambda: defaultdict(float))
-    for (hotkey, coldkey, netuid), share in shares.items():
+    for k, v in read("AlphaV2"):
+        netuid = int(plain(k[2]))
+        if netuid == 0:
+            continue
+        share = number(v)
+        if not share:
+            continue
+        hotkey, coldkey = address(k[0]), address(k[1])
         pool = (hotkey, netuid)
         epoch = pool_epoch.get(pool, 0)
         if epoch and row_epoch.get((hotkey, coldkey, netuid), 0) != epoch:
@@ -86,7 +111,7 @@ def main():
         expected[netuid] += alpha / 1e9
 
     names = {}
-    for info in subtensor.get_all_metagraphs_info():
+    for info in subtensor.get_all_metagraphs_info(block=subtensor.substrate.get_block_number(block)):
         if info is None or info.netuid == 0:
             continue
         name = info.name
