@@ -31,7 +31,7 @@ select{min-width:min(100%,290px);max-width:100%}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 .muted{color:var(--muted);font-size:13px}
-#map{width:100%;height:min(68vh,720px);min-height:420px;display:block;overflow:visible}
+#map{width:100%;height:min(78vh,820px);min-height:480px;display:block;overflow:visible}
 circle{stroke:rgba(255,255,255,.25);stroke-width:1;cursor:pointer;transition:stroke .15s,opacity .15s}
 circle:hover{stroke:#fff;stroke-width:2.5;opacity:.92}
 .map-label{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:650;font-size:12px}
@@ -41,7 +41,7 @@ circle:hover{stroke:#fff;stroke-width:2.5;opacity:.92}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:12px}
 .hidden{display:none!important}
-@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.panel{padding:12px}#map{height:58vh;min-height:340px}.panel-head{display:block}}
+@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.panel{padding:12px}#map{height:68vh;min-height:390px}.panel-head{display:block}}
 </style>
 </head>
 <body>
@@ -72,7 +72,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
       </div>
       <div class="muted" id="map-context"></div>
     </div>
-    <svg id="map" viewBox="0 0 900 680" role="img" aria-label="Carte interactive en bulles"></svg>
+    <svg id="map" viewBox="0 0 1000 760" role="img" aria-label="Carte interactive en bulles"></svg>
     <div id="info" aria-live="polite">Chargement des données…</div>
     <div class="legend" id="legend">
       <span><i class="dot" style="background:#5b91f5"></i>Subnet</span>
@@ -118,8 +118,8 @@ function setMapHeading(title,subtitle,context='') {
   $('map-context').textContent=context;
 }
 function clearMap() { svg.selectAll('*').remove(); }
-function pack(nodes, accessor, width=900, height=680) {
-  return d3.pack().size([width-24,height-24]).padding(4)(
+function pack(nodes, accessor, width=1000, height=760) {
+  return d3.pack().size([width-24,height-24]).padding(2)(
     d3.hierarchy({children:nodes}).sum(accessor)
   ).leaves();
 }
