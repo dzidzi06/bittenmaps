@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import statistics
 import time
@@ -13,6 +14,8 @@ NETWORK = "archive"
 PAGE = 200
 RETRIES = 8
 DISPLAY_HOLDERS = 100
+REJECTED_MESSAGE = "Donnees ecartees : les totaux ne concordent pas."
+EMPTY_MESSAGE = "Aucun stake trouve sur ce subnet."
 
 
 def plain(x):
@@ -37,6 +40,45 @@ def number(x):
             return int(plain(x["mantissa"])) * 10.0 ** int(plain(x["exponent"]))
         return int(plain(x["bits"])) / 2**64
     return float(x)
+
+
+def serialize_holders(stakes):
+    """Return a bounded detailed list and exact aggregate totals for remaining holders."""
+    valid = [(a, float(s)) for a, s in stakes.items()
+             if isinstance(a, str) and a and isinstance(s, (int, float))
+             and math.isfinite(s) and s > 0]
+    valid.sort(key=lambda item: item[1], reverse=True)
+    total = sum(s for _, s in valid)
+    if not math.isfinite(total) or total <= 0:
+        return [], {"count": 0, "total_stake": 0.0, "other_count": 0,
+                    "other_stake": 0.0, "top_holder_share": 0.0}
+
+    visible = valid[:DISPLAY_HOLDERS]
+    hidden = valid[DISPLAY_HOLDERS:]
+    hidden_total = sum(s for _, s in hidden)
+    holders = [
+        {"address": a, "stake": round(s, 4) or s,
+         "share": round(100 * s / total, 4)}
+        for a, s in visible
+    ]
+    if hidden:
+        holders.append({
+            "address": "__OTHER_HOLDERS__",
+            "kind": "aggregate",
+            "label": "Autres détenteurs",
+            "count": len(hidden),
+            "stake": round(hidden_total, 4) or hidden_total,
+            "share": round(100 * hidden_total / total, 4),
+        })
+    summary = {
+        "count": len(valid),
+        "total_stake": round(total, 4),
+        "displayed_count": len(visible),
+        "other_count": len(hidden),
+        "other_stake": round(hidden_total, 4),
+        "top_holder_share": round(100 * visible[0][1] / total, 4) if visible else 0.0,
+    }
+    return holders, summary
 
 
 def main():
@@ -78,7 +120,6 @@ def main():
             start = result.last_key
         print(f"  {count} lignes au total", flush=True)
 
-    # Taille de chaque pool (hotkey, subnet)
     pool_alpha = {(address(k[0]), int(plain(k[1]))): number(v) for k, v in read("TotalHotkeyAlpha")}
     pool_shares = {}
     for k, v in read("TotalHotkeySharesV2"):
@@ -86,7 +127,6 @@ def main():
         if n:
             pool_shares[(address(k[0]), int(plain(k[1])))] = n
 
-    # Les lignes d'un pool ferme puis rouvert ne valent plus rien
     pool_epoch = {(address(k[0]), int(plain(k[1]))): int(plain(v)) for k, v in read("AlphaSharePoolEpoch")}
     row_epoch = {}
     for k, v in read("AlphaShareEpoch"):
@@ -98,15 +138,18 @@ def main():
         if netuid == 0:
             continue
         share = number(v)
-        if not share:
+        if not math.isfinite(share) or share <= 0:
             continue
         hotkey, coldkey = address(k[0]), address(k[1])
         pool = (hotkey, netuid)
         epoch = pool_epoch.get(pool, 0)
         if epoch and row_epoch.get((hotkey, coldkey, netuid), 0) != epoch:
             continue
-        if pool_shares.get(pool):
-            stakes[netuid][coldkey] += share / pool_shares[pool] * pool_alpha.get(pool, 0) / 1e9
+        pool_share = pool_shares.get(pool)
+        if pool_share and math.isfinite(pool_share) and pool_share > 0:
+            stake = share / pool_share * pool_alpha.get(pool, 0) / 1e9
+            if math.isfinite(stake) and stake > 0:
+                stakes[netuid][coldkey] += stake
 
     expected = defaultdict(float)
     for (_, netuid), alpha in pool_alpha.items():
@@ -121,11 +164,10 @@ def main():
             name = bytes(name).decode("utf-8", "replace")
         names[info.netuid] = str(name)
 
-    # Controle : la somme des portefeuilles doit correspondre au total des pools
     coverage = {n: sum(stakes[n].values()) / expected[n] for n in names if expected[n] > 0}
     for netuid, c in sorted(coverage.items()):
         print(f"subnet {netuid}: couverture {100 * c:.1f} %")
-    good = [n for n, c in coverage.items() if 0.95 <= c <= 1.05]
+    good = [n for n, c in coverage.items() if math.isfinite(c) and 0.95 <= c <= 1.05]
     if not coverage or len(good) < 0.9 * len(coverage):
         median = statistics.median(coverage.values()) if coverage else 0
         raise SystemExit(f"Controle echoue (mediane {median:.3f}) : donnees non enregistrees")
@@ -133,68 +175,32 @@ def main():
     os.makedirs("public/data", exist_ok=True)
     index = []
     for netuid in sorted(names):
-        ranked = sorted(
-            ((a, s) for a, s in stakes[netuid].items() if s > 0),
-            key=lambda item: item[1],
-            reverse=True,
-        )
-        total = sum(stake for _, stake in ranked)
-        count = len(ranked)
-        visible = ranked[:DISPLAY_HOLDERS]
-        hidden = ranked[DISPLAY_HOLDERS:]
-        hidden_total = sum(stake for _, stake in hidden)
-
-        holders = [
-            {"address": addr, "stake": round(stake, 4), "share": round(100 * stake / total, 4)}
-            for addr, stake in visible
-        ]
-        if hidden:
-            holders.append({
-                "address": "__OTHER_HOLDERS__",
-                "kind": "aggregate",
-                "label": "Autres détenteurs",
-                "count": len(hidden),
-                "stake": round(hidden_total, 4),
-                "share": round(100 * hidden_total / total, 4),
-            })
-
-        entry = {
-            "netuid": netuid,
-            "name": names[netuid],
-            "count": count,
-            "total_stake": round(total, 4),
-            "displayed_count": len(visible),
-            "other_count": len(hidden),
-            "other_stake": round(hidden_total, 4),
-            "top_holder_share": round(100 * ranked[0][1] / total, 4) if total else 0,
-        }
-        if netuid in coverage and netuid not in good:
+        holders, summary = serialize_holders(stakes[netuid])
+        rejected = netuid in coverage and netuid not in good
+        if rejected:
             holders = []
+            summary = {"count": 0, "total_stake": 0.0, "displayed_count": 0,
+                       "other_count": 0, "other_stake": 0.0, "top_holder_share": 0.0}
+        entry = {"netuid": netuid, "name": names[netuid], **summary}
+        if rejected:
             entry["quality"] = "rejected"
-            entry["empty"] = "Donnees ecartees : les totaux ne concordent pas."
+            entry["empty"] = REJECTED_MESSAGE
         elif not holders:
             entry["quality"] = "empty"
-            entry["empty"] = "Aucun stake trouve sur ce subnet."
+            entry["empty"] = EMPTY_MESSAGE
         else:
             entry["quality"] = "verified"
-
-        if entry.get("empty"):
+        if "empty" in entry:
             print(f"subnet {netuid}: {entry['empty']}")
         with open(f"public/data/{netuid}.json", "w", encoding="utf-8") as f:
-            json.dump(holders, f, separators=(",", ":"), ensure_ascii=False)
-
+            json.dump(holders, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
         index.append(entry)
 
-    with open("public/data/index.json", "w", encoding="utf-8") as f:
+    with open("public/data/index.json", "w") as f:
         updated = datetime.now(timezone.utc).isoformat()
-        json.dump(
-            {"version": 3, "updated": updated, "block": block_number, "subnets": index},
-            f,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        )
-    print(f"{len(index)} subnets enregistres ; {DISPLAY_HOLDERS} portefeuilles detailles maximum par subnet, solde agrege.")
-    
+        json.dump({"version": 4, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    print(f"{len(index)} subnets enregistres")
+
 
 if __name__ == "__main__":
     main()
