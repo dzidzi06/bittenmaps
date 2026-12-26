@@ -134,12 +134,15 @@ def main():
     for netuid in sorted(names):
         total = sum(stakes[netuid].values())
         ranked = sorted(stakes[netuid].items(), key=lambda x: x[1], reverse=True)
+        # Publier tous les coldkeys avec un stake positif, pas uniquement le top 100.
+        # Les payloads restent petits a l'echelle de la collecte actuelle; le navigateur
+        # construit une seule carte par subnet et ne telecharge que le fichier selectionne.
         holders = [
             {"address": a, "stake": round(s, 4), "share": round(100 * s / total, 4)}
-            for a, s in ranked[:100]
+            for a, s in ranked
             if s > 0
         ]
-        entry = {"netuid": netuid, "name": names[netuid], "count": sum(1 for _, s in ranked if s > 0)}
+        entry = {"netuid": netuid, "name": names[netuid], "count": len(holders)}
         if netuid in coverage and netuid not in good:
             holders = []
             entry["empty"] = "Donnees ecartees : les totaux ne concordent pas."
@@ -148,12 +151,12 @@ def main():
         if "empty" in entry:
             print(f"subnet {netuid}: {entry['empty']}")
         with open(f"public/data/{netuid}.json", "w") as f:
-            json.dump(holders, f)
+            json.dump(holders, f, separators=(",", ":"))
         index.append(entry)
 
     with open("public/data/index.json", "w") as f:
         updated = datetime.now(timezone.utc).isoformat()
-        json.dump({"version": 2, "updated": updated, "block": block_number, "subnets": index}, f)
+        json.dump({"version": 3, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"))
     print(f"{len(index)} subnets enregistres")
 
 
