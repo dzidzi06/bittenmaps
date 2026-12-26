@@ -157,7 +157,7 @@ async function showDetail(netuid) {
   clearMap();
   setMapHeading('Subnet '+s.netuid+' — '+s.name,'Détenteurs classés par montant Alpha.'+(Number(s.other_count)>0?' La bulle grise regroupe les autres portefeuilles.':' Collecte actuelle : seuls les portefeuilles détaillés sont disponibles.'));
   info.textContent='Chargement des détenteurs…';
-  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Jusqu’à 250 portefeuilles individuels maximum</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 3.</span>');
+  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Jusqu’à 250 portefeuilles individuels maximum</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 4.</span>');
   try {
     const holders=await getJson('data/'+s.netuid+'.json');
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
