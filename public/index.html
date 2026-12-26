@@ -31,7 +31,7 @@ select{min-width:min(100%,290px);max-width:100%}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 .muted{color:var(--muted);font-size:13px}
-#map{width:100%;height:min(78vh,820px);min-height:480px;display:block;overflow:visible}
+#map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:visible;touch-action:pan-y}
 circle{stroke:rgba(255,255,255,.25);stroke-width:1;cursor:pointer;transition:stroke .15s,opacity .15s}
 circle:hover{stroke:#fff;stroke-width:2.5;opacity:.92}
 .map-label{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:650;font-size:12px}
@@ -41,7 +41,7 @@ circle:hover{stroke:#fff;stroke-width:2.5;opacity:.92}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:12px}
 .hidden{display:none!important}
-@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.panel{padding:12px}#map{height:68vh;min-height:390px}.panel-head{display:block}}
+@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.panel{padding:12px}#map{height:78vh;min-height:560px}.panel-head{display:block}}
 </style>
 </head>
 <body>
@@ -91,7 +91,7 @@ const info = $('info');
 let indexData = null;
 let subnets = new Map();
 let currentMode = 'global';
-let requestId = 0;
+let requestId = 0;\nlet bubbleSimulation = null;
 
 const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
 const fmtInt = new Intl.NumberFormat('fr-FR');
@@ -117,20 +117,53 @@ function setMapHeading(title,subtitle,context='') {
   $('map-subtitle').textContent=subtitle;
   $('map-context').textContent=context;
 }
-function clearMap() { svg.selectAll('*').remove(); }
-function pack(nodes, accessor, width=1000, height=760) {
-  return d3.pack().size([width-24,height-24]).padding(2)(
-    d3.hierarchy({children:nodes}).sum(accessor)
-  ).leaves();
+function clearMap() {
+  if (bubbleSimulation) { bubbleSimulation.stop(); bubbleSimulation=null; }
+  svg.selectAll('*').remove();
 }
-function addCircle(leaf,fill,label,onClick,title,tooltip) {
-  const g=svg.append('g').attr('transform','translate(12,12)');
-  g.append('circle').attr('cx',leaf.x).attr('cy',leaf.y).attr('r',Math.max(1,leaf.r)).attr('fill',fill)
-    .on('click',onClick).append('title').text(tooltip||title);
-  if (leaf.r>20) {
-    g.append('text').attr('class','map-label').attr('x',leaf.x).attr('y',leaf.y+4)
-      .style('font-size',Math.min(14,Math.max(9,leaf.r/3.2))+'px').text(label);
-  }
+function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue) {
+  const width=1000, height=760, pad=30;
+  const values=items.map(d=>Math.max(0,Number(radiusValue(d))||0));
+  const extent=d3.extent(values);
+  const radius=d3.scaleSqrt().domain([Math.max(0.0001,extent[0]),Math.max(extent[0]+0.0001,extent[1])]).range([5,82]);
+  const nodes=items.map((data,i)=>{
+    const angle=i*2.399963;
+    const spread=Math.sqrt((i+1)/Math.max(1,items.length));
+    const r=radius(Math.max(0,Number(radiusValue(data))||0));
+    return {data,r,phase:i*1.71,tx:width/2+Math.cos(angle)*spread*(width*.43),ty:height/2+Math.sin(angle)*spread*(height*.40),
+      x:width/2+Math.cos(angle)*spread*(width*.43),y:height/2+Math.sin(angle)*spread*(height*.40)};
+  });
+  const groups=svg.selectAll('g.bubble').data(nodes).join('g').attr('class','bubble');
+  groups.append('circle')
+    .attr('r',d=>d.r).attr('fill',d=>fillValue(d.data))
+    .attr('fill-opacity',.96)
+    .on('click',(event,d)=>clickValue(d.data))
+    .on('pointerenter',function(){d3.select(this).raise();})
+    .append('title').text(d=>tooltipValue(d.data));
+  groups.filter(d=>d.r>17).append('text').attr('class','map-label')
+    .attr('text-anchor','middle').attr('dy','.35em')
+    .style('font-size',d=>Math.max(8,Math.min(14,d.r*.34))+'px')
+    .text(d=>labelValue(d.data,d.r));
+  const simulation=d3.forceSimulation(nodes)
+    .force('x',d3.forceX(d=>d.tx).strength(.075))
+    .force('y',d3.forceY(d=>d.ty).strength(.075))
+    .force('collide',d3.forceCollide(d=>d.r+1.8).iterations(2))
+    .force('charge',d3.forceManyBody().strength(-1.5))
+    .alpha(1).alphaDecay(.018).alphaTarget(.035)
+    .on('tick',()=>{
+      const t=Date.now()/850;
+      for(const d of nodes){
+        d.x=Math.max(pad+d.r,Math.min(width-pad-d.r,d.x));
+        d.y=Math.max(pad+d.r,Math.min(height-pad-d.r,d.y));
+      }
+      groups.attr('transform',d=>'translate('+d.x+','+d.y+')');
+      groups.select('circle').attr('r',d=>d.r*(1+.012*Math.sin(t+d.phase)));
+    });
+  groups.call(d3.drag()
+    .on('start',(event,d)=>{if(!event.active)simulation.alphaTarget(.12).restart();d.fx=d.x;d.fy=d.y;})
+    .on('drag',(event,d)=>{d.fx=event.x;d.fy=event.y;})
+    .on('end',(event,d)=>{if(!event.active)simulation.alphaTarget(.035);d.fx=null;d.fy=null;}));
+  bubbleSimulation=simulation;
 }
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
@@ -138,17 +171,13 @@ function showGlobal() {
   setMapHeading('Carte générale','Chaque bulle représente un subnet. La taille correspond au nombre de détenteurs.',nodes.length+' subnets avec positions');
   info.textContent='Sélectionne une bulle pour ouvrir la carte détaillée du subnet.';
   $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Concentration du premier portefeuille : moins de 10 %</span><span><i class="dot" style="background:#8a83d7"></i>10 à 20 %</span><span><i class="dot" style="background:#bd8154"></i>Plus de 20 %</span><span>Taille des bulles : nombre de détenteurs. Les volumes Alpha ne sont pas comparés entre subnets.</span>';
-  const leaves=pack(nodes,s=>Math.max(1,s.count));
-  for (const leaf of leaves) {
-    const s=leaf.data;
+  drawLivingBubbles(nodes,s=>s.count,s=>{
     const concentration=Number(s.top_holder_share||0);
-    const fill=concentration>=20?'#bd8154':concentration>=10?'#8a83d7':'#4f8fe8';
-    addCircle(leaf,fill,String(s.netuid),()=>{
-      select.value=String(s.netuid);
-      setMode('detail');
-    },'Subnet '+s.netuid+' — '+s.name,
-      s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha':''));
-  }
+    return concentration>=20?'#bd8154':concentration>=10?'#8a83d7':'#4f8fe8';
+  },s=>String(s.netuid),s=>{
+    select.value=String(s.netuid);
+    setMode('detail');
+  },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha':''));
 }
 async function showDetail(netuid) {
   const token=++requestId;
@@ -165,23 +194,18 @@ async function showDetail(netuid) {
       info.textContent=s.empty||'Aucune donnée disponible pour ce subnet.';
       return;
     }
-    const leaves=pack(holders,h=>Math.max(0,Number(h.stake)||0));
-    for (const leaf of leaves) {
-      const h=leaf.data;
-      const aggregate=h.kind==='aggregate';
-      const fill=aggregate?'#8997ad':'#4f8fe8';
-      const label=aggregate?'Autres':(leaf.r>25?short(h.stake):'');
-      const title=aggregate
-        ? 'Autres détenteurs · '+fmtInt.format(h.count)+' portefeuilles · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %'
-        : h.address+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %';
-      addCircle(leaf,fill,label,()=>{
-        if (aggregate) {
+    drawLivingBubbles(holders,h=>h.stake,h=>h.kind==='aggregate'?'#8997ad':'#4f8fe8',
+      (h,r)=>h.kind==='aggregate'?'Autres':(r>25?short(h.stake):''),
+      h=>{
+        if (h.kind==='aggregate') {
           info.innerHTML='<strong>Autres détenteurs</strong><br>'+fmtInt.format(h.count)+' portefeuilles non affichés individuellement<br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
         } else {
           info.innerHTML='<strong>'+h.address+'</strong><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
         }
-      },aggregate?'Autres détenteurs':h.address,title);
-    }
+      },
+      h=>h.kind==='aggregate'
+        ? 'Autres détenteurs · '+fmtInt.format(h.count)+' portefeuilles · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %'
+        : h.address+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %');
     const aggregate=holders.find(h=>h.kind==='aggregate');
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
     const total=s.total_stake;
