@@ -197,10 +197,40 @@ def main():
             json.dump(holders, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
         index.append(entry)
 
+    # Index transversal des coldkeys : une entrée par portefeuille et par subnet
+    # vérifié. Les fichiers sont séparés par premier caractère SS58 pour rester légers.
+    import shutil
+    coldkeys_dir = "public/data/coldkeys"
+    if os.path.isdir(coldkeys_dir):
+        shutil.rmtree(coldkeys_dir)
+    os.makedirs(coldkeys_dir, exist_ok=True)
+    shards = defaultdict(dict)
+    for netuid in sorted(names):
+        if netuid not in good:
+            continue
+        total = sum(stakes[netuid].values())
+        if not math.isfinite(total) or total <= 0:
+            continue
+        for coldkey, stake in stakes[netuid].items():
+            if not isinstance(stake, (int, float)) or not math.isfinite(stake) or stake <= 0:
+                continue
+            shards[coldkey[0]][coldkey] = shards[coldkey[0]].get(coldkey, [])
+            shards[coldkey[0]][coldkey].append({
+                "netuid": netuid,
+                "name": names[netuid],
+                "stake": round(stake, 4),
+                "share": round(100 * stake / total, 4)
+            })
+    for prefix, wallets in shards.items():
+        for records in wallets.values():
+            records.sort(key=lambda item: item["stake"], reverse=True)
+        with open(f"{coldkeys_dir}/{prefix}.json", "w", encoding="utf-8") as f:
+            json.dump(wallets, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
     with open("public/data/index.json", "w") as f:
         updated = datetime.now(timezone.utc).isoformat()
-        json.dump({"version": 4, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-    print(f"{len(index)} subnets enregistres")
+        json.dump({"version": 5, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    print(f"{len(index)} subnets enregistres ; {sum(len(w) for w in shards.values())} coldkeys indexees")
 
 
 if __name__ == "__main__":
