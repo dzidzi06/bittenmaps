@@ -63,13 +63,6 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
     </nav>
     <select id="subnet" aria-label="Choisir un subnet"></select>
   </div>
-  <div class="toolbar" style="margin-top:0">
-    <div style="display:flex;gap:8px;flex:1;min-width:min(100%,320px);flex-wrap:wrap">
-      <input id="coldkey-search" type="search" autocomplete="off" spellcheck="false" placeholder="Rechercher une coldkey (adresse complète ou début)" aria-label="Rechercher une coldkey" style="flex:1;min-width:220px;font:inherit;color:var(--text);background:#17243c;border:1px solid #30415f;border-radius:10px;padding:10px 14px">
-      <button id="coldkey-button" type="button">Rechercher le portefeuille</button>
-    </div>
-  </div>
-  <div id="coldkey-results" class="panel hidden" aria-live="polite" style="margin-bottom:14px"></div>
 
   <section class="panel">
     <div class="panel-head">
@@ -231,58 +224,6 @@ function showGlobal() {
     setMode('detail');
   },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha'),false,true);
 }
-async function searchColdkey() {
-  const query=$('coldkey-search').value.trim();
-  const results=$('coldkey-results');
-  results.classList.remove('hidden');
-  if(query.length<4) {
-    results.textContent='Saisis au moins 4 caractères de la coldkey.';
-    return;
-  }
-  results.textContent='Recherche dans l’index des portefeuilles…';
-  try {
-    const shard=await getJson('data/coldkeys/'+encodeURIComponent(query[0])+'.json');
-    const matches=Object.entries(shard).filter(([wallet])=>wallet.startsWith(query));
-    if(!matches.length) {
-      results.textContent='Aucun portefeuille correspondant dans les données collectées.';
-      return;
-    }
-    matches.sort((a,b)=>a[0].localeCompare(b[0]));
-    results.innerHTML='<div class="panel-head"><div><h2>'+matches.length+' portefeuille(s) trouvé(s)</h2><div class="muted">Les adresses SS58 sont sensibles à la casse. Les montants Alpha appartiennent à des tokens propres à chaque subnet et ne doivent pas être additionnés comme une valeur homogène.</div></div></div>';
-    for(const [wallet,positions] of matches.slice(0,30)) {
-      const section=document.createElement('div');
-      section.style.cssText='padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere';
-      const heading=document.createElement('strong');
-      heading.textContent=wallet;
-      section.appendChild(heading);
-      const summary=document.createElement('div');
-      summary.className='muted';
-      summary.textContent=positions.length+' subnet(s) détecté(s).';
-      section.appendChild(summary);
-      const list=document.createElement('div');
-      list.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin-top:8px';
-      for(const p of positions) {
-        const button=document.createElement('button');
-        button.type='button';
-        button.textContent='SN'+p.netuid+' · '+p.name+' · '+fmt.format(p.stake)+' Alpha · '+fmt.format(p.share)+' %';
-        button.addEventListener('click',()=>{select.value=String(p.netuid);setMode('detail');});
-        list.appendChild(button);
-      }
-      section.appendChild(list);
-      results.appendChild(section);
-    }
-    if(matches.length>30) {
-      const more=document.createElement('div');
-      more.className='muted';
-      more.textContent='Affichage limité aux 30 premières correspondances. Affine la recherche avec davantage de caractères.';
-      results.appendChild(more);
-    }
-  } catch(error) {
-    results.textContent='Index des coldkeys indisponible : '+error.message+'. Il sera créé lors de la prochaine collecte.';
-  }
-}
-$('coldkey-button').addEventListener('click',searchColdkey);
-$('coldkey-search').addEventListener('keydown',event=>{if(event.key==='Enter')searchColdkey();});
 async function showDetail(netuid) {
   const token=++requestId;
   const s=subnets.get(Number(netuid));
