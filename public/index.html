@@ -137,7 +137,7 @@ function showGlobal() {
   clearMap();
   setMapHeading('Carte générale','Chaque bulle représente un subnet. La taille correspond au nombre de détenteurs.',nodes.length+' subnets avec positions');
   info.textContent='Sélectionne une bulle pour ouvrir la carte détaillée du subnet.';
-  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Subnets — taille proportionnelle au nombre de détenteurs</span><span>Les volumes Alpha ne sont pas comparés entre subnets car chaque subnet possède son propre token.</span>';
+  $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Concentration du premier portefeuille : moins de 10 %</span><span><i class="dot" style="background:#8a83d7"></i>10 à 20 %</span><span><i class="dot" style="background:#bd8154"></i>Plus de 20 %</span><span>Taille des bulles : nombre de détenteurs. Les volumes Alpha ne sont pas comparés entre subnets.</span>';
   const leaves=pack(nodes,s=>Math.max(1,s.count));
   for (const leaf of leaves) {
     const s=leaf.data;
