@@ -157,7 +157,7 @@ async function showDetail(netuid) {
   clearMap();
   setMapHeading('Subnet '+s.netuid+' — '+s.name,'Détenteurs classés par montant Alpha.'+(Number(s.other_count)>0?' La bulle grise regroupe les autres portefeuilles.':' Collecte actuelle : seuls les portefeuilles détaillés sont disponibles.'));
   info.textContent='Chargement des détenteurs…';
-  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Jusqu'à 250 portefeuilles individuels maximum</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 3.</span>');
+  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Jusqu’à 250 portefeuilles individuels maximum</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 3.</span>');
   try {
     const holders=await getJson('data/'+s.netuid+'.json');
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
@@ -206,7 +206,7 @@ getJson('data/index.json').then(data=>{
   $('stat-holders').textContent=fmtInt.format(usable.reduce((sum,s)=>sum+(Number(s.count)||0),0));
   $('stat-block').textContent=data.block?fmtInt.format(data.block):'—';
   $('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';
-  $('footnote').textContent='Collecte : '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+'. Bloc '+(data.block||'—')+'. '+(data.version>=4?'Jusqu'à 250 portefeuilles par subnet sont détaillés par subnet ; les autres sont agrégés afin de limiter le volume de données.':'Ce snapshot ancien ne contient que les 250 plus gros portefeuilles par subnet ; le regroupement des autres sera disponible après la prochaine collecte.')+' Les détenteurs sont regroupés par coldkey et un portefeuille peut apparaître dans plusieurs subnets.';
+  $('footnote').textContent='Collecte : '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+'. Bloc '+(data.block||'—')+'. '+(data.version>=4?'Jusqu’à 250 portefeuilles par subnet sont détaillés par subnet ; les autres sont agrégés afin de limiter le volume de données.':'Ce snapshot ancien ne contient que les 250 plus gros portefeuilles par subnet ; le regroupement des autres sera disponible après la prochaine collecte.')+' Les détenteurs sont regroupés par coldkey et un portefeuille peut apparaître dans plusieurs subnets.';
   setMode('global');
 }).catch(error=>{
   info.textContent='Données indisponibles pour le moment. '+error.message;
