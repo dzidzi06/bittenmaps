@@ -13,6 +13,7 @@ MODULE = "SubtensorModule"
 NETWORK = "archive"
 PAGE = 200
 RETRIES = 8
+# Show at most 250 individual coldkeys; aggregate every remaining holder.
 DISPLAY_HOLDERS = 250
 REJECTED_MESSAGE = "Donnees ecartees : les totaux ne concordent pas."
 EMPTY_MESSAGE = "Aucun stake trouve sur ce subnet."
