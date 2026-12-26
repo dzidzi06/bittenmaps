@@ -123,7 +123,8 @@ function clearMap() {
   svg.selectAll('*').remove();
 }
 function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue) {
-  const width=1000, height=760, pad=30;
+  const width=1000, bounds=$('map').getBoundingClientRect(), height=Math.max(760,width*bounds.height/Math.max(1,bounds.width)), pad=30;
+  svg.attr('viewBox','0 0 '+width+' '+height).attr('preserveAspectRatio','xMidYMid meet');
   const values=items.map(d=>Math.max(0,Number(radiusValue(d))||0));
   const extent=d3.extent(values);
   const radius=d3.scaleSqrt().domain([Math.max(0.0001,extent[0]),Math.max(extent[0]+0.0001,extent[1])]).range([8,108]);
@@ -131,8 +132,8 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     const angle=i*2.399963;
     const spread=Math.sqrt((i+1)/Math.max(1,items.length));
     const r=radius(Math.max(0,Number(radiusValue(data))||0));
-    return {data,r,phase:i*1.71,tx:width/2+Math.cos(angle)*spread*(width*.43),ty:height/2+Math.sin(angle)*spread*(height*.40),
-      x:width/2+Math.cos(angle)*spread*(width*.43),y:height/2+Math.sin(angle)*spread*(height*.40)};
+    return {data,r,phase:i*1.71,tx:width/2+Math.cos(angle)*spread*(width*.43),ty:height/2+Math.sin(angle)*spread*(height*.46),
+      x:width/2+Math.cos(angle)*spread*(width*.43),y:height/2+Math.sin(angle)*spread*(height*.46)};
   });
   const groups=svg.selectAll('g.bubble').data(nodes).join('g').attr('class','bubble');
   groups.append('circle')
