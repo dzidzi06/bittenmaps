@@ -12,6 +12,7 @@ MODULE = "SubtensorModule"
 NETWORK = "archive"
 PAGE = 200
 RETRIES = 8
+DISPLAY_HOLDERS = 100
 
 
 def plain(x):
@@ -132,30 +133,68 @@ def main():
     os.makedirs("public/data", exist_ok=True)
     index = []
     for netuid in sorted(names):
-        total = sum(stakes[netuid].values())
-        ranked = sorted(stakes[netuid].items(), key=lambda x: x[1], reverse=True)
+        ranked = sorted(
+            ((a, s) for a, s in stakes[netuid].items() if s > 0),
+            key=lambda item: item[1],
+            reverse=True,
+        )
+        total = sum(stake for _, stake in ranked)
+        count = len(ranked)
+        visible = ranked[:DISPLAY_HOLDERS]
+        hidden = ranked[DISPLAY_HOLDERS:]
+        hidden_total = sum(stake for _, stake in hidden)
+
         holders = [
-            {"address": a, "stake": round(s, 4), "share": round(100 * s / total, 4)}
-            for a, s in ranked[:100]
-            if s > 0
+            {"address": addr, "stake": round(stake, 4), "share": round(100 * stake / total, 4)}
+            for addr, stake in visible
         ]
-        entry = {"netuid": netuid, "name": names[netuid], "count": sum(1 for _, s in ranked if s > 0)}
+        if hidden:
+            holders.append({
+                "address": "__OTHER_HOLDERS__",
+                "kind": "aggregate",
+                "label": "Autres détenteurs",
+                "count": len(hidden),
+                "stake": round(hidden_total, 4),
+                "share": round(100 * hidden_total / total, 4),
+            })
+
+        entry = {
+            "netuid": netuid,
+            "name": names[netuid],
+            "count": count,
+            "total_stake": round(total, 4),
+            "displayed_count": len(visible),
+            "other_count": len(hidden),
+            "other_stake": round(hidden_total, 4),
+            "top_holder_share": round(100 * ranked[0][1] / total, 4) if total else 0,
+        }
         if netuid in coverage and netuid not in good:
             holders = []
+            entry["quality"] = "rejected"
             entry["empty"] = "Donnees ecartees : les totaux ne concordent pas."
         elif not holders:
+            entry["quality"] = "empty"
             entry["empty"] = "Aucun stake trouve sur ce subnet."
-        if "empty" in entry:
+        else:
+            entry["quality"] = "verified"
+
+        if entry.get("empty"):
             print(f"subnet {netuid}: {entry['empty']}")
-        with open(f"public/data/{netuid}.json", "w") as f:
-            json.dump(holders, f)
+        with open(f"public/data/{netuid}.json", "w", encoding="utf-8") as f:
+            json.dump(holders, f, separators=(",", ":"), ensure_ascii=False)
+
         index.append(entry)
 
-    with open("public/data/index.json", "w") as f:
+    with open("public/data/index.json", "w", encoding="utf-8") as f:
         updated = datetime.now(timezone.utc).isoformat()
-        json.dump({"version": 2, "updated": updated, "block": block_number, "subnets": index}, f)
-    print(f"{len(index)} subnets enregistres")
-
+        json.dump(
+            {"version": 3, "updated": updated, "block": block_number, "subnets": index},
+            f,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
+    print(f"{len(index)} subnets enregistres ; {DISPLAY_HOLDERS} portefeuilles detailles maximum par subnet, solde agrege.")
+    
 
 if __name__ == "__main__":
     main()
