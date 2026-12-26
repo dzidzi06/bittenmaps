@@ -223,6 +223,7 @@ async function runSearch() {
   const q=raw.toLocaleLowerCase('fr');
   const subnetMatches=indexData.subnets.filter(s=>String(s.netuid).includes(raw) || String(s.name||'').toLocaleLowerCase('fr').includes(q));
   if (subnetMatches.length) {
+    searchQuery='';
     matchedSubnets=new Set(subnetMatches.map(s=>Number(s.netuid)));
     if (currentMode==='global') showGlobal();
     else {
