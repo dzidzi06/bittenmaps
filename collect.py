@@ -138,7 +138,7 @@ def main():
         # Les payloads restent petits a l'echelle de la collecte actuelle; le navigateur
         # construit une seule carte par subnet et ne telecharge que le fichier selectionne.
         holders = [
-            {"address": a, "stake": round(s, 4), "share": round(100 * s / total, 4)}
+            {"address": a, "stake": round(s, 4) or s, "share": round(100 * s / total, 4)}
             for a, s in ranked
             if s > 0
         ]
