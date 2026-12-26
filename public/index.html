@@ -180,11 +180,15 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     .attr('fill-opacity',.96)
     .on('click',(event,d)=>clickValue(d.data))
     .append('title').text(d=>tooltipValue(d.data));
-  groups.filter(d=>d.r>18).append('text')
+  groups.append('text')
     .attr('class','map-label')
     .attr('text-anchor','middle')
     .attr('dy','.35em')
-    .style('font-size',d=>Math.max(9,Math.min(17,d.r*.38))+'px')
+    .style('font-size',d=>Math.max(8,Math.min(17,d.r*.42))+'px')
+    .style('paint-order','stroke')
+    .style('stroke','#17243c')
+    .style('stroke-width','2.4px')
+    .style('stroke-linejoin','round')
     .text(d=>labelValue(d.data,d.r));
 
   const simulation=d3.forceSimulation(nodes)
