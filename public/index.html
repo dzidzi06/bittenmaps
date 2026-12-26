@@ -123,10 +123,10 @@ function pack(nodes, accessor, width=900, height=680) {
     d3.hierarchy({children:nodes}).sum(accessor)
   ).leaves();
 }
-function addCircle(leaf,fill,label,onClick,title) {
+function addCircle(leaf,fill,label,onClick,title,tooltip) {
   const g=svg.append('g').attr('transform','translate(12,12)');
   g.append('circle').attr('cx',leaf.x).attr('cy',leaf.y).attr('r',Math.max(1,leaf.r)).attr('fill',fill)
-    .on('click',onClick).append('title').text(title);
+    .on('click',onClick).append('title').text(tooltip||title);
   if (leaf.r>20) {
     g.append('text').attr('class','map-label').attr('x',leaf.x).attr('y',leaf.y+4)
       .style('font-size',Math.min(14,Math.max(9,leaf.r/3.2))+'px').text(label);
