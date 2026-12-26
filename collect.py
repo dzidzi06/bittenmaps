@@ -13,7 +13,7 @@ MODULE = "SubtensorModule"
 NETWORK = "archive"
 PAGE = 200
 RETRIES = 8
-DISPLAY_HOLDERS = 100
+DISPLAY_HOLDERS = 250
 REJECTED_MESSAGE = "Donnees ecartees : les totaux ne concordent pas."
 EMPTY_MESSAGE = "Aucun stake trouve sur ce subnet."
 
