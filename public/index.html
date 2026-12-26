@@ -25,6 +25,7 @@ small{color:#999;display:block;padding:8px}
 const select = document.getElementById('subnet');
 const info = document.getElementById('info');
 const svg = d3.select('svg');
+const subnets = {};
 
 async function getJson(url) {
   const r = await fetch(url, {cache: 'no-cache'});
@@ -35,8 +36,10 @@ async function getJson(url) {
 async function show(netuid) {
   const holders = await getJson(`data/${netuid}.json`);
   if (select.value !== String(netuid)) return;
+  const s = subnets[netuid] || {};
   svg.selectAll('*').remove();
-  info.textContent = holders.length ? 'Clique sur une bulle' : 'Pas de donnees fiables pour ce subnet';
+  const total = s.count ? `${s.count} detenteurs au total. ` : '';
+  info.textContent = holders.length ? `${total}Clique sur une bulle` : (s.empty || 'Pas de donnees pour ce subnet');
   if (!holders.length) return;
   const root = d3.pack().size([800, 800]).padding(3)(d3.hierarchy({children: holders}).sum(d => d.stake));
   svg.selectAll('circle').data(root.leaves()).join('circle')
@@ -45,11 +48,15 @@ async function show(netuid) {
 }
 
 getJson('data/index.json').then(index => {
-  for (const s of index.subnets) select.add(new Option(`${s.netuid} - ${s.name}`, s.netuid));
+  for (const s of index.subnets) {
+    subnets[s.netuid] = s;
+    select.add(new Option(`${s.netuid} - ${s.name}`, s.netuid));
+  }
   const detail = index.version === 2
     ? '100 plus gros detenteurs d\'alpha stake, par coldkey, delegateurs inclus.'
     : 'Version 1 : mineurs et validateurs inscrits seulement, delegateurs non detailles.';
-  document.getElementById('note').textContent = `Mise a jour : ${new Date(index.updated).toLocaleString('fr-FR')}. ${detail}`;
+  const block = index.block ? ` Bloc ${index.block}.` : '';
+  document.getElementById('note').textContent = `Mise a jour : ${new Date(index.updated).toLocaleString('fr-FR')}.${block} ${detail}`;
   select.onchange = () => show(select.value);
   show(select.value);
 }).catch(() => info.textContent = 'Donnees pas encore disponibles.');

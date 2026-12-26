@@ -41,6 +41,7 @@ def number(x):
 def main():
     subtensor = bt.Subtensor(network=NETWORK)
     block = subtensor.substrate.get_chain_head()
+    block_number = subtensor.substrate.get_block_number(block)
 
     def read(name):
         nonlocal subtensor
@@ -111,7 +112,7 @@ def main():
         expected[netuid] += alpha / 1e9
 
     names = {}
-    for info in subtensor.get_all_metagraphs_info(block=subtensor.substrate.get_block_number(block)):
+    for info in subtensor.get_all_metagraphs_info(block=block_number):
         if info is None or info.netuid == 0:
             continue
         name = info.name
@@ -132,20 +133,27 @@ def main():
     index = []
     for netuid in sorted(names):
         total = sum(stakes[netuid].values())
-        top = sorted(stakes[netuid].items(), key=lambda x: x[1], reverse=True)[:100]
+        ranked = sorted(stakes[netuid].items(), key=lambda x: x[1], reverse=True)
         holders = [
             {"address": a, "stake": round(s, 4), "share": round(100 * s / total, 4)}
-            for a, s in top
+            for a, s in ranked[:100]
             if s > 0
         ]
+        entry = {"netuid": netuid, "name": names[netuid], "count": sum(1 for _, s in ranked if s > 0)}
         if netuid in coverage and netuid not in good:
             holders = []
+            entry["empty"] = "Donnees ecartees : les totaux ne concordent pas."
+        elif not holders:
+            entry["empty"] = "Aucun stake trouve sur ce subnet."
+        if "empty" in entry:
+            print(f"subnet {netuid}: {entry['empty']}")
         with open(f"public/data/{netuid}.json", "w") as f:
             json.dump(holders, f)
-        index.append({"netuid": netuid, "name": names[netuid]})
+        index.append(entry)
 
     with open("public/data/index.json", "w") as f:
-        json.dump({"version": 2, "updated": datetime.now(timezone.utc).isoformat(), "subnets": index}, f)
+        updated = datetime.now(timezone.utc).isoformat()
+        json.dump({"version": 2, "updated": updated, "block": block_number, "subnets": index}, f)
     print(f"{len(index)} subnets enregistres")
 
 
