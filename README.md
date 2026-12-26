@@ -20,7 +20,7 @@ Les portefeuilles sont regroupés par coldkey. Un même portefeuille peut donc a
 
 ## Développement
 
-La configuration `wrangler.jsonc` publie le dossier `public/` comme assets statiques du Worker `bittenmaps`.
+La configuration `wrangler.jsonc` publie le dossier `public/` comme assets statiques du Worker `bittenmaps`. Les assets sont servis directement par Cloudflare, sans base de données ni Worker dynamique pour chaque page.
 
 Le site utilise D3.js 7 depuis jsDelivr pour calculer les cartes en bulles. Les pages et données restent des assets statiques ; la logique d'affichage s'exécute dans le navigateur.
 
@@ -36,7 +36,7 @@ Le Worker et les assets statiques doivent rester sur l'offre gratuite. Surveille
 
 ### Déploiement automatique quotidien
 
-Le workflow de collecte peut aussi publier les nouveaux fichiers sur Cloudflare. Pour activer cette étape, ajouter ces deux secrets dans **GitHub > Settings > Secrets and variables > Actions** :
+Le workflow `Collecte` actualise les données chaque jour et publie les assets sur Cloudflare. Le workflow `Deploy BittenMaps to Cloudflare` publie les changements du site lors des mises à jour du dossier `public/`. Pour activer cette étape, ajouter ces deux secrets dans **GitHub > Settings > Secrets and variables > Actions** :
 
 - `CLOUDFLARE_API_TOKEN` : jeton Cloudflare limité au compte concerné, avec la permission Workers Scripts:Edit.
 - `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare.
