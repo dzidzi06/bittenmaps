@@ -26,7 +26,12 @@ button,select{font:inherit;color:var(--text);background:#17243c;border:1px solid
 button{cursor:pointer;font-weight:650}
 button.active{background:#2857a7;border-color:#5287e5}
 button:hover{border-color:#7ba5ed}
-select{min-width:min(100%,290px);max-width:100%}\n.search-box{display:flex;gap:8px;flex:1;min-width:min(100%,320px);max-width:560px}\n.search-box input{flex:1;min-width:0;background:#0e1729;border:1px solid #30415f;border-radius:10px;padding:10px 13px;color:var(--text);font:inherit}\n.search-box input:focus{outline:2px solid #5287e5;outline-offset:1px}\n.search-box button{white-space:nowrap}\n@media(max-width:760px){.search-box{max-width:none;width:100%}.search-box button{padding:9px 12px}}
+select{min-width:min(100%,290px);max-width:100%}
+.search-box{display:flex;gap:8px;flex:1;min-width:min(100%,320px);max-width:560px}
+.search-box input{flex:1;min-width:0;background:#0e1729;border:1px solid #30415f;border-radius:10px;padding:10px 13px;color:var(--text);font:inherit}
+.search-box input:focus{outline:2px solid #5287e5;outline-offset:1px}
+.search-box button{white-space:nowrap}
+@media(max-width:760px){.search-box{max-width:none;width:100%}.search-box button{padding:9px 12px}}
 .panel{padding:16px;min-height:220px}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
@@ -61,7 +66,8 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
       <button id="tab-global" class="active" type="button">Carte générale</button>
       <button id="tab-detail" type="button">Carte détaillée</button>
     </nav>
-    <select id="subnet" aria-label="Choisir un subnet"></select>\n    <div class="search-box"><input id="search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey…" aria-label="Rechercher un subnet ou une adresse coldkey" autocomplete="off"><button id="search-button" type="button">Rechercher</button></div>
+    <select id="subnet" aria-label="Choisir un subnet"></select>
+    <div class="search-box"><input id="search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey…" aria-label="Rechercher un subnet ou une adresse coldkey" autocomplete="off"><button id="search-button" type="button">Rechercher</button></div>
   </div>
 
   <section class="panel">
@@ -92,7 +98,10 @@ let indexData = null;
 let subnets = new Map();
 let currentMode = 'global';
 let requestId = 0;
-let bubbleSimulation = null;\nlet searchQuery = '';\nlet matchedSubnets = null;\nconst holderCache = new Map();
+let bubbleSimulation = null;
+let searchQuery = '';
+let matchedSubnets = null;
+const holderCache = new Map();
 
 const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
 const fmtInt = new Intl.NumberFormat('fr-FR');
@@ -272,8 +281,9 @@ async function runSearch() {
     $('search-button').textContent='Rechercher';
   }
 }
-\nfunction showGlobal() {
-  const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
+
+function showGlobal() {
+  const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0 && (!matchedSubnets || matchedSubnets.has(Number(s.netuid))));
   clearMap();
   setMapHeading('Carte générale','Chaque bulle représente un subnet. La taille correspond au nombre de détenteurs.',nodes.length+' subnets avec positions');
   info.textContent=matchedSubnets ? (nodes.length ? 'Résultats : '+nodes.length+' subnet(s) contiennent cette adresse coldkey. Sélectionne une bulle pour voir le portefeuille.' : 'Aucun subnet ne contient cette adresse dans les données disponibles.') : (searchQuery && !nodes.length ? 'Aucun subnet trouvé. Essaie un nom ou un numéro.' : 'Sélectionne une bulle pour ouvrir la carte détaillée du subnet.');
@@ -295,8 +305,9 @@ async function showDetail(netuid) {
   info.textContent='Chargement des détenteurs…';
   $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Jusqu’à 250 portefeuilles individuels maximum</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 4.</span>');
   try {
-    const holders=await getJson('data/'+s.netuid+'.json');
+    const allHolders=await getJson('data/'+s.netuid+'.json');
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
+    const holders=searchQuery ? allHolders.filter(h=>h.kind!=='aggregate' && String(h.address||'').toLocaleLowerCase().includes(searchQuery.toLocaleLowerCase('fr'))) : allHolders;
     if (!holders.length) {
       info.textContent=searchQuery ? 'Aucune adresse coldkey correspondante dans ce subnet.' : (s.empty||'Aucune donnée disponible pour ce subnet.');
       return;
@@ -321,7 +332,9 @@ async function showDetail(netuid) {
     if (token===requestId) info.textContent='Impossible de charger les données de ce subnet. '+error.message;
   }
 }
-$('search-button').addEventListener('click',runSearch);\n$('search').addEventListener('keydown',event=>{if(event.key==='Enter')runSearch();});\n$('tab-global').addEventListener('click',()=>setMode('global'));
+$('search-button').addEventListener('click',runSearch);
+$('search').addEventListener('keydown',event=>{if(event.key==='Enter')runSearch();});
+$('tab-global').addEventListener('click',()=>setMode('global'));
 $('tab-detail').addEventListener('click',()=>setMode('detail'));
 select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
 getJson('data/index.json').then(data=>{
