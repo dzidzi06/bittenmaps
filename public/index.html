@@ -122,7 +122,7 @@ function clearMap() {
   if (bubbleSimulation) { bubbleSimulation.stop(); bubbleSimulation=null; }
   svg.selectAll('*').remove();
 }
-function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue, sizeByRank=false) {
+function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue, sizeByRank=false, showAllLabels=false) {
   const bounds=$('map').getBoundingClientRect();
   const width=Math.max(320,bounds.width);
   const height=Math.max(560,bounds.height);
@@ -180,7 +180,7 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     .attr('fill-opacity',.96)
     .on('click',(event,d)=>clickValue(d.data))
     .append('title').text(d=>tooltipValue(d.data));
-  groups.append('text')
+  groups.filter(d=>showAllLabels || d.r>18).append('text')
     .attr('class','map-label')
     .attr('text-anchor','middle')
     .attr('dy','.35em')
@@ -222,7 +222,7 @@ function showGlobal() {
   },s=>String(s.netuid),s=>{
     select.value=String(s.netuid);
     setMode('detail');
-  },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha':''));
+  },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha'),false,true);
 }
 async function showDetail(netuid) {
   const token=++requestId;
