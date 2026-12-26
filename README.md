@@ -33,3 +33,12 @@ npx wrangler deploy
 ```
 
 Le Worker et les assets statiques doivent rester sur l'offre gratuite. Surveiller les quotas Workers du compte avant d'ajouter des fonctions dynamiques ou des services de stockage payants.
+
+### Déploiement automatique quotidien
+
+Le workflow de collecte peut aussi publier les nouveaux fichiers sur Cloudflare. Pour activer cette étape, ajouter ces deux secrets dans **GitHub > Settings > Secrets and variables > Actions** :
+
+- `CLOUDFLARE_API_TOKEN` : jeton Cloudflare limité au compte concerné, avec la permission Workers Scripts:Edit.
+- `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare.
+
+Sans ces secrets, la collecte fonctionne et le déploiement est simplement ignoré. Aucun service payant supplémentaire n'est requis pour les assets statiques.
