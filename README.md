@@ -7,7 +7,7 @@ Cartes interactives des détenteurs Alpha de Bittensor, hébergées sur Cloudfla
 - **Carte générale** : une bulle par subnet, dimensionnée par le nombre de détenteurs recensés. Les montants Alpha ne sont pas comparés entre subnets, car chaque subnet possède son propre token.
 - **Carte détaillée** : sélection d'un subnet, avec les 250 plus gros portefeuilles affichés individuellement et le solde de tous les autres regroupé dans une bulle « Autres détenteurs ».
 
-Les portefeuilles sont regroupés par coldkey. Un même portefeuille peut donc apparaître dans plusieurs subnets. Le nombre de détenteurs affiché dans l'index correspond au nombre complet calculé par la collecte, pas uniquement aux 100 lignes détaillées.
+Les portefeuilles sont regroupés par coldkey. Un même portefeuille peut donc apparaître dans plusieurs subnets. Le nombre de détenteurs affiché dans l'index correspond au nombre complet calculé par la collecte, pas uniquement aux 250 lignes détaillées.
 
 ## Données et collecte
 
