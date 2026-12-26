@@ -1,5 +1,9 @@
 name: Collecte
 on:
+  push:
+    branches: [main]
+    paths:
+      - collect.py
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
