@@ -122,31 +122,53 @@ function clearMap() {
   if (bubbleSimulation) { bubbleSimulation.stop(); bubbleSimulation=null; }
   svg.selectAll('*').remove();
 }
-function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue) {
+function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue, sizeByRank=false) {
   const bounds=$('map').getBoundingClientRect();
   const width=Math.max(320,bounds.width);
   const height=Math.max(560,bounds.height);
   const pad=10;
   svg.attr('viewBox','0 0 '+width+' '+height).attr('preserveAspectRatio','none');
-  const count=items.length;
-  if(!count) return;
+  if(!items.length) return;
 
-  // D3 force layout : les bulles sont distribuées organiquement,
-  // avec répulsion, collision et attraction douce vers le centre.
-  const values=items.map(d=>Math.max(0,Number(radiusValue(d))||0));
+  // Pour la carte détaillée, le rang Alpha détermine directement le rayon :
+  // 1er portefeuille = plus grosse bulle, 250e = plus petite.
+  const ordered=sizeByRank
+    ? items.filter(d=>d.kind!=='aggregate').slice().sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0))
+        .concat(items.filter(d=>d.kind==='aggregate'))
+    : items.slice();
+
+  const area=Math.max(1,(width-2*pad)*(height-2*pad));
+  const individualCount=Math.max(1,ordered.filter(d=>d.kind!=='aggregate').length);
+  const baseRadius=Math.sqrt(area/individualCount/Math.PI)*.78;
+  const maxRadius=Math.min(baseRadius*2.15,Math.min(width,height)*.13);
+  const minRadius=Math.max(2.5,Math.min(5,baseRadius*.22));
+  const rankRadius=(rank,total)=>{
+    const progress=total<=1?0:rank/(total-1);
+    return maxRadius-(maxRadius-minRadius)*Math.pow(progress,.68);
+  };
+
+  const individuals=ordered.filter(d=>d.kind!=='aggregate');
+  const individualRanks=new Map(individuals.map((d,i)=>[d,i]));
+  const values=ordered.map(d=>Math.max(0,Number(radiusValue(d))||0));
   const minV=Math.min(...values);
   const maxV=Math.max(...values);
-  const area=Math.max(1,(width-2*pad)*(height-2*pad));
-  const targetRadius=Math.sqrt(area/count/Math.PI)*.78;
-  const scale=d3.scaleSqrt()
+  const generalScale=d3.scaleSqrt()
     .domain([Math.max(0,minV),Math.max(minV+0.000001,maxV)])
-    .range([Math.max(10,targetRadius*.48),Math.max(16,targetRadius*1.38)]);
-  const nodes=items.map((data,i)=>({
-    data,
-    r:scale(Math.max(0,Number(radiusValue(data))||0)),
-    x:width/2+(Math.cos(i*2.399)*Math.min(width,height)*.12),
-    y:height/2+(Math.sin(i*2.399)*Math.min(width,height)*.12)
-  }));
+    .range([Math.max(10,baseRadius*.48),Math.max(16,baseRadius*1.38)]);
+
+  const nodes=ordered.map((data,i)=>{
+    const isAggregate=data.kind==='aggregate';
+    const rank=individualRanks.get(data);
+    const r=sizeByRank
+      ? (isAggregate?Math.max(minRadius*1.7,4):rankRadius(rank,individuals.length))
+      : generalScale(Math.max(0,Number(radiusValue(data))||0));
+    return {
+      data,
+      r,
+      x:width/2+(Math.cos(i*2.399)*Math.min(width,height)*.12),
+      y:height/2+(Math.sin(i*2.399)*Math.min(width,height)*.12)
+    };
+  });
 
   const groups=svg.selectAll('g.bubble').data(nodes).join('g')
     .attr('class','bubble')
@@ -162,7 +184,7 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     .attr('class','map-label')
     .attr('text-anchor','middle')
     .attr('dy','.35em')
-    .style('font-size',d=>Math.max(10,Math.min(17,d.r*.38))+'px')
+    .style('font-size',d=>Math.max(9,Math.min(17,d.r*.38))+'px')
     .text(d=>labelValue(d.data,d.r));
 
   const simulation=d3.forceSimulation(nodes)
@@ -183,9 +205,6 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
       groups.attr('transform',d=>'translate('+d.x+','+d.y+')');
     });
   bubbleSimulation=simulation;
-
-  // La simulation s'arrête d'elle-même une fois les bulles stabilisées.
-  // Pas de boucle d'animation infinie : meilleure fluidité sur mobile.
 }
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
@@ -227,7 +246,7 @@ async function showDetail(netuid) {
       },
       h=>h.kind==='aggregate'
         ? 'Autres détenteurs · '+fmtInt.format(h.count)+' portefeuilles · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %'
-        : h.address+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %');
+        : h.address+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %',true);
     const aggregate=holders.find(h=>h.kind==='aggregate');
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
     const total=s.total_stake;
