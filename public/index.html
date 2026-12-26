@@ -27,11 +27,6 @@ button{cursor:pointer;font-weight:650}
 button.active{background:#2857a7;border-color:#5287e5}
 button:hover{border-color:#7ba5ed}
 select{min-width:min(100%,290px);max-width:100%}
-.search-box{display:flex;gap:8px;flex:1;min-width:min(100%,320px);max-width:560px}
-.search-box input{flex:1;min-width:0;background:#0e1729;border:1px solid #30415f;border-radius:10px;padding:10px 13px;color:var(--text);font:inherit}
-.search-box input:focus{outline:2px solid #5287e5;outline-offset:1px}
-.search-box button{white-space:nowrap}
-@media(max-width:760px){.search-box{max-width:none;width:100%}.search-box button{padding:9px 12px}}
 .panel{padding:16px;min-height:220px}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
@@ -67,7 +62,6 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
       <button id="tab-detail" type="button">Carte détaillée</button>
     </nav>
     <select id="subnet" aria-label="Choisir un subnet"></select>
-    <div class="search-box"><input id="search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey…" aria-label="Rechercher un subnet ou une adresse coldkey" autocomplete="off"><button id="search-button" type="button">Rechercher</button></div>
   </div>
 
   <section class="panel">
@@ -99,9 +93,6 @@ let subnets = new Map();
 let currentMode = 'global';
 let requestId = 0;
 let bubbleSimulation = null;
-let searchQuery = '';
-let matchedSubnets = null;
-const holderCache = new Map();
 
 const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
 const fmtInt = new Intl.NumberFormat('fr-FR');
@@ -219,74 +210,11 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     });
   bubbleSimulation=simulation;
 }
-
-async function runSearch() {
-  const raw=$('search').value.trim();
-  searchQuery=raw;
-  matchedSubnets=null;
-  if (!raw) {
-    if (currentMode==='global') showGlobal();
-    else if (select.value) showDetail(select.value);
-    return;
-  }
-  const q=raw.toLocaleLowerCase('fr');
-  const subnetMatches=indexData.subnets.filter(s=>String(s.netuid).includes(raw) || String(s.name||'').toLocaleLowerCase('fr').includes(q));
-  if (subnetMatches.length) {
-    searchQuery='';
-    matchedSubnets=new Set(subnetMatches.map(s=>Number(s.netuid)));
-    if (currentMode==='global') showGlobal();
-    else {
-      const exact=subnetMatches.find(s=>String(s.netuid)===raw) || subnetMatches[0];
-      select.value=String(exact.netuid);
-      showDetail(exact.netuid);
-    }
-    return;
-  }
-  $('search-button').disabled=true;
-  $('search-button').textContent='Recherche…';
-  info.textContent='Recherche de cette adresse dans les données des subnets…';
-  try {
-    const candidates=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
-    const found=new Set();
-    let cursor=0;
-    async function worker() {
-      while (cursor<candidates.length) {
-        const s=candidates[cursor++];
-        try {
-          let holders=holderCache.get(Number(s.netuid));
-          if (!holders) {
-            holders=await getJson('data/'+s.netuid+'.json');
-            holderCache.set(Number(s.netuid),holders);
-          }
-          if (holders.some(h=>h.kind!=='aggregate' && String(h.address||'').toLocaleLowerCase().includes(q))) found.add(Number(s.netuid));
-        } catch (_) {}
-      }
-    }
-    await Promise.all(Array.from({length:Math.min(6,candidates.length)},()=>worker()));
-    if (found.size) {
-      matchedSubnets=found;
-      if (currentMode==='global') showGlobal();
-      else {
-        const selected=found.has(Number(select.value)) ? Number(select.value) : Number([...found][0]);
-        select.value=String(selected);
-        showDetail(selected);
-      }
-    } else {
-      clearMap();
-      setMapHeading('Aucun résultat','Aucune correspondance trouvée dans les portefeuilles détaillés disponibles.');
-      info.textContent='Vérifie l’adresse coldkey. La recherche porte sur les portefeuilles individuels présents dans les fichiers de données.';
-    }
-  } finally {
-    $('search-button').disabled=false;
-    $('search-button').textContent='Rechercher';
-  }
-}
-
 function showGlobal() {
-  const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0 && (!matchedSubnets || matchedSubnets.has(Number(s.netuid))));
+  const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
   clearMap();
   setMapHeading('Carte générale','Chaque bulle représente un subnet. La taille correspond au nombre de détenteurs.',nodes.length+' subnets avec positions');
-  info.textContent=matchedSubnets ? (nodes.length ? 'Résultats : '+nodes.length+' subnet(s) contiennent cette adresse coldkey. Sélectionne une bulle pour voir le portefeuille.' : 'Aucun subnet ne contient cette adresse dans les données disponibles.') : (searchQuery && !nodes.length ? 'Aucun subnet trouvé. Essaie un nom ou un numéro.' : 'Sélectionne une bulle pour ouvrir la carte détaillée du subnet.');
+  info.textContent='Sélectionne une bulle pour ouvrir la carte détaillée du subnet.';
   $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Concentration du premier portefeuille : moins de 10 %</span><span><i class="dot" style="background:#8a83d7"></i>10 à 20 %</span><span><i class="dot" style="background:#bd8154"></i>Plus de 20 %</span><span>Taille des bulles : nombre de détenteurs. Les volumes Alpha ne sont pas comparés entre subnets.</span>';
   drawLivingBubbles(nodes,s=>s.count,s=>{
     const concentration=Number(s.top_holder_share||0);
@@ -305,11 +233,10 @@ async function showDetail(netuid) {
   info.textContent='Chargement des détenteurs…';
   $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Jusqu’à 250 portefeuilles individuels maximum</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 4.</span>');
   try {
-    const allHolders=await getJson('data/'+s.netuid+'.json');
+    const holders=await getJson('data/'+s.netuid+'.json');
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
-    const holders=searchQuery ? allHolders.filter(h=>h.kind!=='aggregate' && String(h.address||'').toLocaleLowerCase().includes(searchQuery.toLocaleLowerCase('fr'))) : allHolders;
     if (!holders.length) {
-      info.textContent=searchQuery ? 'Aucune adresse coldkey correspondante dans ce subnet.' : (s.empty||'Aucune donnée disponible pour ce subnet.');
+      info.textContent=s.empty||'Aucune donnée disponible pour ce subnet.';
       return;
     }
     drawLivingBubbles(holders,h=>h.stake,h=>h.kind==='aggregate'?'#8997ad':'#4f8fe8',
@@ -332,8 +259,6 @@ async function showDetail(netuid) {
     if (token===requestId) info.textContent='Impossible de charger les données de ce subnet. '+error.message;
   }
 }
-$('search-button').addEventListener('click',runSearch);
-$('search').addEventListener('keydown',event=>{if(event.key==='Enter')runSearch();});
 $('tab-global').addEventListener('click',()=>setMode('global'));
 $('tab-detail').addEventListener('click',()=>setMode('detail'));
 select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
