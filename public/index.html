@@ -33,10 +33,7 @@ h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 .muted{color:var(--muted);font-size:13px}
 #map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:visible;touch-action:pan-y}
 circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filter .18s}
-.bubble-motion{transform-box:fill-box;transform-origin:center;animation:bubbleDrift 4.6s ease-in-out infinite alternate;will-change:transform}
-@keyframes bubbleDrift{0%{transform:translate(-2px,1px) scale(.985)}100%{transform:translate(2px,-1px) scale(1.015)}}
 .bubble:hover circle{stroke:#fff;stroke-width:2.8;filter:brightness(1.2)}
-@media(prefers-reduced-motion:reduce){.bubble-motion{animation:none;will-change:auto}}
 .map-label{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:650;font-size:12px}
 #info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
 #info strong{color:#fff}
@@ -126,16 +123,16 @@ function clearMap() {
   svg.selectAll('*').remove();
 }
 function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue) {
-  const width=1000;
+  // Coordonnées en pixels CSS réels : évite de réduire bulles et textes sur mobile.
   const bounds=$('map').getBoundingClientRect();
-  const height=Math.max(760,width*bounds.height/Math.max(1,bounds.width));
-  const pad=18;
+  const width=Math.max(320,bounds.width);
+  const height=Math.max(560,bounds.height);
+  const pad=8;
   svg.attr('viewBox','0 0 '+width+' '+height).attr('preserveAspectRatio','none');
   const count=items.length;
   if(!count) return;
-  // Grille adaptative : les bulles sont réparties sur toute la surface,
-  // au lieu d'être regroupées dans un amas circulaire.
-  const columns=Math.max(1,Math.ceil(Math.sqrt(count*width/height)));
+  // Grille stable : pas de déplacement aléatoire ni d'animation qui fait trembler la carte.
+  const columns=Math.max(1,Math.ceil(Math.sqrt(count*width/height)*.88));
   const rows=Math.ceil(count/columns);
   const cellW=(width-pad*2)/columns;
   const cellH=(height-pad*2)/rows;
@@ -144,36 +141,31 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
   const minV=Math.min(...values), maxV=Math.max(...values);
   const scale=d3.scaleSqrt()
     .domain([Math.max(0,minV),Math.max(minV+0.000001,maxV)])
-    .range([cell*.19,cell*.43]);
+    .range([cell*.35,cell*.47]);
   const nodes=items.map((data,i)=>{
     const col=i%columns, row=Math.floor(i/columns);
-    const jitterX=((i*37)%11-5)*cellW*.025;
-    const jitterY=((i*19)%9-4)*cellH*.018;
     return {
       data,
-      x:pad+cellW*(col+.5)+jitterX,
-      y:pad+cellH*(row+.5)+jitterY,
-      r:scale(Math.max(0,Number(radiusValue(data))||0)),
-      phase:i*1.37
+      x:pad+cellW*(col+.5),
+      y:pad+cellH*(row+.5),
+      r:scale(Math.max(0,Number(radiusValue(data))||0))
     };
   });
   const groups=svg.selectAll('g.bubble').data(nodes).join('g')
     .attr('class','bubble')
     .attr('transform',d=>'translate('+d.x+','+d.y+')');
-  const motion=groups.append('g').attr('class','bubble-motion')
-    .style('animation-delay',(d,i)=>'-'+((i%31)*.17)+'s');
-  motion.append('circle')
+  groups.append('circle')
     .attr('class','bubble-live')
     .attr('r',d=>d.r)
     .attr('fill',d=>fillValue(d.data))
     .attr('fill-opacity',.96)
     .on('click',(event,d)=>clickValue(d.data))
     .append('title').text(d=>tooltipValue(d.data));
-  motion.filter(d=>d.r>15).append('text')
+  groups.filter(d=>d.r>18).append('text')
     .attr('class','map-label')
     .attr('text-anchor','middle')
     .attr('dy','.35em')
-    .style('font-size',d=>Math.max(8,Math.min(14,d.r*.34))+'px')
+    .style('font-size',d=>Math.max(10,Math.min(16,d.r*.42))+'px')
     .text(d=>labelValue(d.data,d.r));
 }
 function showGlobal() {
