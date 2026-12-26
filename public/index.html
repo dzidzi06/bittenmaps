@@ -3,63 +3,214 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BittenMaps</title>
+<meta name="theme-color" content="#0b1020">
+<title>BittenMaps — Bittensor holder maps</title>
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#0f1117;color:#eee;text-align:center}
-select{font-size:1rem;padding:6px}
-svg{width:100%;height:70vh}
-circle{fill:#5b8cff;cursor:pointer}
-circle:hover{fill:#9bb8ff}
-#info{word-break:break-all;padding:8px;min-height:3em}
-small{color:#999;display:block;padding:8px}
+:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#24324a;--muted:#91a0b8;--text:#eef3ff;--blue:#6b9cff;--blue2:#3e73d8;--green:#4fd1a1}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b2b4a 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{max-width:1280px;margin:auto;padding:28px 22px 18px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#82adff,#3567c5);display:grid;place-items:center;font-weight:900;color:#071225}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.1;margin:0;letter-spacing:-.04em}
+.subtitle{color:var(--muted);margin:7px 0 0}
+main{max-width:1280px;margin:auto;padding:0 22px 36px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.stat,.panel{background:linear-gradient(180deg,rgba(20,31,53,.96),rgba(14,23,41,.96));border:1px solid var(--line);border-radius:16px}
+.stat{padding:15px 17px;min-width:0}
+.stat-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.stat-value{font-size:clamp(20px,3vw,27px);font-weight:750;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;color:var(--text);background:#17243c;border:1px solid #30415f;border-radius:10px;padding:10px 14px}
+button{cursor:pointer;font-weight:650}
+button.active{background:#2857a7;border-color:#5287e5}
+button:hover{border-color:#7ba5ed}
+select{min-width:min(100%,290px);max-width:100%}
+.panel{padding:16px;min-height:220px}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
+.muted{color:var(--muted);font-size:13px}
+#map{width:100%;height:min(68vh,720px);min-height:420px;display:block;overflow:visible}
+circle{stroke:rgba(255,255,255,.25);stroke-width:1;cursor:pointer;transition:stroke .15s,opacity .15s}
+circle:hover{stroke:#fff;stroke-width:2.5;opacity:.92}
+.map-label{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:650;font-size:12px}
+#info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
+#info strong{color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:12px}
+.hidden{display:none!important}
+@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.panel{padding:12px}#map{height:58vh;min-height:340px}.panel-head{display:block}}
 </style>
 </head>
 <body>
-<h1>BittenMaps</h1>
-<select id="subnet"></select>
-<div id="info">Chargement...</div>
-<svg viewBox="0 0 800 800"></svg>
-<small id="note"></small>
+<header>
+  <div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Visualisation des détenteurs Alpha sur Bittensor</p></div></div>
+</header>
+<main>
+  <section class="stats" aria-label="Statistiques globales">
+    <div class="stat"><div class="stat-label">Subnets suivis</div><div class="stat-value" id="stat-subnets">—</div></div>
+    <div class="stat"><div class="stat-label">Positions détenteurs</div><div class="stat-value" id="stat-holders">—</div></div>
+    <div class="stat"><div class="stat-label">Bloc analysé</div><div class="stat-value" id="stat-block">—</div></div>
+    <div class="stat"><div class="stat-label">Dernière collecte</div><div class="stat-value" id="stat-updated">—</div></div>
+  </section>
+
+  <div class="toolbar">
+    <nav class="tabs" aria-label="Type de carte">
+      <button id="tab-global" class="active" type="button">Carte générale</button>
+      <button id="tab-detail" type="button">Carte détaillée</button>
+    </nav>
+    <select id="subnet" aria-label="Choisir un subnet"></select>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 id="map-title">Tous les subnets</h2>
+        <div class="muted" id="map-subtitle">Chaque bulle représente un subnet. Sa taille correspond au nombre de détenteurs.</div>
+      </div>
+      <div class="muted" id="map-context"></div>
+    </div>
+    <svg id="map" viewBox="0 0 900 680" role="img" aria-label="Carte interactive en bulles"></svg>
+    <div id="info" aria-live="polite">Chargement des données…</div>
+    <div class="legend" id="legend">
+      <span><i class="dot" style="background:#5b91f5"></i>Subnet</span>
+      <span><i class="dot" style="background:#9aa8bd"></i>Autres détenteurs agrégés</span>
+      <span>Cliquer sur une bulle pour afficher les détails.</span>
+    </div>
+  </section>
+</main>
+<footer id="footnote">Les données sont collectées quotidiennement. Les détenteurs sont regroupés par coldkey ; un même portefeuille peut apparaître dans plusieurs subnets.</footer>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const select = document.getElementById('subnet');
-const info = document.getElementById('info');
-const svg = d3.select('svg');
-const subnets = {};
+const $ = id => document.getElementById(id);
+const select = $('subnet');
+const svg = d3.select('#map');
+const info = $('info');
+let indexData = null;
+let subnets = new Map();
+let currentMode = 'global';
+let requestId = 0;
 
+const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+const fmtInt = new Intl.NumberFormat('fr-FR');
+const short = n => {
+  if (!Number.isFinite(n)) return '—';
+  return new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2}).format(n);
+};
 async function getJson(url) {
-  const r = await fetch(url, {cache: 'no-cache'});
-  if (!r.ok) throw new Error(r.status);
-  return r.json();
+  const response = await fetch(url,{cache:'no-cache'});
+  if (!response.ok) throw new Error('HTTP '+response.status);
+  return response.json();
 }
-
-async function show(netuid) {
-  const holders = await getJson(`data/${netuid}.json`);
-  if (select.value !== String(netuid)) return;
-  const s = subnets[netuid] || {};
-  svg.selectAll('*').remove();
-  const total = s.count ? `${s.count} detenteurs au total. ` : '';
-  info.textContent = holders.length ? `${total}Clique sur une bulle` : (s.empty || 'Pas de donnees pour ce subnet');
-  if (!holders.length) return;
-  const root = d3.pack().size([800, 800]).padding(3)(d3.hierarchy({children: holders}).sum(d => d.stake));
-  svg.selectAll('circle').data(root.leaves()).join('circle')
-    .attr('cx', d => d.x).attr('cy', d => d.y).attr('r', d => d.r)
-    .on('click', (e, d) => info.textContent = `${d.data.address} : ${d.data.stake} alpha (${d.data.share} %)`);
+function setMode(mode) {
+  currentMode = mode;
+  $('tab-global').classList.toggle('active',mode==='global');
+  $('tab-detail').classList.toggle('active',mode==='detail');
+  select.classList.toggle('hidden',mode==='global');
+  if (mode==='global') showGlobal();
+  else if (select.value) showDetail(select.value);
 }
-
-getJson('data/index.json').then(index => {
-  for (const s of index.subnets) {
-    subnets[s.netuid] = s;
-    select.add(new Option(`${s.netuid} - ${s.name}`, s.netuid));
+function setMapHeading(title,subtitle,context='') {
+  $('map-title').textContent=title;
+  $('map-subtitle').textContent=subtitle;
+  $('map-context').textContent=context;
+}
+function clearMap() { svg.selectAll('*').remove(); }
+function pack(nodes, accessor, width=900, height=680) {
+  return d3.pack().size([width-24,height-24]).padding(4)(
+    d3.hierarchy({children:nodes}).sum(accessor)
+  ).leaves();
+}
+function addCircle(leaf,fill,label,onClick,title) {
+  const g=svg.append('g').attr('transform','translate(12,12)');
+  g.append('circle').attr('cx',leaf.x).attr('cy',leaf.y).attr('r',Math.max(1,leaf.r)).attr('fill',fill)
+    .on('click',onClick).append('title').text(title);
+  if (leaf.r>20) {
+    g.append('text').attr('class','map-label').attr('x',leaf.x).attr('y',leaf.y+4)
+      .style('font-size',Math.min(14,Math.max(9,leaf.r/3.2))+'px').text(label);
   }
-  const detail = index.version === 2
-    ? '100 plus gros detenteurs d\'alpha stake, par coldkey, delegateurs inclus.'
-    : 'Version 1 : mineurs et validateurs inscrits seulement, delegateurs non detailles.';
-  const block = index.block ? ` Bloc ${index.block}.` : '';
-  document.getElementById('note').textContent = `Mise a jour : ${new Date(index.updated).toLocaleString('fr-FR')}.${block} ${detail}`;
-  select.onchange = () => show(select.value);
-  show(select.value);
-}).catch(() => info.textContent = 'Donnees pas encore disponibles.');
+}
+function showGlobal() {
+  const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
+  clearMap();
+  setMapHeading('Carte générale','Chaque bulle représente un subnet. La taille correspond au nombre de détenteurs.',nodes.length+' subnets avec positions');
+  info.textContent='Sélectionne une bulle pour ouvrir la carte détaillée du subnet.';
+  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Subnets — taille proportionnelle au nombre de détenteurs</span><span>Les volumes Alpha ne sont pas comparés entre subnets car chaque subnet possède son propre token.</span>';
+  const leaves=pack(nodes,s=>Math.max(1,s.count));
+  for (const leaf of leaves) {
+    const s=leaf.data;
+    const concentration=Number(s.top_holder_share||0);
+    const fill=concentration>=20?'#bd8154':concentration>=10?'#8a83d7':'#4f8fe8';
+    addCircle(leaf,fill,String(s.netuid),()=>{
+      select.value=String(s.netuid);
+      setMode('detail');
+    },'Subnet '+s.netuid+' — '+s.name,
+      s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha':''));
+  }
+}
+async function showDetail(netuid) {
+  const token=++requestId;
+  const s=subnets.get(Number(netuid));
+  if (!s) return;
+  clearMap();
+  setMapHeading('Subnet '+s.netuid+' — '+s.name,'Détenteurs classés par montant Alpha. La bulle grise regroupe les autres portefeuilles.');
+  info.textContent='Chargement des détenteurs…';
+  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>100 plus gros portefeuilles maximum</span><span><i class="dot" style="background:#8997ad"></i>Solde de tous les autres détenteurs, regroupé</span>';
+  try {
+    const holders=await getJson('data/'+s.netuid+'.json');
+    if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
+    if (!holders.length) {
+      info.textContent=s.empty||'Aucune donnée disponible pour ce subnet.';
+      return;
+    }
+    const leaves=pack(holders,h=>Math.max(0,Number(h.stake)||0));
+    for (const leaf of leaves) {
+      const h=leaf.data;
+      const aggregate=h.kind==='aggregate';
+      const fill=aggregate?'#8997ad':'#4f8fe8';
+      const label=aggregate?'Autres':(leaf.r>25?short(h.stake):'');
+      const title=aggregate
+        ? 'Autres détenteurs · '+fmtInt.format(h.count)+' portefeuilles · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %'
+        : h.address+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %';
+      addCircle(leaf,fill,label,()=>{
+        if (aggregate) {
+          info.innerHTML='<strong>Autres détenteurs</strong><br>'+fmtInt.format(h.count)+' portefeuilles non affichés individuellement<br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
+        } else {
+          info.innerHTML='<strong>'+h.address+'</strong><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
+        }
+      },aggregate?'Autres détenteurs':h.address,title);
+    }
+    const aggregate=holders.find(h=>h.kind==='aggregate');
+    const displayed=holders.filter(h=>h.kind!=='aggregate').length;
+    const total=s.total_stake;
+    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' regroupés':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Clique sur une bulle pour voir son adresse et son montant.';
+  } catch(error) {
+    if (token===requestId) info.textContent='Impossible de charger les données de ce subnet. '+error.message;
+  }
+}
+$('tab-global').addEventListener('click',()=>setMode('global'));
+$('tab-detail').addEventListener('click',()=>setMode('detail'));
+select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
+getJson('data/index.json').then(data=>{
+  indexData=data;
+  for (const s of data.subnets) {
+    subnets.set(Number(s.netuid),s);
+    const option=new Option(s.netuid+' — '+s.name,s.netuid);
+    if (s.quality==='rejected') option.disabled=true;
+    select.add(option);
+  }
+  const usable=data.subnets.filter(s=>s.quality!=='rejected');
+  $('stat-subnets').textContent=fmtInt.format(usable.length);
+  $('stat-holders').textContent=fmtInt.format(usable.reduce((sum,s)=>sum+(Number(s.count)||0),0));
+  $('stat-block').textContent=data.block?fmtInt.format(data.block):'—';
+  $('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';
+  $('footnote').textContent='Collecte : '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+'. Bloc '+(data.block||'—')+'. Les 100 plus gros portefeuilles sont détaillés par subnet ; les autres sont agrégés afin de limiter le volume de données. Les détenteurs sont regroupés par coldkey et un portefeuille peut apparaître dans plusieurs subnets.';
+  setMode('global');
+}).catch(error=>{
+  info.textContent='Données indisponibles pour le moment. '+error.message;
+});
 </script>
 </body>
 </html>
