@@ -3,13 +3,6 @@ on:
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
-  push:
-    branches: ["main"]
-    paths:
-      - "collect.py"
-      - "public/**"
-      - "wrangler.jsonc"
-      - ".github/workflows/collect.yml"
 permissions:
   contents: write
 jobs:
