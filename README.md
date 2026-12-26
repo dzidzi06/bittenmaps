@@ -1,2 +1,35 @@
-# bittenmaps
-Carte en bulles des détenteurs de chaque subnet Bittensor
+# BittenMaps
+
+Cartes interactives des détenteurs Alpha de Bittensor, hébergées sur Cloudflare Workers Static Assets.
+
+## Deux niveaux de visualisation
+
+- **Carte générale** : une bulle par subnet, dimensionnée par le nombre de détenteurs recensés. Les montants Alpha ne sont pas comparés entre subnets, car chaque subnet possède son propre token.
+- **Carte détaillée** : sélection d'un subnet, avec les 100 plus gros portefeuilles affichés individuellement et le solde de tous les autres regroupé dans une bulle « Autres détenteurs ».
+
+Les portefeuilles sont regroupés par coldkey. Un même portefeuille peut donc apparaître dans plusieurs subnets. Le nombre de détenteurs affiché dans l'index correspond au nombre complet calculé par la collecte, pas uniquement aux 100 lignes détaillées.
+
+## Données et collecte
+
+- Source : stockage on-chain Bittensor, lecture au même bloc pour assurer la cohérence.
+- Collecte quotidienne via GitHub Actions, avec lancement manuel possible.
+- Contrôle de cohérence : la couverture des positions est comparée aux totaux des pools Alpha. Les données d'un subnet dont la couverture n'est pas validée sont écartées.
+- Fichiers statiques : `public/data/index.json` et un fichier JSON par subnet.
+- Pas de base de données, pas de requête blockchain lors de la visite du site.
+- Les données sont compactées en JSON ; la collecte ne conserve que les 100 portefeuilles détaillés et agrège le reste, afin de contenir le volume du dépôt et son historique Git.
+
+## Développement
+
+La configuration `wrangler.jsonc` publie le dossier `public/` comme assets statiques du Worker `bittenmaps`.
+
+Le site utilise D3.js 7 depuis jsDelivr pour calculer les cartes en bulles. Les pages et données restent des assets statiques ; la logique d'affichage s'exécute dans le navigateur.
+
+## Déploiement
+
+Déployer depuis la racine du dépôt avec Wrangler, après authentification Cloudflare et sélection du compte approprié :
+
+```bash
+npx wrangler deploy
+```
+
+Le Worker et les assets statiques doivent rester sur l'offre gratuite. Surveiller les quotas Workers du compte avant d'ajouter des fonctions dynamiques ou des services de stockage payants.
