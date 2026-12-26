@@ -123,37 +123,34 @@ function clearMap() {
   svg.selectAll('*').remove();
 }
 function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue) {
-  // Coordonnées en pixels CSS réels : évite de réduire bulles et textes sur mobile.
   const bounds=$('map').getBoundingClientRect();
   const width=Math.max(320,bounds.width);
   const height=Math.max(560,bounds.height);
-  const pad=8;
+  const pad=10;
   svg.attr('viewBox','0 0 '+width+' '+height).attr('preserveAspectRatio','none');
   const count=items.length;
   if(!count) return;
-  // Grille stable : pas de déplacement aléatoire ni d'animation qui fait trembler la carte.
-  const columns=Math.max(1,Math.ceil(Math.sqrt(count*width/height)*.88));
-  const rows=Math.ceil(count/columns);
-  const cellW=(width-pad*2)/columns;
-  const cellH=(height-pad*2)/rows;
-  const cell=Math.min(cellW,cellH);
+
+  // D3 force layout : les bulles sont distribuées organiquement,
+  // avec répulsion, collision et attraction douce vers le centre.
   const values=items.map(d=>Math.max(0,Number(radiusValue(d))||0));
-  const minV=Math.min(...values), maxV=Math.max(...values);
+  const minV=Math.min(...values);
+  const maxV=Math.max(...values);
+  const area=Math.max(1,(width-2*pad)*(height-2*pad));
+  const targetRadius=Math.sqrt(area/count/Math.PI)*.78;
   const scale=d3.scaleSqrt()
     .domain([Math.max(0,minV),Math.max(minV+0.000001,maxV)])
-    .range([cell*.35,cell*.47]);
-  const nodes=items.map((data,i)=>{
-    const col=i%columns, row=Math.floor(i/columns);
-    return {
-      data,
-      x:pad+cellW*(col+.5),
-      y:pad+cellH*(row+.5),
-      r:scale(Math.max(0,Number(radiusValue(data))||0))
-    };
-  });
+    .range([Math.max(10,targetRadius*.48),Math.max(16,targetRadius*1.38)]);
+  const nodes=items.map((data,i)=>({
+    data,
+    r:scale(Math.max(0,Number(radiusValue(data))||0)),
+    x:width/2+(Math.cos(i*2.399)*Math.min(width,height)*.12),
+    y:height/2+(Math.sin(i*2.399)*Math.min(width,height)*.12)
+  }));
+
   const groups=svg.selectAll('g.bubble').data(nodes).join('g')
     .attr('class','bubble')
-    .attr('transform',d=>'translate('+d.x+','+d.y+')');
+    .style('cursor','pointer');
   groups.append('circle')
     .attr('class','bubble-live')
     .attr('r',d=>d.r)
@@ -165,8 +162,29 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     .attr('class','map-label')
     .attr('text-anchor','middle')
     .attr('dy','.35em')
-    .style('font-size',d=>Math.max(10,Math.min(16,d.r*.42))+'px')
+    .style('font-size',d=>Math.max(10,Math.min(17,d.r*.38))+'px')
     .text(d=>labelValue(d.data,d.r));
+
+  const simulation=d3.forceSimulation(nodes)
+    .alpha(1)
+    .alphaDecay(.035)
+    .velocityDecay(.28)
+    .force('charge',d3.forceManyBody().strength(2))
+    .force('collide',d3.forceCollide().radius(d=>d.r+2).strength(.9).iterations(3))
+    .force('x',d3.forceX(width/2).strength(.018))
+    .force('y',d3.forceY(height/2).strength(.018))
+    .force('bounds',()=>{
+      for(const d of nodes){
+        d.x=Math.max(d.r+pad,Math.min(width-d.r-pad,d.x));
+        d.y=Math.max(d.r+pad,Math.min(height-d.r-pad,d.y));
+      }
+    })
+    .on('tick',()=>{
+      groups.attr('transform',d=>'translate('+d.x+','+d.y+')');
+    });
+
+  // La simulation s'arrête d'elle-même une fois les bulles stabilisées.
+  // Pas de boucle d'animation infinie : meilleure fluidité sur mobile.
 }
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
