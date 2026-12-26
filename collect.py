@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import statistics
 import time
@@ -12,6 +13,8 @@ MODULE = "SubtensorModule"
 NETWORK = "archive"
 PAGE = 200
 RETRIES = 8
+REJECTED_MESSAGE = "Donnees ecartees : les totaux ne concordent pas."
+EMPTY_MESSAGE = "Aucun stake trouve sur ce subnet."
 
 
 def plain(x):
@@ -36,6 +39,22 @@ def number(x):
             return int(plain(x["mantissa"])) * 10.0 ** int(plain(x["exponent"]))
         return int(plain(x["bits"])) / 2**64
     return float(x)
+
+
+def serialize_holders(stakes):
+    """Return finite, strictly positive holders without rounding stake to zero."""
+    valid = [(a, float(s)) for a, s in stakes.items()
+             if isinstance(a, str) and a and isinstance(s, (int, float))
+             and math.isfinite(s) and s > 0]
+    total = sum(s for _, s in valid)
+    if not math.isfinite(total) or total <= 0:
+        return []
+    valid.sort(key=lambda item: item[1], reverse=True)
+    return [
+        {"address": a, "stake": round(s, 4) or s,
+         "share": round(100 * s / total, 4)}
+        for a, s in valid
+    ]
 
 
 def main():
@@ -77,7 +96,6 @@ def main():
             start = result.last_key
         print(f"  {count} lignes au total", flush=True)
 
-    # Taille de chaque pool (hotkey, subnet)
     pool_alpha = {(address(k[0]), int(plain(k[1]))): number(v) for k, v in read("TotalHotkeyAlpha")}
     pool_shares = {}
     for k, v in read("TotalHotkeySharesV2"):
@@ -85,7 +103,6 @@ def main():
         if n:
             pool_shares[(address(k[0]), int(plain(k[1])))] = n
 
-    # Les lignes d'un pool ferme puis rouvert ne valent plus rien
     pool_epoch = {(address(k[0]), int(plain(k[1]))): int(plain(v)) for k, v in read("AlphaSharePoolEpoch")}
     row_epoch = {}
     for k, v in read("AlphaShareEpoch"):
@@ -97,15 +114,18 @@ def main():
         if netuid == 0:
             continue
         share = number(v)
-        if not share:
+        if not math.isfinite(share) or share <= 0:
             continue
         hotkey, coldkey = address(k[0]), address(k[1])
         pool = (hotkey, netuid)
         epoch = pool_epoch.get(pool, 0)
         if epoch and row_epoch.get((hotkey, coldkey, netuid), 0) != epoch:
             continue
-        if pool_shares.get(pool):
-            stakes[netuid][coldkey] += share / pool_shares[pool] * pool_alpha.get(pool, 0) / 1e9
+        pool_share = pool_shares.get(pool)
+        if pool_share and math.isfinite(pool_share) and pool_share > 0:
+            stake = share / pool_share * pool_alpha.get(pool, 0) / 1e9
+            if math.isfinite(stake) and stake > 0:
+                stakes[netuid][coldkey] += stake
 
     expected = defaultdict(float)
     for (_, netuid), alpha in pool_alpha.items():
@@ -120,11 +140,10 @@ def main():
             name = bytes(name).decode("utf-8", "replace")
         names[info.netuid] = str(name)
 
-    # Controle : la somme des portefeuilles doit correspondre au total des pools
     coverage = {n: sum(stakes[n].values()) / expected[n] for n in names if expected[n] > 0}
     for netuid, c in sorted(coverage.items()):
         print(f"subnet {netuid}: couverture {100 * c:.1f} %")
-    good = [n for n, c in coverage.items() if 0.95 <= c <= 1.05]
+    good = [n for n, c in coverage.items() if math.isfinite(c) and 0.95 <= c <= 1.05]
     if not coverage or len(good) < 0.9 * len(coverage):
         median = statistics.median(coverage.values()) if coverage else 0
         raise SystemExit(f"Controle echoue (mediane {median:.3f}) : donnees non enregistrees")
@@ -132,28 +151,24 @@ def main():
     os.makedirs("public/data", exist_ok=True)
     index = []
     for netuid in sorted(names):
-        total = sum(stakes[netuid].values())
-        ranked = sorted(stakes[netuid].items(), key=lambda x: x[1], reverse=True)
-        holders = [
-            {"address": a, "stake": round(s, 4), "share": round(100 * s / total, 4)}
-            for a, s in ranked[:100]
-            if s > 0
-        ]
-        entry = {"netuid": netuid, "name": names[netuid], "count": sum(1 for _, s in ranked if s > 0)}
-        if netuid in coverage and netuid not in good:
+        holders = serialize_holders(stakes[netuid])
+        rejected = netuid in coverage and netuid not in good
+        if rejected:
             holders = []
-            entry["empty"] = "Donnees ecartees : les totaux ne concordent pas."
+        entry = {"netuid": netuid, "name": names[netuid], "count": len(holders)}
+        if rejected:
+            entry["empty"] = REJECTED_MESSAGE
         elif not holders:
-            entry["empty"] = "Aucun stake trouve sur ce subnet."
+            entry["empty"] = EMPTY_MESSAGE
         if "empty" in entry:
             print(f"subnet {netuid}: {entry['empty']}")
         with open(f"public/data/{netuid}.json", "w") as f:
-            json.dump(holders, f)
+            json.dump(holders, f, separators=(",", ":"), allow_nan=False)
         index.append(entry)
 
     with open("public/data/index.json", "w") as f:
         updated = datetime.now(timezone.utc).isoformat()
-        json.dump({"version": 2, "updated": updated, "block": block_number, "subnets": index}, f)
+        json.dump({"version": 3, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), allow_nan=False)
     print(f"{len(index)} subnets enregistres")
 
 
