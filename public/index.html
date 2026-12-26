@@ -206,7 +206,7 @@ getJson('data/index.json').then(data=>{
   $('stat-holders').textContent=fmtInt.format(usable.reduce((sum,s)=>sum+(Number(s.count)||0),0));
   $('stat-block').textContent=data.block?fmtInt.format(data.block):'—';
   $('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';
-  $('footnote').textContent='Collecte : '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+'. Bloc '+(data.block||'—')+'. '+(data.version>=3?'Les 100 plus gros portefeuilles sont détaillés par subnet ; les autres sont agrégés afin de limiter le volume de données.':'Ce snapshot ancien ne contient que les 100 plus gros portefeuilles par subnet ; le regroupement des autres sera disponible après la prochaine collecte.')+' Les détenteurs sont regroupés par coldkey et un portefeuille peut apparaître dans plusieurs subnets.';
+  $('footnote').textContent='Collecte : '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+'. Bloc '+(data.block||'—')+'. '+(data.version>=4?'Les 100 plus gros portefeuilles sont détaillés par subnet ; les autres sont agrégés afin de limiter le volume de données.':'Ce snapshot ancien ne contient que les 100 plus gros portefeuilles par subnet ; le regroupement des autres sera disponible après la prochaine collecte.')+' Les détenteurs sont regroupés par coldkey et un portefeuille peut apparaître dans plusieurs subnets.';
   setMode('global');
 }).catch(error=>{
   info.textContent='Données indisponibles pour le moment. '+error.message;
