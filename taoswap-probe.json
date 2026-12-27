@@ -1,0 +1,286 @@
+{
+  "base_url": "https://api.taoswap.org",
+  "checked_at": "2026-12-27T18:53:11Z",
+  "checks": [
+    {
+      "label": "transfers",
+      "http_status": 200,
+      "query": {
+        "category": "transfers",
+        "success": "true",
+        "page": 1,
+        "page_size": 5
+      },
+      "top_level_keys": [
+        "pagination",
+        "results"
+      ],
+      "pagination": {
+        "page": 1,
+        "page_size": 5,
+        "has_next": true,
+        "has_previous": false,
+        "total_count": 229787,
+        "reachable_count": 10005,
+        "total_pages": 2001,
+        "total_count_approximate": true
+      },
+      "row_count": 5,
+      "sample_rows": [
+        {
+          "block": 9816092,
+          "idx": 14,
+          "hash": "0x6d1f81dfa1590c94e8cc021e14f341c0a9e2f32d48d88ece19bb06f2f0cbf9ab",
+          "timestamp": "2026-12-27T18:52:36+00:00",
+          "is_final": true,
+          "module": "Balances",
+          "call": "transfer_keep_alive",
+          "category": "transfers",
+          "signer": "5H3LDaAxke3QYMr4gqH2ueZoREzVjqQBjm8GFDzJgoMBNPys",
+          "success": true,
+          "error_name": null,
+          "fee_rao": 42064,
+          "tao_price_usd": 186.222,
+          "params": {
+            "destination": "5E4bbuhJfvritg1z9Ysi2Ne5Ccg6qFgqeng92JXExCTE4voE",
+            "amount_rao": 53669296,
+            "from": "5H3LDaAxke3QYMr4gqH2ueZoREzVjqQBjm8GFDzJgoMBNPys",
+            "to": "5E4bbuhJfvritg1z9Ysi2Ne5Ccg6qFgqeng92JXExCTE4voE"
+          },
+          "tao_value_rao": 53669296
+        },
+        {
+          "block": 9816083,
+          "idx": 12,
+          "hash": "0x6c84b71a8447697b798a95a72bdeebd5dc435e28c115eb16c1e40321611b3550",
+          "timestamp": "2026-12-27T18:50:48+00:00",
+          "is_final": true,
+          "module": "Balances",
+          "call": "transfer_keep_alive",
+          "category": "transfers",
+          "signer": "5FxWrP9vXBSqsAKBgVX61xW9pMpmMLjzu54uw21uXnrJqrua",
+          "success": true,
+          "error_name": null,
+          "fee_rao": 42064,
+          "tao_price_usd": 186.222,
+          "params": {
+            "destination": "5DS3BcDqhkBpn8gD1Es8BAMTTXSs76gTKuUQxDNNeBQ6WjGe",
+            "amount_rao": 1297608933,
+            "from": "5FxWrP9vXBSqsAKBgVX61xW9pMpmMLjzu54uw21uXnrJqrua",
+            "to": "5DS3BcDqhkBpn8gD1Es8BAMTTXSs76gTKuUQxDNNeBQ6WjGe"
+          },
+          "tao_value_rao": 1297608933
+        },
+        {
+          "block": 9816083,
+          "idx": 8,
+          "hash": "0xf722b87f9760719a42fb8a70c242313ca3bd7d6eaf2abb83b525668a47456db9",
+          "timestamp": "2026-12-27T18:50:48+00:00",
+          "is_final": true,
+          "module": "Balances",
+          "call": "transfer_allow_death",
+          "category": "transfers",
+          "signer": "5HDzDKV6Cn4UQhZhp8XsKzfbr67YcZHrdptFPrKWCzMt5VGr",
+          "success": true,
+          "error_name": null,
+          "fee_rao": 42554,
+          "tao_price_usd": 186.222,
+          "params": {
+            "destination": "5FowKYKZGoXLgfsnfUZJuV68aC8McabS3WCULkUtL19qeotK",
+            "amount_rao": 108425630,
+            "from": "5HDzDKV6Cn4UQhZhp8XsKzfbr67YcZHrdptFPrKWCzMt5VGr",
+            "to": "5FowKYKZGoXLgfsnfUZJuV68aC8McabS3WCULkUtL19qeotK"
+          },
+          "tao_value_rao": 108425630
+        }
+      ]
+    },
+    {
+      "label": "alpha_transfers",
+      "http_status": 200,
+      "query": {
+        "category": "transfers",
+        "success": "true",
+        "netuid": 1,
+        "page": 1,
+        "page_size": 5
+      },
+      "top_level_keys": [
+        "pagination",
+        "results"
+      ],
+      "pagination": {
+        "page": 1,
+        "page_size": 5,
+        "has_next": true,
+        "has_previous": false,
+        "total_count": 2819,
+        "reachable_count": 2819,
+        "total_pages": 564,
+        "total_count_approximate": false
+      },
+      "row_count": 5,
+      "sample_rows": [
+        {
+          "block": 9815563,
+          "idx": 11,
+          "hash": "0xc05afb5f51574980e039b6eb6566825a2595e8c2bb3d70c8222aff923ba16391",
+          "timestamp": "2026-12-27T17:06:48+00:00",
+          "is_final": true,
+          "module": "Utility",
+          "call": "batch_all",
+          "category": "transfers",
+          "signer": "5DS9cjB9jPenoBaJik1aqJEezpKm83hsUkyB7bKoPtHedtgH",
+          "success": true,
+          "error_name": null,
+          "fee_rao": 236455,
+          "tao_price_usd": 185.507,
+          "params": null,
+          "tao_value_rao": null,
+          "sub_calls_count": 2,
+          "sub_calls_summary": [
+            {
+              "module": "SubtensorModule",
+              "call": "transfer_stake_and_hotkey",
+              "count": 1
+            },
+            {
+              "module": "SubtensorModule",
+              "call": "remove_stake_limit",
+              "count": 1
+            }
+          ],
+          "sub_calls": [
+            {
+              "idx": 0,
+              "module": "SubtensorModule",
+              "call": "transfer_stake_and_hotkey",
+              "params": {
+                "destination_coldkey": "5GNvr71j6uCCXhFJMehSCUXpffhsSzYwHwL6x8N2Z8fvVG8d",
+                "origin_hotkey": "5HbNZ77cXQXbUjXG3YLVBGk6N4WbtKtGQYAWLXd2aWa8fqGe",
+                "destination_hotkey": "5HK5tp6t2S59DywmHRWPBVJeJ86T61KjurYqeooqj8sREpeN",
+                "origin_netuid": 1,
+                "destination_netuid": 0,
+                "amount_rao": 6108155450,
+                "from": "5DS9cjB9jPenoBaJik1aqJEezpKm83hsUkyB7bKoPtHedtgH",
+                "to": "5GNvr71j6uCCXhFJMehSCUXpffhsSzYwHwL6x8N2Z8fvVG8d"
+              },
+              "success": true,
+              "error_name": null,
+              "received_alpha_rao": 29919342
+            },
+            {
+              "idx": 1,
+              "module": "SubtensorModule",
+              "call": "remove_stake_limit",
+              "params": {
+                "hotkey": "5HbNZ77cXQXbUjXG3YLVBGk6N4WbtKtGQYAWLXd2aWa8fqGe",
+                "netuid": 1,
+                "amount_rao": 2026888678485,
+                "from": "5HbNZ77cXQXbUjXG3YLVBGk6N4WbtKtGQYAWLXd2aWa8fqGe",
+                "to": "5DS9cjB9jPenoBaJik1aqJEezpKm83hsUkyB7bKoPtHedtgH",
+                "limit_price": 4876232,
+                "allow_partial": false
+              },
+              "success": true,
+              "error_name": null
+            }
+          ]
+        },
+        {
+          "block": 9815552,
+          "idx": 7,
+          "hash": "0xcfb6abb08a7935866892279bfacee4805cba2cc6436c42c040815432b1bf7e02",
+          "timestamp": "2026-12-27T17:04:36+00:00",
+          "is_final": true,
+          "module": "Utility",
+          "call": "batch_all",
+          "category": "transfers",
+          "signer": "5DS9cjB9jPenoBaJik1aqJEezpKm83hsUkyB7bKoPtHedtgH",
+          "success": true,
+          "error_name": null,
+          "fee_rao": 236455,
+          "tao_price_usd": 185.507,
+          "params": null,
+          "tao_value_rao": null,
+          "sub_calls_count": 2,
+          "sub_calls_summary": [
+            {
+              "module": "SubtensorModule",
+              "call": "transfer_stake_and_hotkey",
+              "count": 1
+            },
+            {
+              "module": "SubtensorModule",
+              "call": "remove_stake_limit",
+              "count": 1
+            }
+          ],
+          "sub_calls": [
+            {
+              "idx": 0,
+              "module": "SubtensorModule",
+              "call": "transfer_stake_and_hotkey",
+              "params": {
+                "destination_coldkey": "5GNvr71j6uCCXhFJMehSCUXpffhsSzYwHwL6x8N2Z8fvVG8d",
+                "origin_hotkey": "5HbNZ77cXQXbUjXG3YLVBGk6N4WbtKtGQYAWLXd2aWa8fqGe",
+                "destination_hotkey": "5HK5tp6t2S59DywmHRWPBVJeJ86T61KjurYqeooqj8sREpeN",
+                "origin_netuid": 1,
+                "destination_netuid": 0,
+                "amount_rao": 6063405524,
+                "from": "5DS9cjB9jPenoBaJik1aqJEezpKm83hsUkyB7bKoPtHedtgH",
+                "to": "5GNvr71j6uCCXhFJMehSCUXpffhsSzYwHwL6x8N2Z8fvVG8d"
+              },
+              "success": true,
+              "error_name": null,
+              "received_alpha_rao": 29729898
+            },
+            {
+              "idx": 1,
+              "module": "SubtensorModule",
+              "call": "remove_stake_limit",
+              "params": {
+                "hotkey": "5HbNZ77cXQXbUjXG3YLVBGk6N4WbtKtGQYAWLXd2aWa8fqGe",
+                "netuid": 1,
+                "amount_rao": 2012019843467,
+                "from": "5HbNZ77cXQXbUjXG3YLVBGk6N4WbtKtGQYAWLXd2aWa8fqGe",
+                "to": "5DS9cjB9jPenoBaJik1aqJEezpKm83hsUkyB7bKoPtHedtgH",
+                "limit_price": 4881116,
+                "allow_partial": false
+              },
+              "success": true,
+              "error_name": null
+            }
+          ]
+        },
+        {
+          "block": 9815229,
+          "idx": 6,
+          "hash": "0xd123fa467873e7c03927c5125113ac4b608b6fe7357b82d196588ec653ba8ebd",
+          "timestamp": "2026-12-27T16:00:00+00:00",
+          "is_final": true,
+          "module": "SubtensorModule",
+          "call": "transfer_stake",
+          "category": "transfers",
+          "signer": "5F24JjtwBvJRrgaXrbJyHW4vq6ec3bsDS9JAf93acqbkQ3od",
+          "success": true,
+          "error_name": null,
+          "fee_rao": 102231,
+          "tao_price_usd": 185.856,
+          "params": {
+            "destination_coldkey": "5DU4hrbEnctquPKMTJcK5ZfKL4gqmnvamcetosTCwTLNWp4t",
+            "hotkey": "5E2LP6EnZ54m3wS8s1yPvD5c3xo71kQroBw7aUVK32TKeZ5u",
+            "origin_netuid": 1,
+            "destination_netuid": 1,
+            "amount_rao": 151247264244,
+            "from": "5F24JjtwBvJRrgaXrbJyHW4vq6ec3bsDS9JAf93acqbkQ3od",
+            "to": "5DU4hrbEnctquPKMTJcK5ZfKL4gqmnvamcetosTCwTLNWp4t"
+          },
+          "tao_value_rao": 742052942,
+          "origin_unit_price_rao": 4906212,
+          "destination_unit_price_rao": 4906212
+        }
+      ]
+    }
+  ]
+}
