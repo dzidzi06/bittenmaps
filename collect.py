@@ -188,9 +188,11 @@ def main():
             )
             owner_value = plain(owner_value)
             if owner_value:
-                owner_address = address(owner_value)
-                if owner_address and owner_address != "5C4hrfjw9DjXZTzV3-Wz8qv7K4wB4z8Y9X7W1y7h6K8m":
-                    subnet_owners[netuid] = owner_address
+                raw_owner = owner_value.hex() if isinstance(owner_value, (bytes, bytearray)) else str(owner_value)
+                if raw_owner.lower() not in ("0x" + "00" * 32, "00" * 32):
+                    owner_address = address(owner_value)
+                    if owner_address:
+                        subnet_owners[netuid] = owner_address
         except Exception as error:
             print(f"  owner subnet {netuid} indisponible: {error}", flush=True)
 
