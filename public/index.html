@@ -82,11 +82,11 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
   </section>
 </main>
 <footer id="footnote">Les données sont collectées quotidiennement. Les détenteurs sont regroupés par coldkey ; un même portefeuille peut apparaître dans plusieurs subnets.</footer>
-<script src="https://cdn.jsdelivr.net/npm/d3@7" onerror="this.onerror=null;document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js&quot;><\\/script>')"></script>
+
 <script>
 const $ = id => document.getElementById(id);
 const select = $('subnet');
-const svg = d3.select('#map');
+const svg = $('map');
 const info = $('info');
 let indexData = null;
 let subnets = new Map();
@@ -120,18 +120,17 @@ function setMapHeading(title,subtitle,context='') {
 }
 function clearMap() {
   if (bubbleSimulation) { bubbleSimulation.stop(); bubbleSimulation=null; }
-  svg.selectAll('*').remove();
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
 }
 function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue, sizeByRank=false, showAllLabels=false) {
   const bounds=$('map').getBoundingClientRect();
   const width=Math.max(320,bounds.width);
   const height=Math.max(560,bounds.height);
   const pad=10;
-  svg.attr('viewBox','0 0 '+width+' '+height).attr('preserveAspectRatio','none');
+  svg.setAttribute('viewBox','0 0 '+width+' '+height);
+  svg.setAttribute('preserveAspectRatio','none');
   if(!items.length) return;
 
-  // Pour la carte détaillée, le rang Alpha détermine directement le rayon :
-  // 1er portefeuille = plus grosse bulle, 250e = plus petite.
   const ordered=sizeByRank
     ? items.filter(d=>d.kind!=='aggregate').slice().sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0))
         .concat(items.filter(d=>d.kind==='aggregate'))
@@ -146,15 +145,18 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     const progress=total<=1?0:rank/(total-1);
     return maxRadius-(maxRadius-minRadius)*Math.pow(progress,.68);
   };
-
   const individuals=ordered.filter(d=>d.kind!=='aggregate');
   const individualRanks=new Map(individuals.map((d,i)=>[d,i]));
   const values=ordered.map(d=>Math.max(0,Number(radiusValue(d))||0));
   const minV=Math.min(...values);
   const maxV=Math.max(...values);
-  const generalScale=d3.scaleSqrt()
-    .domain([Math.max(0,minV),Math.max(minV+0.000001,maxV)])
-    .range([Math.max(10,baseRadius*.48),Math.max(16,baseRadius*1.38)]);
+  const minR=Math.max(10,baseRadius*.48);
+  const maxR=Math.max(16,baseRadius*1.38);
+  const generalScale=v=>{
+    const a=Math.sqrt(Math.max(0,minV));
+    const b=Math.sqrt(Math.max(minV+0.000001,maxV));
+    return minR+(maxR-minR)*(Math.sqrt(Math.max(0,v))-a)/(b-a);
+  };
 
   const nodes=ordered.map((data,i)=>{
     const isAggregate=data.kind==='aggregate';
@@ -162,53 +164,65 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     const r=sizeByRank
       ? (isAggregate?Math.max(minRadius*1.7,4):rankRadius(rank,individuals.length))
       : generalScale(Math.max(0,Number(radiusValue(data))||0));
-    return {
-      data,
-      r,
-      x:width/2+(Math.cos(i*2.399)*Math.min(width,height)*.12),
-      y:height/2+(Math.sin(i*2.399)*Math.min(width,height)*.12)
-    };
+    const angle=i*2.399;
+    const spread=Math.sqrt(i+1)*Math.min(width,height)*.027;
+    return {data,r,x:width/2+Math.cos(angle)*spread,y:height/2+Math.sin(angle)*spread};
   });
 
-  const groups=svg.selectAll('g.bubble').data(nodes).join('g')
-    .attr('class','bubble')
-    .style('cursor','pointer');
-  groups.append('circle')
-    .attr('class','bubble-live')
-    .attr('r',d=>d.r)
-    .attr('fill',d=>fillValue(d.data))
-    .attr('fill-opacity',.96)
-    .on('click',(event,d)=>clickValue(d.data))
-    .append('title').text(d=>tooltipValue(d.data));
-  groups.filter(d=>showAllLabels || d.r>18).append('text')
-    .attr('class','map-label')
-    .attr('text-anchor','middle')
-    .attr('dy','.35em')
-    .style('font-size',d=>Math.max(8,Math.min(17,d.r*.42))+'px')
-    .style('paint-order','stroke')
-    .style('stroke','#17243c')
-    .style('stroke-width','2.4px')
-    .style('stroke-linejoin','round')
-    .text(d=>labelValue(d.data,d.r));
-
-  const simulation=d3.forceSimulation(nodes)
-    .alpha(1)
-    .alphaDecay(.035)
-    .velocityDecay(.28)
-    .force('charge',d3.forceManyBody().strength(2))
-    .force('collide',d3.forceCollide().radius(d=>d.r+2).strength(.9).iterations(3))
-    .force('x',d3.forceX(width/2).strength(.018))
-    .force('y',d3.forceY(height/2).strength(.018))
-    .force('bounds',()=>{
-      for(const d of nodes){
-        d.x=Math.max(d.r+pad,Math.min(width-d.r-pad,d.x));
-        d.y=Math.max(d.r+pad,Math.min(height-d.r-pad,d.y));
+  // Répulsion locale pour éviter le chevauchement sans bibliothèque externe.
+  for(let pass=0;pass<180;pass++){
+    for(let i=0;i<nodes.length;i++){
+      const a=nodes[i];
+      for(let j=i+1;j<nodes.length;j++){
+        const b=nodes[j];
+        let dx=b.x-a.x,dy=b.y-a.y;
+        let dist=Math.sqrt(dx*dx+dy*dy);
+        const minDist=a.r+b.r+2;
+        if(dist<minDist){
+          if(dist<.01){dx=.01;dy=.01;dist=.014;}
+          const push=(minDist-dist)/dist*.52;
+          a.x-=dx*push*.5;a.y-=dy*push*.5;
+          b.x+=dx*push*.5;b.y+=dy*push*.5;
+        }
       }
-    })
-    .on('tick',()=>{
-      groups.attr('transform',d=>'translate('+d.x+','+d.y+')');
-    });
-  bubbleSimulation=simulation;
+    }
+    for(const n of nodes){
+      n.x=Math.max(n.r+pad,Math.min(width-n.r-pad,n.x));
+      n.y=Math.max(n.r+pad,Math.min(height-n.r-pad,n.y));
+    }
+  }
+
+  const ns='http://www.w3.org/2000/svg';
+  for(const d of nodes){
+    const group=document.createElementNS(ns,'g');
+    group.setAttribute('class','bubble');
+    group.setAttribute('transform','translate('+d.x+','+d.y+')');
+    group.style.cursor='pointer';
+    const circle=document.createElementNS(ns,'circle');
+    circle.setAttribute('class','bubble-live');
+    circle.setAttribute('r',d.r);
+    circle.setAttribute('fill',fillValue(d.data));
+    circle.setAttribute('fill-opacity','.96');
+    const title=document.createElementNS(ns,'title');
+    title.textContent=tooltipValue(d.data);
+    circle.appendChild(title);
+    group.appendChild(circle);
+    group.addEventListener('click',()=>clickValue(d.data));
+    if(showAllLabels||d.r>18){
+      const label=document.createElementNS(ns,'text');
+      label.setAttribute('class','map-label');
+      label.setAttribute('text-anchor','middle');
+      label.setAttribute('dy','.35em');
+      label.style.fontSize=Math.max(8,Math.min(17,d.r*.42))+'px';
+      label.style.paintOrder='stroke';
+      label.style.stroke='#17243c';
+      label.style.strokeWidth='2.4px';
+      label.style.strokeLinejoin='round';
+      label.textContent=labelValue(d.data,d.r);
+      group.appendChild(label);
+    }
+    svg.appendChild(group);
+  }
 }
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
