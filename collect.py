@@ -23,8 +23,10 @@ def plain(x):
 
 def address(x):
     x = plain(x)
-    if isinstance(x, str) and not x.startswith("0x"):
-        return x
+    if isinstance(x, str):
+        if not x.startswith("0x"):
+            return x
+        x = bytes.fromhex(x[2:])
     while isinstance(x, (list, tuple)) and len(x) == 1:
         x = x[0]
     if isinstance(x, (list, tuple)):
