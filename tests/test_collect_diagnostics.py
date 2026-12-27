@@ -59,6 +59,14 @@ class HolderSerializationTests(unittest.TestCase):
         self.assertEqual(summary["displayed_count"], 3)
         self.assertEqual(summary["other_count"], 0)
 
+    def test_does_not_truncate_large_holder_sets_at_250(self):
+        stakes = {f"coldkey-{i:04d}": float(1000 - i) for i in range(600)}
+        holders, summary = serialize_holders(stakes)
+        self.assertEqual(len(holders), 600)
+        self.assertEqual(summary["count"], 600)
+        self.assertEqual(summary["displayed_count"], 600)
+        self.assertEqual(summary["other_count"], 0)
+
     def test_discards_invalid_or_non_positive_stakes(self):
         holders, summary = serialize_holders({
             "valid": 10.0,
