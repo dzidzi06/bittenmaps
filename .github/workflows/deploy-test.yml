@@ -96,6 +96,37 @@ jobs:
                   raise SystemExit(f"Subnet {netuid}: unknown quality status {quality!r}")
           print(f"Snapshot v{index.get('version')}: {len(subnets)} subnet files checked; {verified} verified, {empty} empty, {rejected} rejected.")
           PY
+      - name: Build sharded coldkey indexes from current snapshot
+        run: |
+          python - <<'PY'
+          import json
+          import shutil
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("public/data")
+          shard_root = root / "wallet-index"
+          if shard_root.exists():
+              shutil.rmtree(shard_root)
+          shard_root.mkdir(parents=True)
+          index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          shards = defaultdict(dict)
+          for subnet in index.get("subnets", []):
+              if subnet.get("quality") != "verified":
+                  continue
+              holders = json.loads((root / f"{subnet['netuid']}.json").read_text(encoding="utf-8"))
+              for holder in holders:
+                  address = holder.get("address")
+                  if not address or holder.get("kind") == "aggregate":
+                      continue
+                  shards[address[:2]].setdefault(address, []).append({
+                      "netuid": subnet["netuid"], "name": subnet["name"],
+                      "stake": holder["stake"], "share": holder["share"],
+                  })
+          for prefix, wallets in shards.items():
+              (shard_root / f"{prefix}.json").write_text(json.dumps(wallets, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+          print(f"{sum(len(x) for x in shards.values())} addresses across {len(shards)} shards")
+          PY
       - name: Deploy isolated test Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
