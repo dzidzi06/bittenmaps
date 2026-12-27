@@ -230,6 +230,10 @@ function getClusterBuckets(){
   }
   return [...buckets.values()].filter(group=>group.length>1);
 }
+function clusterRadius(group,maxClusterStake){
+  const total=group.reduce((sum,n)=>sum+Math.max(0,n.stake),0);
+  return Math.min(46,Math.max(10,9+Math.sqrt(total/Math.max(1,maxClusterStake))*37));
+}
 function renderMapFrame(timestamp){
   const {width,height,dpr}=mapViewport;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
@@ -252,12 +256,14 @@ function renderMapFrame(timestamp){
   }
   if(clusterMode){
     const buckets=getClusterBuckets();mapClusterBuckets=buckets;
+    const grouped=new Set(buckets.flat());
+    const maxClusterStake=Math.max(1,...buckets.map(group=>group.reduce((sum,n)=>sum+Math.max(0,n.stake),0)));
+    for(const n of mapNodes){if(!grouped.has(n))drawBubble(ctx,n,n.address===mapHighlight);}
     for(const group of buckets){
       const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length;
-      const r=Math.min(35,15+Math.sqrt(group.length)*3.1);
+      const r=clusterRadius(group,maxClusterStake);
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='#315fa9';ctx.fill();
       ctx.lineWidth=2;ctx.strokeStyle='#b9d1ff';ctx.stroke();
-      ctx.fillStyle='#fff';ctx.font='750 '+Math.max(11,Math.min(18,r*.72))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(group.length.toLocaleString('fr-FR'),x,y);
     }
   }else{
     for(const n of mapNodes)drawBubble(ctx,n,n.address===mapHighlight);
@@ -287,7 +293,8 @@ function hitBubble(x,y){
 function hitCluster(x,y){
   if(mapCanvasMode!=='detail'||mapClusterReturn)return null;
   const wx=x-mapTransform.x,wy=y-mapTransform.y;
-  for(const group of mapClusterBuckets){const gx=group.reduce((v,n)=>v+n.x,0)/group.length,gy=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,15+Math.sqrt(group.length)*3.1)+10;if(Math.hypot(wx-gx,wy-gy)<=r)return group;}
+  const maxClusterStake=Math.max(1,...mapClusterBuckets.map(group=>group.reduce((sum,n)=>sum+Math.max(0,n.stake),0)));
+  for(const group of mapClusterBuckets){const gx=group.reduce((v,n)=>v+n.x,0)/group.length,gy=group.reduce((v,n)=>v+n.y,0)/group.length,r=clusterRadius(group,maxClusterStake)+10;if(Math.hypot(wx-gx,wy-gy)<=r)return group;}
   return null;
 }
 function openCluster(group){
@@ -322,7 +329,8 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
     let r=sizeByRank?maxRadius-(maxRadius-minRadius)*Math.pow(progress,.62):minR+(maxR-minR)*(Math.sqrt(Math.max(0,Number(radiusValue(data))||0))-Math.sqrt(minV))/(Math.sqrt(maxV)-Math.sqrt(minV)||1);
     if(data.kind==='aggregate')r=Math.max(5,r);
     const col=i%cols,row=Math.floor(i/cols),x=width/2+(col-(cols-1)/2)*spacing,y=height/2+(row-(Math.ceil(count/cols)-1)/2)*spacing;
-    const clusterId=Math.floor(col/3)+Math.ceil(cols/3)*Math.floor(row/3);
+    // Groupes purement visuels : un portefeuille sur cinq reste isolé, sans cluster.
+    const clusterId=rank%5===0?100000+rank:Math.floor(rank/5);
     const clusterPalette=['#4f8fe8','#9b78df','#35b89a','#d18b4d','#d45f83','#5eafc9'];
     const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,clusterId,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,phase:Math.random()*Math.PI*2,fill:sizeByRank?clusterPalette[clusterId%clusterPalette.length]:fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
     node.click=()=>clickValue(data,node);
