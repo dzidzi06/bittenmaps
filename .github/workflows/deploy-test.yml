@@ -10,6 +10,7 @@ on:
       - ".github/workflows/collect.yml"
       - ".github/workflows/deploy.yml"
       - ".github/workflows/deploy-test.yml"
+      - ".github/workflows/collect-test.yml"
   workflow_dispatch:
 permissions:
   contents: read
