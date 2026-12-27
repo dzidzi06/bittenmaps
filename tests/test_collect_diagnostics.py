@@ -100,5 +100,22 @@ class WorkflowConfigurationTests(unittest.TestCase):
         self.assertIn("exit 1", workflow)
 
 
+
+class MapRenderingTests(unittest.TestCase):
+    def test_bubble_collision_layout_uses_spatial_grid_not_all_pairs(self):
+        html = Path("public/index.html").read_text(encoding="utf-8")
+        self.assertIn("const cellSize=Math.max(28,maxR*2+4)", html)
+        self.assertIn("for(let pass=0;pass<48;pass++)", html)
+        self.assertNotIn("pass<180", html)
+
+    def test_map_supports_zoom_pan_and_zoom_dependent_clusters(self):
+        html = Path("public/index.html").read_text(encoding="utf-8")
+        self.assertIn("function renderMapClusters()", html)
+        self.assertIn("mapTransform.k<.72", html)
+        self.assertIn("pointerdown", html)
+        self.assertIn("zoom-in", html)
+        self.assertIn("zoom-reset", html)
+
+
 if __name__ == "__main__":
     unittest.main()
