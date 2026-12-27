@@ -32,13 +32,22 @@ def fetch_all(session, params, label):
         if cursor:
             query["cursor"] = cursor
         response = None
+        import requests
         for attempt in range(MAX_RETRIES):
-            response = session.get(
-                API_URL,
-                params=query,
-                headers={"Authorization": f"Bearer {API_KEY}"},
-                timeout=60,
-            )
+            try:
+                response = session.get(
+                    API_URL,
+                    params=query,
+                    headers={"Authorization": f"Bearer {API_KEY}"},
+                    timeout=60,
+                )
+            except requests.RequestException as error:
+                if attempt + 1 >= MAX_RETRIES:
+                    raise RuntimeError(f"{label}: erreur réseau persistante: {error}") from error
+                delay = min(60.0, 2.0 ** attempt)
+                print(f"{label}: erreur réseau, nouvelle tentative dans {delay:.0f}s", flush=True)
+                time.sleep(delay)
+                continue
             if response.status_code not in (429, 503):
                 break
             retry_after = response.headers.get("Retry-After", "")
@@ -77,7 +86,10 @@ def fetch_all(session, params, label):
         rows += len(data)
         for item in data:
             yield item
-        next_cursor = (meta.get("page") or {}).get("next_cursor")
+        page_meta = meta.get("page") or {}
+        next_cursor = page_meta.get("next_cursor")
+        if page_meta.get("scan_limited") is True and not next_cursor:
+            raise RuntimeError(f"{label}: l'API signale une pagination limitée sans curseur de continuation")
         if not next_cursor:
             break
         if next_cursor in seen_cursors:
