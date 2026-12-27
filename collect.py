@@ -180,6 +180,13 @@ def main():
             name = bytes(name).decode("utf-8", "replace")
         names[info.netuid] = str(name)
 
+    owner_coldkeys = {}
+    for info in subtensor.get_all_metagraphs_info(block=block_number):
+        if info is None or info.netuid == 0:
+            continue
+        owner = getattr(info, 'owner_coldkey', None)
+        if owner:
+            owner_coldkeys[int(info.netuid)] = address(owner)
     coverage = {n: sum(stakes[n].values()) / expected[n] for n in names if expected[n] > 0}
     for netuid, c in sorted(coverage.items()):
         print(f"subnet {netuid}: couverture {100 * c:.1f} %")
@@ -193,6 +200,10 @@ def main():
     wallet_index = defaultdict(list)
     for netuid in sorted(names):
         holders, summary = serialize_holders(stakes[netuid])
+        owner_coldkey = owner_coldkeys.get(netuid)
+        if owner_coldkey:
+            for holder in holders:
+                holder['is_owner'] = holder['address'] == owner_coldkey
         rejected = netuid in coverage and netuid not in good
         if rejected:
             holders = []
