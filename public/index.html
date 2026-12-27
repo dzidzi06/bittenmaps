@@ -45,12 +45,7 @@ circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filte
 .map-controls{display:flex;justify-content:flex-end;gap:7px;margin-top:8px}
 .map-controls button{min-width:42px;padding:7px 12px}
 .map-controls button:last-child{font-size:12px}
-#map{cursor:grab}
-#map.is-dragging{cursor:grabbing}
 .bubble{transition:opacity .2s}
-.cluster{cursor:pointer}
-.cluster circle{fill:#315fa9;stroke:#b9d1ff;stroke-width:2}
-.cluster text{fill:#fff;text-anchor:middle;dominant-baseline:middle;font-weight:750;font-size:13px;pointer-events:none}
 .bubble:hover circle{stroke:#fff;stroke-width:2.8;filter:brightness(1.2)}
 .map-label{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:650;font-size:12px}
 #info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
@@ -154,6 +149,7 @@ function clearMap() {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   mapLayer=null; clusterLayer=null; mapNodes=[];
   mapTransform={x:0,y:0,k:1};
+  mapPointer=null;
   svg.classList.remove('is-dragging');
 }
 function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue, sizeByRank=false, showAllLabels=false) {
