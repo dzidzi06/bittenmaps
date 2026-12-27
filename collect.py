@@ -175,6 +175,7 @@ def main():
 
     os.makedirs("public/data", exist_ok=True)
     index = []
+    wallet_index = defaultdict(list)
     for netuid in sorted(names):
         holders, summary = serialize_holders(stakes[netuid])
         rejected = netuid in coverage and netuid not in good
@@ -193,6 +194,15 @@ def main():
             entry["quality"] = "verified"
         if "empty" in entry:
             print(f"subnet {netuid}: {entry['empty']}")
+        if entry["quality"] == "verified":
+            for holder in holders:
+                if holder.get("kind") != "aggregate":
+                    wallet_index[holder["address"]].append({
+                        "netuid": netuid,
+                        "name": names[netuid],
+                        "stake": holder["stake"],
+                        "share": holder["share"],
+                    })
         with open(f"public/data/{netuid}.json", "w", encoding="utf-8") as f:
             json.dump(holders, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
         index.append(entry)
@@ -200,7 +210,9 @@ def main():
     with open("public/data/index.json", "w") as f:
         updated = datetime.now(timezone.utc).isoformat()
         json.dump({"version": 4, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-    print(f"{len(index)} subnets enregistres")
+    with open("public/data/wallet-index.json", "w", encoding="utf-8") as f:
+        json.dump(wallet_index, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    print(f"{len(index)} subnets enregistres ; {len(wallet_index)} adresses indexees")
 
 
 if __name__ == "__main__":

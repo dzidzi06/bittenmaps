@@ -27,6 +27,10 @@ button{cursor:pointer;font-weight:650}
 button.active{background:#2857a7;border-color:#5287e5}
 button:hover{border-color:#7ba5ed}
 select{min-width:min(100%,290px);max-width:100%}
+.subnet-picker{display:grid;grid-template-columns:minmax(220px,1fr);gap:7px;min-width:min(100%,320px)}
+#subnet-search{width:100%;min-width:0;font:inherit;color:var(--text);background:#0a1324;border:1px solid #30415f;border-radius:10px;padding:10px 12px}
+#subnet-search::placeholder{color:#91a0b8}
+#subnet-search:focus{outline:2px solid #5287e5;outline-offset:1px}
 .panel{padding:16px;min-height:220px}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
@@ -41,7 +45,7 @@ circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filte
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:12px}
 .hidden{display:none!important}
-@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.panel{padding:12px}#map{height:78vh;min-height:560px}.panel-head{display:block}}
+@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.subnet-picker{width:100%;min-width:0}.panel{padding:12px}#map{height:78vh;min-height:560px}.panel-head{display:block}}
 </style>
 </head>
 <body>
@@ -61,7 +65,10 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
       <button id="tab-global" class="active" type="button">Carte générale</button>
       <button id="tab-detail" type="button">Carte détaillée</button>
     </nav>
-    <select id="subnet" aria-label="Choisir un subnet"></select>
+    <div class="subnet-picker">
+      <input id="subnet-search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey" aria-label="Rechercher un subnet par nom ou numéro" autocomplete="off">
+      <select id="subnet" aria-label="Choisir un subnet"></select>
+    </div>
   </div>
 
   <section class="panel">
@@ -82,17 +89,20 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
   </section>
 </main>
 <footer id="footnote">Les données sont collectées quotidiennement. Les détenteurs sont regroupés par coldkey ; un même portefeuille peut apparaître dans plusieurs subnets.</footer>
-<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+
 <script>
 const $ = id => document.getElementById(id);
 const select = $('subnet');
-const svg = d3.select('#map');
+const subnetSearch = $('subnet-search');
+const svg = $('map');
 const info = $('info');
 let indexData = null;
 let subnets = new Map();
 let currentMode = 'global';
 let requestId = 0;
 let bubbleSimulation = null;
+let walletIndexPromise = null;
+let walletSearchMatches = [];
 
 const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
 const fmtInt = new Intl.NumberFormat('fr-FR');
@@ -120,18 +130,17 @@ function setMapHeading(title,subtitle,context='') {
 }
 function clearMap() {
   if (bubbleSimulation) { bubbleSimulation.stop(); bubbleSimulation=null; }
-  svg.selectAll('*').remove();
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
 }
 function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue, sizeByRank=false, showAllLabels=false) {
   const bounds=$('map').getBoundingClientRect();
   const width=Math.max(320,bounds.width);
   const height=Math.max(560,bounds.height);
   const pad=10;
-  svg.attr('viewBox','0 0 '+width+' '+height).attr('preserveAspectRatio','none');
+  svg.setAttribute('viewBox','0 0 '+width+' '+height);
+  svg.setAttribute('preserveAspectRatio','none');
   if(!items.length) return;
 
-  // Pour la carte détaillée, le rang Alpha détermine directement le rayon :
-  // 1er portefeuille = plus grosse bulle, 250e = plus petite.
   const ordered=sizeByRank
     ? items.filter(d=>d.kind!=='aggregate').slice().sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0))
         .concat(items.filter(d=>d.kind==='aggregate'))
@@ -146,15 +155,18 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     const progress=total<=1?0:rank/(total-1);
     return maxRadius-(maxRadius-minRadius)*Math.pow(progress,.68);
   };
-
   const individuals=ordered.filter(d=>d.kind!=='aggregate');
   const individualRanks=new Map(individuals.map((d,i)=>[d,i]));
   const values=ordered.map(d=>Math.max(0,Number(radiusValue(d))||0));
   const minV=Math.min(...values);
   const maxV=Math.max(...values);
-  const generalScale=d3.scaleSqrt()
-    .domain([Math.max(0,minV),Math.max(minV+0.000001,maxV)])
-    .range([Math.max(10,baseRadius*.48),Math.max(16,baseRadius*1.38)]);
+  const minR=Math.max(10,baseRadius*.48);
+  const maxR=Math.max(16,baseRadius*1.38);
+  const generalScale=v=>{
+    const a=Math.sqrt(Math.max(0,minV));
+    const b=Math.sqrt(Math.max(minV+0.000001,maxV));
+    return minR+(maxR-minR)*(Math.sqrt(Math.max(0,v))-a)/(b-a);
+  };
 
   const nodes=ordered.map((data,i)=>{
     const isAggregate=data.kind==='aggregate';
@@ -162,53 +174,68 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     const r=sizeByRank
       ? (isAggregate?Math.max(minRadius*1.7,4):rankRadius(rank,individuals.length))
       : generalScale(Math.max(0,Number(radiusValue(data))||0));
-    return {
-      data,
-      r,
-      x:width/2+(Math.cos(i*2.399)*Math.min(width,height)*.12),
-      y:height/2+(Math.sin(i*2.399)*Math.min(width,height)*.12)
-    };
+    const angle=i*2.399;
+    const spread=Math.sqrt(i+1)*Math.min(width,height)*.027;
+    return {data,r,x:width/2+Math.cos(angle)*spread,y:height/2+Math.sin(angle)*spread};
   });
 
-  const groups=svg.selectAll('g.bubble').data(nodes).join('g')
-    .attr('class','bubble')
-    .style('cursor','pointer');
-  groups.append('circle')
-    .attr('class','bubble-live')
-    .attr('r',d=>d.r)
-    .attr('fill',d=>fillValue(d.data))
-    .attr('fill-opacity',.96)
-    .on('click',(event,d)=>clickValue(d.data))
-    .append('title').text(d=>tooltipValue(d.data));
-  groups.filter(d=>showAllLabels || d.r>18).append('text')
-    .attr('class','map-label')
-    .attr('text-anchor','middle')
-    .attr('dy','.35em')
-    .style('font-size',d=>Math.max(8,Math.min(17,d.r*.42))+'px')
-    .style('paint-order','stroke')
-    .style('stroke','#17243c')
-    .style('stroke-width','2.4px')
-    .style('stroke-linejoin','round')
-    .text(d=>labelValue(d.data,d.r));
-
-  const simulation=d3.forceSimulation(nodes)
-    .alpha(1)
-    .alphaDecay(.035)
-    .velocityDecay(.28)
-    .force('charge',d3.forceManyBody().strength(2))
-    .force('collide',d3.forceCollide().radius(d=>d.r+2).strength(.9).iterations(3))
-    .force('x',d3.forceX(width/2).strength(.018))
-    .force('y',d3.forceY(height/2).strength(.018))
-    .force('bounds',()=>{
-      for(const d of nodes){
-        d.x=Math.max(d.r+pad,Math.min(width-d.r-pad,d.x));
-        d.y=Math.max(d.r+pad,Math.min(height-d.r-pad,d.y));
+  // Répulsion locale pour éviter le chevauchement sans bibliothèque externe.
+  for(let pass=0;pass<180;pass++){
+    for(let i=0;i<nodes.length;i++){
+      const a=nodes[i];
+      for(let j=i+1;j<nodes.length;j++){
+        const b=nodes[j];
+        let dx=b.x-a.x,dy=b.y-a.y;
+        let dist=Math.sqrt(dx*dx+dy*dy);
+        const minDist=a.r+b.r+2;
+        if(dist<minDist){
+          if(dist<.01){dx=.01;dy=.01;dist=.014;}
+          const push=(minDist-dist)/dist*.52;
+          a.x-=dx*push*.5;a.y-=dy*push*.5;
+          b.x+=dx*push*.5;b.y+=dy*push*.5;
+        }
       }
-    })
-    .on('tick',()=>{
-      groups.attr('transform',d=>'translate('+d.x+','+d.y+')');
-    });
-  bubbleSimulation=simulation;
+    }
+    for(const n of nodes){
+      n.x=Math.max(n.r+pad,Math.min(width-n.r-pad,n.x));
+      n.y=Math.max(n.r+pad,Math.min(height-n.r-pad,n.y));
+    }
+  }
+
+  const ns='http://www.w3.org/2000/svg';
+  for(const d of nodes){
+    const group=document.createElementNS(ns,'g');
+    group.setAttribute('class','bubble');
+    if(d.data.address) group.dataset.address=d.data.address;
+    group.setAttribute('transform','translate('+d.x+','+d.y+')');
+    group.style.cursor='pointer';
+    const circle=document.createElementNS(ns,'circle');
+    circle.setAttribute('class','bubble-live');
+    circle.setAttribute('r',d.r);
+    circle.setAttribute('fill',fillValue(d.data));
+    circle.setAttribute('fill-opacity','.96');
+    const title=document.createElementNS(ns,'title');
+    title.textContent=tooltipValue(d.data);
+    circle.appendChild(title);
+    group.appendChild(circle);
+    group.addEventListener('click',()=>clickValue(d.data));
+    // Les quantités restent visibles sur la carte générale uniquement.
+    // Sur la carte détaillée des détenteurs, elles restent dans le panneau au clic.
+    if(!sizeByRank && (showAllLabels||d.r>18)){
+      const label=document.createElementNS(ns,'text');
+      label.setAttribute('class','map-label');
+      label.setAttribute('text-anchor','middle');
+      label.setAttribute('dy','.35em');
+      label.style.fontSize=Math.max(8,Math.min(17,d.r*.42))+'px';
+      label.style.paintOrder='stroke';
+      label.style.stroke='#17243c';
+      label.style.strokeWidth='2.4px';
+      label.style.strokeLinejoin='round';
+      label.textContent=labelValue(d.data,d.r);
+      group.appendChild(label);
+    }
+    svg.appendChild(group);
+  }
 }
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
@@ -222,9 +249,9 @@ function showGlobal() {
   },s=>String(s.netuid),s=>{
     select.value=String(s.netuid);
     setMode('detail');
-  },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha'),false,true);
+  },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha':''),false,true);
 }
-async function showDetail(netuid) {
+async function showDetail(netuid, targetAddress=null) {
   const token=++requestId;
   const s=subnets.get(Number(netuid));
   if (!s) return;
@@ -255,6 +282,17 @@ async function showDetail(netuid) {
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
     const total=s.total_stake;
     info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' regroupés':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Clique sur une bulle pour voir son adresse et son montant.';
+     if(targetAddress){
+       const holder=holders.find(h=>h.kind!=='aggregate' && h.address===targetAddress);
+       if(holder){
+         info.innerHTML='<strong>'+holder.address+'</strong><br>'+fmt.format(holder.stake)+' Alpha · '+fmt.format(holder.share)+' % du subnet';
+         const bubble=[...svg.querySelectorAll('g.bubble')].find(g=>g.dataset.address===targetAddress);
+         if(bubble){
+           const circle=bubble.querySelector('circle');
+           if(circle){circle.style.stroke='#fff';circle.style.strokeWidth='4px';circle.style.filter='brightness(1.25)';}
+         }
+       }
+     }
   } catch(error) {
     if (token===requestId) info.textContent='Impossible de charger les données de ce subnet. '+error.message;
   }
@@ -262,6 +300,60 @@ async function showDetail(netuid) {
 $('tab-global').addEventListener('click',()=>setMode('global'));
 $('tab-detail').addEventListener('click',()=>setMode('detail'));
 select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
+subnetSearch.addEventListener('input',async()=>{
+  const raw=subnetSearch.value.trim();
+  const query=raw.toLocaleLowerCase('fr');
+  walletSearchMatches=[];
+  let firstMatch=null;
+  for(const option of select.options){
+    const subnet=subnets.get(Number(option.value));
+    const matches=!query || (subnet && (String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query)));
+    option.hidden=!matches;
+    if(matches && !option.disabled && firstMatch===null) firstMatch=option;
+  }
+  if(firstMatch && query && select.selectedOptions[0]?.hidden){
+    select.value=firstMatch.value;
+  }
+  // Les adresses coldkey SS58 commencent par 5. L'index est téléchargé une seule fois.
+  if(raw.length>=8 && raw.startsWith('5')){
+    try{
+      walletIndexPromise ||= getJson('data/wallet-index.json');
+      const walletIndex=await walletIndexPromise;
+      if(subnetSearch.value.trim()!==raw) return;
+      const exact=walletIndex[raw] || walletIndex[raw.toUpperCase()];
+      const matches=exact ? [[raw,exact]] : Object.entries(walletIndex).filter(([address])=>address.toLowerCase().startsWith(query));
+      const results=matches.flatMap(([address,entries])=>entries.map(entry=>({...entry,address})));
+      const bySubnet=new Map();
+      for(const result of results){
+        if(!bySubnet.has(result.netuid)) bySubnet.set(result.netuid,[]);
+        bySubnet.get(result.netuid).push(result);
+      }
+      walletSearchMatches=[...bySubnet.entries()];
+      for(const option of select.options){
+        const found=bySubnet.has(Number(option.value));
+        option.hidden=!found;
+        const subnet=subnets.get(Number(option.value));
+        option.textContent=subnet ? subnet.netuid+' — '+subnet.name+(found?' · '+bySubnet.get(Number(option.value)).length+' correspondance(s)':'') : option.textContent;
+      }
+      const first=walletSearchMatches[0];
+      if(first){
+        select.value=String(first[0]);
+        currentMode='detail';
+        $('tab-global').classList.remove('active');
+        $('tab-detail').classList.add('active');
+        select.classList.remove('hidden');
+        showDetail(first[0],results.find(result=>result.netuid===first[0])?.address);
+        const foundCount=results.length;
+        $('map-context').textContent=foundCount+' correspondance(s) pour cette adresse dans '+walletSearchMatches.length+' subnet(s)';
+      }else{
+        info.textContent='Aucune correspondance trouvée parmi les adresses indexées. Seuls les 250 principaux détenteurs par subnet sont recherchables.';
+      }
+    }catch(error){
+      walletIndexPromise=null;
+      if(subnetSearch.value.trim()===raw) info.textContent='Recherche d’adresse indisponible : '+error.message;
+    }
+  }
+});
 getJson('data/index.json').then(data=>{
   indexData=data;
   for (const s of data.subnets) {
