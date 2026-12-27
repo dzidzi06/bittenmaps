@@ -168,8 +168,7 @@ function makeSpatialGrid(nodes,cellSize){
   return grid;
 }
 function tickPhysics(dt){
-  // Les bulles restent fixes : seul le viewport se deplace, comme une carte classique.
-  return;
+  if(mapNodes.length<2)return;
   const zoomSlowdown=1/(1+Math.max(0,mapTransform.k-1)*1.15);
   const step=Math.min(1.5,dt/16.67||1)*zoomSlowdown,cellSize=48;
   const grid=makeSpatialGrid(mapNodes,cellSize);
@@ -218,11 +217,6 @@ function drawBubble(ctx,n,highlight=false){
   if(n.label && n.r>10){
     ctx.fillStyle='#fff';ctx.font='650 '+Math.max(8,Math.min(15,n.r*.55))+'px system-ui';
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);
-  }
-  if(n.data && n.data.is_owner){
-    const cx=n.x+n.r*.55,cy=n.y-n.r*.62,w=Math.max(8,Math.min(13,n.r*.72)),h=w*.72;
-    ctx.save();ctx.beginPath();ctx.moveTo(cx-w/2,cy-h*.15);ctx.lineTo(cx-w*.48,cy-h);ctx.lineTo(cx-w*.12,cy-h*.48);ctx.lineTo(cx,cy-h*1.12);ctx.lineTo(cx+w*.16,cy-h*.48);ctx.lineTo(cx+w*.5,cy-h);ctx.lineTo(cx+w*.42,cy-h*.15);ctx.closePath();
-    ctx.fillStyle='#ffd166';ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#7a5310';ctx.stroke();ctx.restore();
   }
 }
 function getClusterBuckets(){
@@ -339,7 +333,8 @@ function handlePointerDown(event){
   const cluster=hitCluster(p.x,p.y);
   if(cluster){mapGesture={type:'cluster',start:p,last:p,group:cluster,moved:false};return;}
   const node=hitBubble(p.x,p.y);
-  mapGesture={type:'pan',start:p,last:p,moved:false,hit:node};svg.classList.add('is-dragging');
+  if(node){mapGesture={type:'bubble',node,start:p,last:p,moved:false};node.dragging=true;node.vx=0;node.vy=0;}
+  else{mapGesture={type:'pan',start:p,last:p,moved:false};svg.classList.add('is-dragging');}
 }
 function handlePointerMove(event){
   const p=screenPoint(event);if(mapPointers.has(event.pointerId))mapPointers.set(event.pointerId,p);
@@ -354,7 +349,12 @@ function handlePointerMove(event){
   }
   if(!mapGesture)return;
   const dx=p.x-mapGesture.last.x,dy=p.y-mapGesture.last.y;
-  if(mapGesture.type==='pan'||mapGesture.type==='cluster'){
+  if(mapGesture.type==='bubble'){
+    const n=mapGesture.node;n.x+=(dx/mapTransform.k);n.y+=(dy/mapTransform.k);
+    const dragDamping=1/(1+Math.max(0,mapTransform.k-1)*.8);
+    n.vx=dx/mapTransform.k*.35*dragDamping;n.vy=dy/mapTransform.k*.35*dragDamping;
+    mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>9;
+  }else if(mapGesture.type==='pan'||mapGesture.type==='cluster'){
     mapTransform.x+=dx;mapTransform.y+=dy;
     mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>9;
   }
@@ -362,10 +362,13 @@ function handlePointerMove(event){
 }
 function handlePointerUp(event){
   const p=screenPoint(event);mapPointers.delete(event.pointerId);
-  if(mapGesture&&(mapGesture.type==='pan'||mapGesture.type==='cluster')&&!mapGesture.moved){
+  if(mapGesture&&mapGesture.type==='bubble'){
+    const n=mapGesture.node;n.dragging=false;
+    if(!mapGesture.moved&&n.click)n.click();
+  }else if(mapGesture&&(mapGesture.type==='pan'||mapGesture.type==='cluster')&&!mapGesture.moved){
     const group=hitCluster(p.x,p.y);
     if(group)setMapZoom(Math.min(8,mapTransform.k*1.65),p.x,p.y);
-    else{const hit=mapGesture.hit||hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();}
+    else{const hit=hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();}
   }
   mapGesture=null;svg.classList.remove('is-dragging');
   if(mapPointers.size===1){
@@ -425,7 +428,7 @@ async function showDetail(netuid, targetAddress=null) {
         } else {
           const linked=mapNodes.filter(n=>n.clusterId===node.clusterId&&n.data.kind!=='aggregate');
           const addresses=linked.map(n=>'<li><code>'+n.address+'</code> — '+fmt.format(n.stake)+' Alpha</li>').join('');
-          info.innerHTML=(h.is_owner?'<strong style="color:#ffd166">♛ OWNER DU SUBNET</strong><br>':'')+'<strong>'+(h.name||'Identité non renseignée')+'</strong><br><code>'+h.address+'</code><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet<hr><strong>Groupe visuel : '+linked.length+' adresses</strong><br><small>Ces adresses sont regroupées pour la visualisation ; aucun lien de transaction on-chain n’est confirmé.</small><details open><summary>Voir les adresses du groupe</summary><ol>'+addresses+'</ol></details>';
+          info.innerHTML='<strong>'+(h.name||'Identité non renseignée')+'</strong><br><code>'+h.address+'</code><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet<hr><strong>Groupe visuel : '+linked.length+' adresses</strong><br><small>Ces adresses sont regroupées pour la visualisation ; aucun lien de transaction on-chain n’est confirmé.</small><details open><summary>Voir les adresses du groupe</summary><ol>'+addresses+'</ol></details>';
           mapHighlight=h.address;renderMapFrame(0);
         }
       },
