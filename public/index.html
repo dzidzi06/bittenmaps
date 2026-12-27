@@ -318,10 +318,9 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
     let r=sizeByRank?maxRadius-(maxRadius-minRadius)*Math.pow(progress,.62):minR+(maxR-minR)*(Math.sqrt(Math.max(0,Number(radiusValue(data))||0))-Math.sqrt(minV))/(Math.sqrt(maxV)-Math.sqrt(minV)||1);
     if(data.kind==='aggregate')r=Math.max(5,r);
     const col=i%cols,row=Math.floor(i/cols),x=width/2+(col-(cols-1)/2)*spacing,y=height/2+(row-(Math.ceil(count/cols)-1)/2)*spacing;
-    // Groupes purement visuels : un portefeuille sur cinq reste isolé, sans cluster.
-    const clusterId=rank%5===0?100000+rank:Math.floor(rank/5);
-    const isIsolated=rank%5===0;
-    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,clusterId,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,phase:Math.random()*Math.PI*2,fill:sizeByRank?(isIsolated?'#8b98ad':'#35b89a'):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
+    // Aucun regroupement artificiel : chaque portefeuille possède sa propre bulle.
+    const clusterId=rank;
+    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,clusterId,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,phase:Math.random()*Math.PI*2,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':'#4f8fe8'):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
     node.click=()=>clickValue(data,node);
     return node;
   });
@@ -415,9 +414,7 @@ async function showDetail(netuid, targetAddress=null) {
         if (h.kind==='aggregate') {
           info.innerHTML='<strong>Autres détenteurs</strong><br>'+fmtInt.format(h.count)+' portefeuilles non affichés individuellement<br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
         } else {
-          const linked=mapNodes.filter(n=>n.clusterId===node.clusterId&&n.data.kind!=='aggregate');
-          const addresses=linked.map(n=>'<li><code>'+n.address+'</code> — '+fmt.format(n.stake)+' Alpha</li>').join('');
-          info.innerHTML='<strong>'+(h.name||'Identité non renseignée')+'</strong><br><code>'+h.address+'</code><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet<hr><strong>Groupe visuel : '+linked.length+' adresses</strong><br><small>Ces adresses sont regroupées pour la visualisation ; aucun lien de transaction on-chain n’est confirmé.</small><details open><summary>Voir les adresses du groupe</summary><ol>'+addresses+'</ol></details>';
+          info.innerHTML='<strong>'+(h.name||'Identité non renseignée')+'</strong><br><code>'+h.address+'</code><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
           mapHighlight=h.address;renderMapFrame(0);
         }
       },
@@ -427,7 +424,7 @@ async function showDetail(netuid, targetAddress=null) {
     const aggregate=holders.find(h=>h.kind==='aggregate');
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
     const total=s.total_stake;
-    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' regroupés':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Les couleurs et traits représentent des groupes visuels, pas des transferts vérifiés.';
+    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' portefeuilles affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' dans la bulle « Autres »':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Chaque bulle correspond à un portefeuille distinct ; aucun regroupement artificiel n’est effectué.';
      if(targetAddress){
        const holder=holders.find(h=>h.kind!=='aggregate' && h.address===targetAddress);
        if(holder){
