@@ -304,6 +304,7 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
 function handlePointerDown(event){
   const p=screenPoint(event);mapPointers.set(event.pointerId,p);svg.setPointerCapture(event.pointerId);
   if(mapPointers.size===2){
+    if(mapGesture&&mapGesture.type==='bubble')mapGesture.node.dragging=false;
     const pts=[...mapPointers.values()],distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
     mapGesture={type:'pinch',distance,zoom:mapTransform.k,center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},origin:{...mapTransform}};
     return;
@@ -342,12 +343,12 @@ function handlePointerUp(event){
     if(!mapGesture.moved&&n.click)n.click();
   }else if(mapGesture&&mapGesture.type==='pan'&&!mapGesture.moved){
     const buckets=mapClusterBuckets;
-    const hit=hitBubble(p.x,p.y);
-    if(hit&&hit.click)hit.click();
-    else if(mapCanvasMode==='detail'&&mapTransform.k<.82){
+    let clusterHit=false;
+    if(mapCanvasMode==='detail'&&mapTransform.k<.82){
       const wx=(p.x-mapTransform.x)/mapTransform.k,wy=(p.y-mapTransform.y)/mapTransform.k;
-      for(const group of buckets){if(group.length<2)continue;const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,12+Math.sqrt(group.length)*2.8);if(Math.hypot(wx-x,wy-y)<r){setMapZoom(Math.min(2.2,mapTransform.k*1.9),p.x,p.y);break;}}
+      for(const group of buckets){if(group.length<2)continue;const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,12+Math.sqrt(group.length)*2.8);if(Math.hypot(wx-x,wy-y)<r){setMapZoom(Math.min(2.2,mapTransform.k*1.9),p.x,p.y);clusterHit=true;break;}}
     }
+    if(!clusterHit){const hit=hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();}
   }
   mapGesture=null;svg.classList.remove('is-dragging');renderMapFrame(0);
 }
@@ -379,9 +380,9 @@ async function showDetail(netuid, targetAddress=null) {
   const s=subnets.get(Number(netuid));
   if (!s) return;
   clearMap();
-  setMapHeading('Subnet '+s.netuid+' — '+s.name,'Détenteurs classés par montant Alpha.'+(Number(s.other_count)>0?' La bulle grise regroupe les autres portefeuilles.':' Collecte actuelle : seuls les portefeuilles détaillés sont disponibles.'));
+  setMapHeading('Subnet '+s.netuid+' — '+s.name,'Tous les détenteurs, classés par montant Alpha.'+(Number(s.other_count)>0?' Tous les détenteurs sont représentés individuellement.':' Collecte actuelle : seuls les portefeuilles détaillés sont disponibles.'));
   info.textContent='Chargement des détenteurs…';
-  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Jusqu’à 250 portefeuilles individuels maximum</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 4.</span>');
+  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Tous les portefeuilles disponibles individuellement</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 4.</span>');
   try {
     const holders=await getJson('data/'+s.netuid+'.json');
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
