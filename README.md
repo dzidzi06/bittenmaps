@@ -23,7 +23,7 @@ Les portefeuilles sont regroupés par coldkey. Un même portefeuille peut donc a
 
 La configuration `wrangler.jsonc` publie le dossier `public/` comme assets statiques du Worker `bittenmaps`. Les assets sont servis directement par Cloudflare, sans base de données ni Worker dynamique pour chaque page.
 
-Le site utilise un moteur JavaScript natif, sans bibliothèque cartographique externe. Le placement limite les comparaisons de collisions grâce à une grille spatiale. Le zoom à la molette ou au pincement et le déplacement de la carte permettent d'explorer les détenteurs ; à faible zoom, les bulles proches sont regroupées en clusters cliquables. Les montants Alpha et les parts restent calculés à partir des données d'origine. Les pages et données restent des assets statiques ; la logique d'affichage s'exécute dans le navigateur.
+Le site utilise un moteur JavaScript natif, sans bibliothèque cartographique externe. Le placement limite les comparaisons de collisions grâce à une grille spatiale. Le zoom à la molette ou avec les boutons, ainsi que le déplacement tactile ou à la souris, permettent d'explorer les détenteurs ; à faible zoom, les bulles proches sont regroupées en clusters cliquables. Les montants Alpha et les parts restent calculés à partir des données d'origine. Les pages et données restent des assets statiques ; la logique d'affichage s'exécute dans le navigateur.
 
 ## Déploiement
 
