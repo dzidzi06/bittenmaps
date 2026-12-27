@@ -304,53 +304,79 @@ subnetSearch.addEventListener('input',async()=>{
   const raw=subnetSearch.value.trim();
   const query=raw.toLocaleLowerCase('fr');
   walletSearchMatches=[];
-  let firstMatch=null;
+  const isWalletQuery=raw.length>=8 && raw.startsWith('5');
+
+  // Restore clean subnet labels and filter the selector only for ordinary text searches.
   for(const option of select.options){
     const subnet=subnets.get(Number(option.value));
-    const matches=!query || (subnet && (String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query)));
-    option.hidden=!matches;
-    if(matches && !option.disabled && firstMatch===null) firstMatch=option;
+    if(subnet){
+      option.textContent=subnet.netuid+' — '+subnet.name;
+      option.hidden=isWalletQuery ? true : (!query || !(String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query))) ? false : false;
+      if(isWalletQuery) option.hidden=true;
+    }
   }
-  if(firstMatch && query && select.selectedOptions[0]?.hidden){
-    select.value=firstMatch.value;
+
+  if(!isWalletQuery){
+    let firstMatch=null;
+    for(const option of select.options){
+      const subnet=subnets.get(Number(option.value));
+      const matches=!query || (subnet && (String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query)));
+      option.hidden=!matches;
+      if(matches && !option.disabled && firstMatch===null) firstMatch=option;
+    }
+    if(firstMatch && query && select.selectedOptions[0]?.hidden) select.value=firstMatch.value;
+    if(raw.length>0 && raw.startsWith('5')){
+      $('map-context').textContent='Adresse incomplète : saisis au moins 8 caractères pour lancer la recherche.';
+    }else if(!raw){
+      $('map-context').textContent='';
+    }
+    return;
   }
-  // Les adresses coldkey SS58 commencent par 5. L'index est téléchargé une seule fois.
-  if(raw.length>=8 && raw.startsWith('5')){
-    try{
-      walletIndexPromise ||= getJson('data/wallet-index.json');
-      const walletIndex=await walletIndexPromise;
-      if(subnetSearch.value.trim()!==raw) return;
-      const exact=walletIndex[raw] || walletIndex[raw.toUpperCase()];
-      const matches=exact ? [[raw,exact]] : Object.entries(walletIndex).filter(([address])=>address.toLowerCase().startsWith(query));
-      const results=matches.flatMap(([address,entries])=>entries.map(entry=>({...entry,address})));
-      const bySubnet=new Map();
-      for(const result of results){
-        if(!bySubnet.has(result.netuid)) bySubnet.set(result.netuid,[]);
-        bySubnet.get(result.netuid).push(result);
-      }
-      walletSearchMatches=[...bySubnet.entries()];
-      for(const option of select.options){
-        const found=bySubnet.has(Number(option.value));
-        option.hidden=!found;
-        const subnet=subnets.get(Number(option.value));
-        option.textContent=subnet ? subnet.netuid+' — '+subnet.name+(found?' · '+bySubnet.get(Number(option.value)).length+' correspondance(s)':'') : option.textContent;
-      }
-      const first=walletSearchMatches[0];
-      if(first){
-        select.value=String(first[0]);
-        currentMode='detail';
-        $('tab-global').classList.remove('active');
-        $('tab-detail').classList.add('active');
-        select.classList.remove('hidden');
-        showDetail(first[0],results.find(result=>result.netuid===first[0])?.address);
-        const foundCount=results.length;
-        $('map-context').textContent=foundCount+' correspondance(s) pour cette adresse dans '+walletSearchMatches.length+' subnet(s)';
-      }else{
-        info.textContent='Aucune correspondance trouvée parmi les adresses indexées. Seuls les 250 principaux détenteurs par subnet sont recherchables.';
-      }
-    }catch(error){
-      walletIndexPromise=null;
-      if(subnetSearch.value.trim()===raw) info.textContent='Recherche d’adresse indisponible : '+error.message;
+
+  // SS58 est sensible à la casse : ne jamais convertir l'adresse en minuscules.
+  $('map-context').textContent='Recherche de cette adresse dans les coldkeys indexées…';
+  info.textContent='Recherche de l’adresse coldkey en cours…';
+  try{
+    walletIndexPromise ||= getJson('/data/wallet-index.json');
+    const walletIndex=await walletIndexPromise;
+    if(subnetSearch.value.trim()!==raw) return;
+
+    const exact=walletIndex[raw];
+    const matches=exact ? [[raw,exact]] : Object.entries(walletIndex).filter(([address])=>address.startsWith(raw));
+    const results=matches.flatMap(([address,entries])=>entries.map(entry=>({...entry,address})));
+    const bySubnet=new Map();
+    for(const result of results){
+      if(!bySubnet.has(result.netuid)) bySubnet.set(result.netuid,[]);
+      bySubnet.get(result.netuid).push(result);
+    }
+    walletSearchMatches=[...bySubnet.entries()];
+
+    for(const option of select.options){
+      const subnet=subnets.get(Number(option.value));
+      const found=bySubnet.has(Number(option.value));
+      option.hidden=!found;
+      if(subnet) option.textContent=subnet.netuid+' — '+subnet.name+(found?' · '+bySubnet.get(Number(option.value)).length+' correspondance(s)':'');
+    }
+
+    const first=walletSearchMatches[0];
+    if(first){
+      select.value=String(first[0]);
+      currentMode='detail';
+      $('tab-global').classList.remove('active');
+      $('tab-detail').classList.add('active');
+      select.classList.remove('hidden');
+      const address=results.find(result=>result.netuid===first[0])?.address;
+      $('map-context').textContent=results.length+' correspondance(s) dans '+walletSearchMatches.length+' subnet(s). Subnet sélectionné : '+first[0]+'.';
+      await showDetail(first[0],address);
+    }else{
+      $('map-context').textContent='Aucune correspondance trouvée pour cette adresse parmi les coldkeys indexées.';
+      info.textContent='Aucun portefeuille correspondant. Seuls les 250 principaux détenteurs de chaque subnet sont indexés individuellement.';
+    }
+  }catch(error){
+    walletIndexPromise=null;
+    if(subnetSearch.value.trim()===raw){
+      $('map-context').textContent='La recherche d’adresse a échoué.';
+      info.textContent='Impossible de charger l’index coldkey : '+error.message+'. Réessaie dans quelques instants.';
     }
   }
 });
