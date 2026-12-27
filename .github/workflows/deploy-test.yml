@@ -5,6 +5,10 @@ on:
     paths:
       - "public/**"
       - "wrangler.jsonc"
+      - "collect.py"
+      - "tests/**"
+      - ".github/workflows/collect.yml"
+      - ".github/workflows/deploy.yml"
       - ".github/workflows/deploy-test.yml"
   workflow_dispatch:
 permissions:
