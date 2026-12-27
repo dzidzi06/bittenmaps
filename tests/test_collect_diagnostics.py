@@ -74,5 +74,23 @@ class HolderSerializationTests(unittest.TestCase):
         self.assertEqual(summary["total_stake"], 10.0)
 
 
+class WorkflowConfigurationTests(unittest.TestCase):
+    def test_collection_runs_daily_and_has_manual_trigger(self):
+        workflow = Path(".github/workflows/collect.yml").read_text(encoding="utf-8")
+        self.assertIn('schedule:', workflow)
+        self.assertIn('cron: "17 5 * * *"', workflow)
+        self.assertIn("workflow_dispatch:", workflow)
+
+    def test_collection_does_not_deploy_twice(self):
+        workflow = Path(".github/workflows/collect.yml").read_text(encoding="utf-8")
+        self.assertNotIn("wrangler", workflow)
+        self.assertNotIn("CLOUDFLARE_API_TOKEN", workflow)
+
+    def test_production_deploy_fails_when_credentials_are_missing(self):
+        workflow = Path(".github/workflows/deploy.yml").read_text(encoding="utf-8")
+        self.assertIn("Cloudflare deployment credentials are missing", workflow)
+        self.assertIn("exit 1", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
