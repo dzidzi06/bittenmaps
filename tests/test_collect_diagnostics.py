@@ -116,13 +116,15 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("function makeSpatialGrid(nodes,cellSize)", html)
         self.assertIn("requestAnimationFrame(animateMap)", html)
 
-    def test_map_supports_individual_drag_pinch_and_clusters(self):
+    def test_map_pans_viewport_without_dragging_bubbles_and_marks_owners(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
         self.assertIn("function handlePointerDown(event)", html)
         self.assertIn("function handlePointerMove(event)", html)
         self.assertIn("mapGesture={type:'pinch'", html)
-        self.assertIn("mapGesture={type:'bubble'", html)
+        self.assertIn("mapTransform.x+=dx;mapTransform.y+=dy;", html)
+        self.assertIn("if(n.data && n.data.is_owner)", html)
         self.assertIn("function getClusterBuckets()", html)
+        self.assertIn('"SubnetOwner"', SOURCE)
 
     def test_full_holder_test_collection_never_targets_production(self):
         workflow = Path(".github/workflows/collect-test.yml").read_text(encoding="utf-8")
