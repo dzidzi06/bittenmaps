@@ -338,8 +338,11 @@ subnetSearch.addEventListener('input',async()=>{
       const first=walletSearchMatches[0];
       if(first){
         select.value=String(first[0]);
-        setMode('detail');
-        showDetail(first[0],results[0]?.address);
+        currentMode='detail';
+        $('tab-global').classList.remove('active');
+        $('tab-detail').classList.add('active');
+        select.classList.remove('hidden');
+        showDetail(first[0],results.find(result=>result.netuid===first[0])?.address);
         const foundCount=results.length;
         $('map-context').textContent=foundCount+' correspondance(s) pour cette adresse dans '+walletSearchMatches.length+' subnet(s)';
       }else{
