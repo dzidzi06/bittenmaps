@@ -101,6 +101,8 @@ let subnets = new Map();
 let currentMode = 'global';
 let requestId = 0;
 let bubbleSimulation = null;
+let walletIndexPromise = null;
+let walletSearchMatches = [];
 
 const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
 const fmtInt = new Intl.NumberFormat('fr-FR');
@@ -286,8 +288,10 @@ async function showDetail(netuid) {
 $('tab-global').addEventListener('click',()=>setMode('global'));
 $('tab-detail').addEventListener('click',()=>setMode('detail'));
 select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
-subnetSearch.addEventListener('input',()=>{
-  const query=subnetSearch.value.trim().toLocaleLowerCase('fr');
+subnetSearch.addEventListener('input',async()=>{
+  const raw=subnetSearch.value.trim();
+  const query=raw.toLocaleLowerCase('fr');
+  walletSearchMatches=[];
   let firstMatch=null;
   for(const option of select.options){
     const subnet=subnets.get(Number(option.value));
@@ -297,6 +301,42 @@ subnetSearch.addEventListener('input',()=>{
   }
   if(firstMatch && query && select.selectedOptions[0]?.hidden){
     select.value=firstMatch.value;
+  }
+  // Les adresses coldkey SS58 commencent par 5. L'index est téléchargé une seule fois.
+  if(raw.length>=8 && raw.startsWith('5')){
+    try{
+      walletIndexPromise ||= getJson('data/wallet-index.json');
+      const walletIndex=await walletIndexPromise;
+      if(subnetSearch.value.trim()!==raw) return;
+      const exact=walletIndex[raw] || walletIndex[raw.toUpperCase()];
+      const matches=exact ? [[raw,exact]] : Object.entries(walletIndex).filter(([address])=>address.toLowerCase().startsWith(query));
+      const results=matches.flatMap(([address,entries])=>entries.map(entry=>({...entry,address})));
+      const bySubnet=new Map();
+      for(const result of results){
+        if(!bySubnet.has(result.netuid)) bySubnet.set(result.netuid,[]);
+        bySubnet.get(result.netuid).push(result);
+      }
+      walletSearchMatches=[...bySubnet.entries()];
+      for(const option of select.options){
+        const found=bySubnet.has(Number(option.value));
+        option.hidden=!found;
+        const subnet=subnets.get(Number(option.value));
+        option.textContent=subnet ? subnet.netuid+' — '+subnet.name+(found?' · '+bySubnet.get(Number(option.value)).length+' correspondance(s)':'') : option.textContent;
+      }
+      const first=walletSearchMatches[0];
+      if(first){
+        select.value=String(first[0]);
+        setMode('detail');
+        showDetail(first[0]).then(()=>{});
+        const foundCount=results.length;
+        $('map-context').textContent=foundCount+' correspondance(s) pour cette adresse dans '+walletSearchMatches.length+' subnet(s)';
+      }else{
+        info.textContent='Aucune correspondance trouvée parmi les adresses indexées. Seuls les 250 principaux détenteurs par subnet sont recherchables.';
+      }
+    }catch(error){
+      walletIndexPromise=null;
+      if(subnetSearch.value.trim()===raw) info.textContent='Recherche d’adresse indisponible : '+error.message;
+    }
   }
 });
 getJson('data/index.json').then(data=>{
