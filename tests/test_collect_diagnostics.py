@@ -124,6 +124,14 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("mapGesture={type:'bubble'", html)
         self.assertIn("function getClusterBuckets()", html)
 
+    def test_full_holder_test_collection_never_targets_production(self):
+        workflow = Path(".github/workflows/collect-test.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("ref: feature/search-bar", workflow)
+        self.assertIn("wrangler@4 deploy --name bittenmaps-test", workflow)
+        self.assertNotIn("git push", workflow)
+        self.assertIn("index.get('version') != 5", workflow)
+
     def test_map_does_not_use_zoom_buttons_or_old_svg_bubble_engine(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
         self.assertNotIn('id="zoom-in"', html)
