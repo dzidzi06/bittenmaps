@@ -61,6 +61,8 @@ def fetch_all(session, params, label):
             raise RuntimeError(f"{label}: aucune réponse API")
         if response.status_code >= 400:
             raise RuntimeError(f"{label}: API HTTP {response.status_code}: {response.text[:500]}")
+        if response.headers.get("X-BTAI-Stale") is not None:
+            raise RuntimeError(f"{label}: l'API a servi une réponse périmée ; collecte complète refusée")
         payload = response.json()
         meta = payload.get("meta") or {}
         page_coverage = meta.get("coverage") or {}
