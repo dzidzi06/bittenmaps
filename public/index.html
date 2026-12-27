@@ -236,7 +236,7 @@ function showGlobal() {
   },s=>String(s.netuid),s=>{
     select.value=String(s.netuid);
     setMode('detail');
-  },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha'),false,true);
+  },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha':''),false,true);
 }
 async function showDetail(netuid) {
   const token=++requestId;
