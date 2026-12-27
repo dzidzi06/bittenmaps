@@ -28,3 +28,24 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler@4 deploy --name bittenmaps-test
+
+      - name: Verify deployed HTML and data
+        run: |
+          set -euo pipefail
+          BASE="https://bittenmaps-test.belgasmiramzi.workers.dev"
+          echo "Checking HTML..."
+          curl --fail --silent --show-error "$BASE/?check=$GITHUB_SHA" -o /tmp/index.html
+          grep -q "Tous les subnets" /tmp/index.html
+          grep -q "function drawLivingBubbles" /tmp/index.html
+          echo "Checking subnet index..."
+          curl --fail --silent --show-error "$BASE/data/index.json?check=$GITHUB_SHA" -o /tmp/index.json
+          python - <<'PY'
+          import json
+          with open("/tmp/index.json", encoding="utf-8") as f:
+              data = json.load(f)
+          subnets = data.get("subnets", [])
+          usable = [s for s in subnets if s.get("quality") != "rejected" and int(s.get("count") or 0) > 0]
+          print(f"Snapshot version={data.get('version')} subnets={len(subnets)} usable={len(usable)}")
+          if not usable:
+              raise SystemExit("No usable subnet data in deployed index")
+          PY
