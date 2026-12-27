@@ -149,7 +149,8 @@ let mapCanvasMode='global';
 function clearMap(){
   if(mapAnimation) cancelAnimationFrame(mapAnimation);
   mapAnimation=0;mapNodes=[];mapPointers.clear();mapGesture=null;
-  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];
+  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];mapClusterReturn=null;
+  $('cluster-back').classList.remove('visible');$('map-context').textContent='';
   ctx.clearRect(0,0,svg.width,svg.height);
   svg.classList.remove('is-dragging');
 }
@@ -221,20 +222,19 @@ function drawBubble(ctx,n,highlight=false){
   }
 }
 function getClusterBuckets(){
-  const cell=Math.max(58,86/mapTransform.k),buckets=new Map();
+  const buckets=new Map();
   for(const n of mapNodes){
-    const sx=n.x*mapTransform.k+mapTransform.x,sy=n.y*mapTransform.k+mapTransform.y;
-    const key=Math.floor(sx/cell)+':'+Math.floor(sy/cell);
+    const key=n.clusterId;
     if(!buckets.has(key))buckets.set(key,[]);
     buckets.get(key).push(n);
   }
-  return [...buckets.values()];
+  return [...buckets.values()].filter(group=>group.length>1);
 }
 function renderMapFrame(timestamp){
   const {width,height,dpr}=mapViewport;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
   ctx.save();ctx.translate(mapTransform.x,mapTransform.y);ctx.scale(mapTransform.k,mapTransform.k);
-  const clusterMode=mapCanvasMode==='detail' && mapNodes.length>180 && mapTransform.k<.82;
+  const clusterMode=mapCanvasMode==='detail' && !mapClusterReturn && mapNodes.length>1;
   mapClusterBuckets=[];
   if(mapCanvasMode==='detail'){
     const palette=['#4f8fe8','#9b78df','#35b89a','#d18b4d','#d45f83','#5eafc9'];
@@ -253,9 +253,8 @@ function renderMapFrame(timestamp){
   if(clusterMode){
     const buckets=getClusterBuckets();mapClusterBuckets=buckets;
     for(const group of buckets){
-      if(group.length===1){drawBubble(ctx,group[0],group[0].address===mapHighlight);continue;}
       const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length;
-      const r=Math.min(35,12+Math.sqrt(group.length)*2.8);
+      const r=Math.min(35,15+Math.sqrt(group.length)*3.1);
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='#315fa9';ctx.fill();
       ctx.lineWidth=2;ctx.strokeStyle='#b9d1ff';ctx.stroke();
       ctx.fillStyle='#fff';ctx.font='750 '+Math.max(11,Math.min(18,r*.72))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(group.length.toLocaleString('fr-FR'),x,y);
@@ -277,11 +276,6 @@ function startMapAnimation(){
   if(mapAnimation)cancelAnimationFrame(mapAnimation);
   lastFrame=0;mapAnimation=requestAnimationFrame(animateMap);
 }
-function setMapZoom(next,anchorX,anchorY){
-  const k=Math.max(.12,Math.min(8,next)),wx=(anchorX-mapTransform.x)/mapTransform.k,wy=(anchorY-mapTransform.y)/mapTransform.k;
-  mapTransform.x=anchorX-wx*k;mapTransform.y=anchorY-wy*k;mapTransform.k=k;
-  renderMapFrame(0);
-}
 function screenPoint(event){
   const rect=svg.getBoundingClientRect();return {x:event.clientX-rect.left,y:event.clientY-rect.top};
 }
@@ -291,20 +285,17 @@ function hitBubble(x,y){
   return found;
 }
 function hitCluster(x,y){
-  if(mapCanvasMode!=='detail'||mapTransform.k>=.82)return null;
-  const wx=(x-mapTransform.x)/mapTransform.k,wy=(y-mapTransform.y)/mapTransform.k;
-  for(const group of mapClusterBuckets){if(group.length<2)continue;const gx=group.reduce((v,n)=>v+n.x,0)/group.length,gy=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,12+Math.sqrt(group.length)*2.8)+8/mapTransform.k;if(Math.hypot(wx-gx,wy-gy)<=r)return group;}
+  if(mapCanvasMode!=='detail'||mapClusterReturn)return null;
+  const wx=x-mapTransform.x,wy=y-mapTransform.y;
+  for(const group of mapClusterBuckets){const gx=group.reduce((v,n)=>v+n.x,0)/group.length,gy=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,15+Math.sqrt(group.length)*3.1)+10;if(Math.hypot(wx-gx,wy-gy)<=r)return group;}
   return null;
 }
 function openCluster(group){
   if(!group||group.length<2||mapClusterReturn)return;
   mapClusterReturn={nodes:mapNodes,transform:{...mapTransform}};
   mapNodes=group.slice();
-  const minX=Math.min(...mapNodes.map(n=>n.x-n.r)),maxX=Math.max(...mapNodes.map(n=>n.x+n.r));
-  const minY=Math.min(...mapNodes.map(n=>n.y-n.r)),maxY=Math.max(...mapNodes.map(n=>n.y+n.r));
-  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
-  const k=Math.max(.65,Math.min(8,(mapViewport.width-90)/Math.max(1,maxX-minX),(mapViewport.height-90)/Math.max(1,maxY-minY)));
-  mapTransform={k,x:mapViewport.width/2-cx*k,y:mapViewport.height/2-cy*k};
+  // Échelle fixe : le groupe conserve sa taille et sa position relative.
+  mapTransform={x:0,y:0,k:1};
   $('cluster-back').classList.add('visible');
   $('map-context').textContent=mapNodes.length+' détenteurs dans ce cluster.';
   renderMapFrame(0);startMapAnimation();
@@ -343,13 +334,7 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
 function handlePointerDown(event){
   const p=screenPoint(event);mapPointers.set(event.pointerId,p);
   try{svg.setPointerCapture(event.pointerId);}catch{}
-  if(mapPointers.size>=2){
-    if(mapGesture&&mapGesture.type==='bubble')mapGesture.node.dragging=false;
-    const pts=[...mapPointers.values()].slice(0,2),center={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
-    const distance=Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
-    mapGesture={type:'pinch',distance,zoom:mapTransform.k,world:{x:(center.x-mapTransform.x)/mapTransform.k,y:(center.y-mapTransform.y)/mapTransform.k}};
-    svg.classList.remove('is-dragging');return;
-  }
+  if(mapPointers.size>=2){if(mapGesture&&mapGesture.type==='bubble')mapGesture.node.dragging=false;mapGesture=null;return;}
   const cluster=hitCluster(p.x,p.y);
   if(cluster){mapGesture={type:'cluster',start:p,last:p,group:cluster,moved:false};return;}
   const node=hitBubble(p.x,p.y);
@@ -358,15 +343,7 @@ function handlePointerDown(event){
 }
 function handlePointerMove(event){
   const p=screenPoint(event);if(mapPointers.has(event.pointerId))mapPointers.set(event.pointerId,p);
-  if(mapPointers.size>=2){
-    const pts=[...mapPointers.values()].slice(0,2),distance=Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
-    if(mapGesture&&mapGesture.type==='pinch'){
-      const center={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
-      const targetK=Math.max(.12,Math.min(8,mapGesture.zoom*distance/mapGesture.distance));
-      const k=mapTransform.k+(targetK-mapTransform.k)*.32;
-      mapTransform={k,x:center.x-mapGesture.world.x*k,y:center.y-mapGesture.world.y*k};renderMapFrame(0);
-    }return;
-  }
+  if(mapPointers.size>=2)return;
   if(!mapGesture)return;
   const dx=p.x-mapGesture.last.x,dy=p.y-mapGesture.last.y;
   if(mapGesture.type==='bubble'){
@@ -399,12 +376,7 @@ svg.addEventListener('pointerdown',handlePointerDown);
 svg.addEventListener('pointermove',handlePointerMove);
 svg.addEventListener('pointerup',handlePointerUp);
 svg.addEventListener('pointercancel',handlePointerUp);
-svg.addEventListener('wheel',event=>{
-  event.preventDefault();const p=screenPoint(event);
-  const unit=event.deltaMode===1?16:event.deltaMode===2?mapViewport.height:1;
-  const delta=Math.max(-180,Math.min(180,event.deltaY*unit));
-  setMapZoom(mapTransform.k*Math.exp(-delta*.00062),p.x,p.y);
-},{passive:false});
+// Zoom et dézoom désactivés volontairement : échelle fixe, comme demandé.
 window.addEventListener('resize',()=>{if(mapNodes.length)resizeMap();});
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
