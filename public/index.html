@@ -38,7 +38,7 @@ h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 #map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,rgba(43,65,101,.18),transparent 72%);border-radius:12px}
 circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filter .18s}
 #map.is-dragging{cursor:grabbing}
-#info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
+#cluster-back{display:none;margin:0 0 8px;padding:8px 12px;font-size:13px}#cluster-back.visible{display:inline-flex}#info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
 #info strong{color:#fff}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
@@ -76,7 +76,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
         <h2 id="map-title">Tous les subnets</h2>
         <div class="muted" id="map-subtitle">Chaque bulle représente un subnet. Sa taille correspond au nombre de détenteurs.</div>
       </div>
-      <div class="muted" id="map-context"></div>
+      <div><button id="cluster-back" type="button">← Tous les clusters</button><div class="muted" id="map-context"></div></div>
     </div>
     <canvas id="map" role="img" aria-label="Carte interactive en bulles animées"></canvas>
     <div id="info" aria-live="polite">Chargement des données…</div>
@@ -130,7 +130,7 @@ function setMapHeading(title,subtitle,context='') {
 function clearMap() {
   if (mapAnimation) cancelAnimationFrame(mapAnimation);
   mapAnimation=0;mapNodes=[];mapPointers.clear();mapGesture=null;
-  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];
+  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];mapClusterReturn=null;$("cluster-back").classList.remove("visible");
   ctx.clearRect(0,0,svg.width,svg.height);
   svg.classList.remove('is-dragging');
 }
@@ -144,6 +144,7 @@ let mapGesture=null;
 let mapHighlight=null;
 let mapClickHandler=null;
 let mapClusterBuckets=[];
+let mapClusterReturn=null;
 let mapCanvasMode='global';
 function clearMap(){
   if(mapAnimation) cancelAnimationFrame(mapAnimation);
@@ -295,6 +296,25 @@ function hitCluster(x,y){
   for(const group of mapClusterBuckets){if(group.length<2)continue;const gx=group.reduce((v,n)=>v+n.x,0)/group.length,gy=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,12+Math.sqrt(group.length)*2.8)+8/mapTransform.k;if(Math.hypot(wx-gx,wy-gy)<=r)return group;}
   return null;
 }
+function openCluster(group){
+  if(!group||group.length<2||mapClusterReturn)return;
+  mapClusterReturn={nodes:mapNodes,transform:{...mapTransform}};
+  mapNodes=group.slice();
+  const minX=Math.min(...mapNodes.map(n=>n.x-n.r)),maxX=Math.max(...mapNodes.map(n=>n.x+n.r));
+  const minY=Math.min(...mapNodes.map(n=>n.y-n.r)),maxY=Math.max(...mapNodes.map(n=>n.y+n.r));
+  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+  const k=Math.max(.65,Math.min(8,(mapViewport.width-90)/Math.max(1,maxX-minX),(mapViewport.height-90)/Math.max(1,maxY-minY)));
+  mapTransform={k,x:mapViewport.width/2-cx*k,y:mapViewport.height/2-cy*k};
+  $('cluster-back').classList.add('visible');
+  $('map-context').textContent=mapNodes.length+' détenteurs dans ce cluster.';
+  renderMapFrame(0);startMapAnimation();
+}
+function closeCluster(){
+  if(!mapClusterReturn)return;
+  mapNodes=mapClusterReturn.nodes;mapTransform=mapClusterReturn.transform;mapClusterReturn=null;
+  $('cluster-back').classList.remove('visible');$('map-context').textContent='';
+  renderMapFrame(0);startMapAnimation();
+}
 function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,tooltipValue,sizeByRank=false,showAllLabels=false){
   resizeMap();mapCanvasMode=sizeByRank?'detail':'global';mapClickHandler=clickValue;
   const {width,height}=mapViewport,pad=8;
@@ -366,8 +386,8 @@ function handlePointerUp(event){
     const n=mapGesture.node;n.dragging=false;
     if(!mapGesture.moved&&n.click)n.click();
   }else if(mapGesture&&(mapGesture.type==='pan'||mapGesture.type==='cluster')&&!mapGesture.moved){
-    const group=hitCluster(p.x,p.y);
-    if(group)setMapZoom(Math.min(8,mapTransform.k*1.65),p.x,p.y);
+    const group=mapGesture.type==='cluster'?mapGesture.group:hitCluster(p.x,p.y);
+    if(group)openCluster(group);
     else{const hit=hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();}
   }
   mapGesture=null;svg.classList.remove('is-dragging');
@@ -452,6 +472,7 @@ async function showDetail(netuid, targetAddress=null) {
     if (token===requestId) info.textContent='Impossible de charger les données de ce subnet. '+error.message;
   }
 }
+$('cluster-back').addEventListener('click',closeCluster);
 $('tab-global').addEventListener('click',()=>setMode('global'));
 $('tab-detail').addEventListener('click',()=>setMode('detail'));
 select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
