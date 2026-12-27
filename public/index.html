@@ -37,6 +37,12 @@ h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 .muted{color:var(--muted);font-size:13px}
 #map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:visible;touch-action:pan-y}
 circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filter .18s}
+#map{cursor:grab}
+#map.is-dragging{cursor:grabbing}
+.bubble{transition:opacity .2s}
+.cluster{cursor:pointer}
+.cluster circle{fill:#315fa9;stroke:#b9d1ff;stroke-width:2}
+.cluster text{fill:#fff;text-anchor:middle;dominant-baseline:middle;font-weight:750;font-size:13px;pointer-events:none}
 .bubble:hover circle{stroke:#fff;stroke-width:2.8;filter:brightness(1.2)}
 .map-label{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:650;font-size:12px}
 #info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
@@ -103,6 +109,11 @@ let requestId = 0;
 let bubbleSimulation = null;
 let walletIndexPromise = null;
 let walletSearchMatches = [];
+let mapLayer = null;
+let clusterLayer = null;
+let mapNodes = [];
+let mapTransform = {x:0,y:0,k:1};
+let mapPointer = null;
 
 const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
 const fmtInt = new Intl.NumberFormat('fr-FR');
@@ -131,6 +142,9 @@ function setMapHeading(title,subtitle,context='') {
 function clearMap() {
   if (bubbleSimulation) { bubbleSimulation.stop(); bubbleSimulation=null; }
   while (svg.firstChild) svg.removeChild(svg.firstChild);
+  mapLayer=null; clusterLayer=null; mapNodes=[];
+  mapTransform={x:0,y:0,k:1};
+  svg.classList.remove('is-dragging');
 }
 function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue, sizeByRank=false, showAllLabels=false) {
   const bounds=$('map').getBoundingClientRect();
@@ -149,8 +163,10 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
   const area=Math.max(1,(width-2*pad)*(height-2*pad));
   const individualCount=Math.max(1,ordered.filter(d=>d.kind!=='aggregate').length);
   const baseRadius=Math.sqrt(area/individualCount/Math.PI)*.78;
-  const maxRadius=Math.min(baseRadius*2.15,Math.min(width,height)*.13);
-  const minRadius=Math.max(2.5,Math.min(5,baseRadius*.22));
+  // Échelle visuelle volontairement compacte : la valeur Alpha reste intacte
+  // dans les données et les panneaux, seule la taille graphique est plafonnée.
+  const maxRadius=Math.min(Math.max(12,baseRadius*.88),Math.min(width,height)*.075);
+  const minRadius=Math.max(3,Math.min(6,baseRadius*.18));
   const rankRadius=(rank,total)=>{
     const progress=total<=1?0:rank/(total-1);
     return maxRadius-(maxRadius-minRadius)*Math.pow(progress,.68);
@@ -160,8 +176,8 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
   const values=ordered.map(d=>Math.max(0,Number(radiusValue(d))||0));
   const minV=Math.min(...values);
   const maxV=Math.max(...values);
-  const minR=Math.max(10,baseRadius*.48);
-  const maxR=Math.max(16,baseRadius*1.38);
+  const minR=Math.max(7,baseRadius*.28);
+  const maxR=Math.min(Math.max(12,baseRadius*.9),Math.min(width,height)*.075);
   const generalScale=v=>{
     const a=Math.sqrt(Math.max(0,minV));
     const b=Math.sqrt(Math.max(minV+0.000001,maxV));
@@ -179,20 +195,34 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     return {data,r,x:width/2+Math.cos(angle)*spread,y:height/2+Math.sin(angle)*spread};
   });
 
-  // Répulsion locale pour éviter le chevauchement sans bibliothèque externe.
-  for(let pass=0;pass<180;pass++){
+  // Résolution des collisions par grille spatiale : on ne compare que les
+  // bulles voisines, au lieu de tester toutes les paires à chaque itération.
+  const cellSize=Math.max(28,maxR*2+4);
+  for(let pass=0;pass<48;pass++){
+    const grid=new Map();
     for(let i=0;i<nodes.length;i++){
-      const a=nodes[i];
-      for(let j=i+1;j<nodes.length;j++){
-        const b=nodes[j];
-        let dx=b.x-a.x,dy=b.y-a.y;
-        let dist=Math.sqrt(dx*dx+dy*dy);
-        const minDist=a.r+b.r+2;
-        if(dist<minDist){
-          if(dist<.01){dx=.01;dy=.01;dist=.014;}
-          const push=(minDist-dist)/dist*.52;
-          a.x-=dx*push*.5;a.y-=dy*push*.5;
-          b.x+=dx*push*.5;b.y+=dy*push*.5;
+      const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize);
+      const key=gx+':'+gy;
+      if(!grid.has(key)) grid.set(key,[]);
+      grid.get(key).push(i);
+    }
+    for(let i=0;i<nodes.length;i++){
+      const a=nodes[i],gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
+      for(let ox=-1;ox<=1;ox++) for(let oy=-1;oy<=1;oy++){
+        const bucket=grid.get((gx+ox)+':'+(gy+oy));
+        if(!bucket) continue;
+        for(const j of bucket){
+          if(j<=i) continue;
+          const b=nodes[j];
+          let dx=b.x-a.x,dy=b.y-a.y;
+          let dist=Math.hypot(dx,dy);
+          const minDist=a.r+b.r+2;
+          if(dist<minDist){
+            if(dist<.01){dx=.01;dy=.01;dist=.014;}
+            const push=(minDist-dist)/dist*.52;
+            a.x-=dx*push*.5;a.y-=dy*push*.5;
+            b.x+=dx*push*.5;b.y+=dy*push*.5;
+          }
         }
       }
     }
@@ -203,6 +233,13 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
   }
 
   const ns='http://www.w3.org/2000/svg';
+  mapNodes=nodes;
+  mapLayer=document.createElementNS(ns,'g');
+  mapLayer.setAttribute('class','bubble-layer');
+  clusterLayer=document.createElementNS(ns,'g');
+  clusterLayer.setAttribute('class','cluster-layer');
+  svg.appendChild(mapLayer);
+  svg.appendChild(clusterLayer);
   for(const d of nodes){
     const group=document.createElementNS(ns,'g');
     group.setAttribute('class','bubble');
@@ -234,9 +271,90 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
       label.textContent=labelValue(d.data,d.r);
       group.appendChild(label);
     }
-    svg.appendChild(group);
+    mapLayer.appendChild(group);
+  }
+  applyMapTransform();
+}
+function applyMapTransform(){
+  if(!mapLayer || !clusterLayer) return;
+  const transform='translate('+mapTransform.x+' '+mapTransform.y+') scale('+mapTransform.k+')';
+  mapLayer.setAttribute('transform',transform);
+  clusterLayer.setAttribute('transform',transform);
+  renderMapClusters();
+}
+function renderMapClusters(){
+  if(!clusterLayer || !mapLayer) return;
+  while(clusterLayer.firstChild) clusterLayer.removeChild(clusterLayer.firstChild);
+  const shouldCluster=mapTransform.k<.72 && mapNodes.length>24;
+  mapLayer.style.display=shouldCluster?'none':'';
+  clusterLayer.style.display=shouldCluster?'':'none';
+  if(!shouldCluster) return;
+  const buckets=new Map(),cell=112;
+  for(const node of mapNodes){
+    const key=Math.floor(node.x/cell)+':'+Math.floor(node.y/cell);
+    if(!buckets.has(key)) buckets.set(key,[]);
+    buckets.get(key).push(node);
+  }
+  const ns='http://www.w3.org/2000/svg';
+  for(const groupNodes of buckets.values()){
+    if(groupNodes.length<2) continue;
+    const x=groupNodes.reduce((sum,n)=>sum+n.x,0)/groupNodes.length;
+    const y=groupNodes.reduce((sum,n)=>sum+n.y,0)/groupNodes.length;
+    const circleRadius=Math.min(38,13+Math.sqrt(groupNodes.length)*4.2);
+    const group=document.createElementNS(ns,'g');
+    group.setAttribute('class','cluster');
+    group.setAttribute('transform','translate('+x+','+y+')');
+    const circle=document.createElementNS(ns,'circle');
+    circle.setAttribute('r',circleRadius);
+    const title=document.createElementNS(ns,'title');
+    title.textContent=groupNodes.length+' bulles regroupées — zoomer pour les afficher';
+    circle.appendChild(title);group.appendChild(circle);
+    const label=document.createElementNS(ns,'text');
+    label.textContent=String(groupNodes.length);
+    group.appendChild(label);
+    group.addEventListener('click',()=>{
+      const nextZoom=1.25;
+      mapTransform={k:nextZoom,x:width/2-x*nextZoom,y:height/2-y*nextZoom};
+      applyMapTransform();
+    });
+    clusterLayer.appendChild(group);
   }
 }
+function zoomMap(nextZoom,anchorX,anchorY){
+  const next=Math.max(.45,Math.min(3.5,nextZoom));
+  const worldX=(anchorX-mapTransform.x)/mapTransform.k;
+  const worldY=(anchorY-mapTransform.y)/mapTransform.k;
+  mapTransform.x=anchorX-worldX*next;
+  mapTransform.y=anchorY-worldY*next;
+  mapTransform.k=next;
+  applyMapTransform();
+}
+svg.addEventListener('wheel',event=>{
+  event.preventDefault();
+  const rect=svg.getBoundingClientRect();
+  const scaleX=1000/rect.width,scaleY=760/rect.height;
+  zoomMap(mapTransform.k*(event.deltaY<0?1.14:.88),(event.clientX-rect.left)*scaleX,(event.clientY-rect.top)*scaleY);
+},{passive:false});
+svg.addEventListener('pointerdown',event=>{
+  if(event.target.closest('.bubble,.cluster')) return;
+  mapPointer={id:event.pointerId,x:event.clientX,y:event.clientY,originX:mapTransform.x,originY:mapTransform.y};
+  svg.setPointerCapture(event.pointerId);
+  svg.classList.add('is-dragging');
+});
+svg.addEventListener('pointermove',event=>{
+  if(!mapPointer || mapPointer.id!==event.pointerId) return;
+  const rect=svg.getBoundingClientRect();
+  mapTransform.x=mapPointer.originX+(event.clientX-mapPointer.x)*1000/rect.width;
+  mapTransform.y=mapPointer.originY+(event.clientY-mapPointer.y)*760/rect.height;
+  applyMapTransform();
+});
+function endMapPan(event){
+  if(mapPointer && mapPointer.id===event.pointerId) mapPointer=null;
+  svg.classList.remove('is-dragging');
+}
+svg.addEventListener('pointerup',endMapPan);
+svg.addEventListener('pointercancel',endMapPan);
+
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
   clearMap();
