@@ -175,8 +175,17 @@ def main():
 
     os.makedirs("public/data", exist_ok=True)
     index = []
+    wallet_index = defaultdict(list)
     for netuid in sorted(names):
         holders, summary = serialize_holders(stakes[netuid])
+        for holder in holders:
+            if holder.get("kind") != "aggregate":
+                wallet_index[holder["address"]].append({
+                    "netuid": netuid,
+                    "name": names[netuid],
+                    "stake": holder["stake"],
+                    "share": holder["share"],
+                })
         rejected = netuid in coverage and netuid not in good
         if rejected:
             holders = []
@@ -200,7 +209,9 @@ def main():
     with open("public/data/index.json", "w") as f:
         updated = datetime.now(timezone.utc).isoformat()
         json.dump({"version": 4, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-    print(f"{len(index)} subnets enregistres")
+    with open("public/data/wallet-index.json", "w", encoding="utf-8") as f:
+        json.dump(wallet_index, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    print(f"{len(index)} subnets enregistres ; {len(wallet_index)} adresses indexees")
 
 
 if __name__ == "__main__":
