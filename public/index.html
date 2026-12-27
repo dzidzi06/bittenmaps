@@ -66,7 +66,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
       <button id="tab-detail" type="button">Carte détaillée</button>
     </nav>
     <div class="subnet-picker">
-      <input id="subnet-search" type="search" placeholder="Rechercher un subnet (nom ou numéro)" aria-label="Rechercher un subnet par nom ou numéro" autocomplete="off">
+      <input id="subnet-search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey" aria-label="Rechercher un subnet par nom ou numéro" autocomplete="off">
       <select id="subnet" aria-label="Choisir un subnet"></select>
     </div>
   </div>
@@ -206,6 +206,7 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
   for(const d of nodes){
     const group=document.createElementNS(ns,'g');
     group.setAttribute('class','bubble');
+    if(d.data.address) group.dataset.address=d.data.address;
     group.setAttribute('transform','translate('+d.x+','+d.y+')');
     group.style.cursor='pointer';
     const circle=document.createElementNS(ns,'circle');
@@ -250,7 +251,7 @@ function showGlobal() {
     setMode('detail');
   },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha':''),false,true);
 }
-async function showDetail(netuid) {
+async function showDetail(netuid, targetAddress=null) {
   const token=++requestId;
   const s=subnets.get(Number(netuid));
   if (!s) return;
@@ -281,6 +282,17 @@ async function showDetail(netuid) {
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
     const total=s.total_stake;
     info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' regroupés':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Clique sur une bulle pour voir son adresse et son montant.';
+     if(targetAddress){
+       const holder=holders.find(h=>h.kind!=='aggregate' && h.address===targetAddress);
+       if(holder){
+         info.innerHTML='<strong>'+holder.address+'</strong><br>'+fmt.format(holder.stake)+' Alpha · '+fmt.format(holder.share)+' % du subnet';
+         const bubble=[...svg.querySelectorAll('g.bubble')].find(g=>g.dataset.address===targetAddress);
+         if(bubble){
+           const circle=bubble.querySelector('circle');
+           if(circle){circle.style.stroke='#fff';circle.style.strokeWidth='4px';circle.style.filter='brightness(1.25)';}
+         }
+       }
+     }
   } catch(error) {
     if (token===requestId) info.textContent='Impossible de charger les données de ce subnet. '+error.message;
   }
@@ -327,7 +339,7 @@ subnetSearch.addEventListener('input',async()=>{
       if(first){
         select.value=String(first[0]);
         setMode('detail');
-        showDetail(first[0]).then(()=>{});
+        showDetail(first[0],results[0]?.address);
         const foundCount=results.length;
         $('map-context').textContent=foundCount+' correspondance(s) pour cette adresse dans '+walletSearchMatches.length+' subnet(s)';
       }else{
