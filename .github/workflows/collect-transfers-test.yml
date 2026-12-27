@@ -1,5 +1,9 @@
 name: Collect complete transfer history and deploy BittenMaps TEST
 on:
+  push:
+    branches: ["feature/search-bar"]
+    paths:
+      - ".github/trigger-transfer-collection"
   workflow_dispatch:
 permissions:
   contents: write
