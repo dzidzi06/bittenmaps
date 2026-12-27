@@ -260,7 +260,7 @@ function startMapAnimation(){
   lastFrame=0;mapAnimation=requestAnimationFrame(animateMap);
 }
 function setMapZoom(next,anchorX,anchorY){
-  const k=Math.max(.35,Math.min(5,next)),wx=(anchorX-mapTransform.x)/mapTransform.k,wy=(anchorY-mapTransform.y)/mapTransform.k;
+  const k=Math.max(.12,Math.min(8,next)),wx=(anchorX-mapTransform.x)/mapTransform.k,wy=(anchorY-mapTransform.y)/mapTransform.k;
   mapTransform.x=anchorX-wx*k;mapTransform.y=anchorY-wy*k;mapTransform.k=k;
   renderMapFrame(0);
 }
@@ -296,26 +296,27 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
   renderMapFrame(0);startMapAnimation();
 }
 function handlePointerDown(event){
-  const p=screenPoint(event);mapPointers.set(event.pointerId,p);svg.setPointerCapture(event.pointerId);
-  if(mapPointers.size===2){
+  const p=screenPoint(event);mapPointers.set(event.pointerId,p);
+  try{svg.setPointerCapture(event.pointerId);}catch{}
+  if(mapPointers.size>=2){
     if(mapGesture&&mapGesture.type==='bubble')mapGesture.node.dragging=false;
-    const pts=[...mapPointers.values()],distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-    mapGesture={type:'pinch',distance,zoom:mapTransform.k,center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},origin:{...mapTransform}};
-    return;
+    const pts=[...mapPointers.values()].slice(0,2),center={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+    const distance=Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
+    mapGesture={type:'pinch',distance,zoom:mapTransform.k,world:{x:(center.x-mapTransform.x)/mapTransform.k,y:(center.y-mapTransform.y)/mapTransform.k}};
+    svg.classList.remove('is-dragging');return;
   }
   const node=(mapCanvasMode==='detail'&&mapTransform.k<.82)?null:hitBubble(p.x,p.y);
   if(node){mapGesture={type:'bubble',node,start:p,last:p,moved:false};node.dragging=true;node.vx=0;node.vy=0;}
-  else{mapGesture={type:'pan',start:p,last:p,origin:{...mapTransform},moved:false};svg.classList.add('is-dragging');}
+  else{mapGesture={type:'pan',start:p,last:p,moved:false};svg.classList.add('is-dragging');}
 }
 function handlePointerMove(event){
   const p=screenPoint(event);if(mapPointers.has(event.pointerId))mapPointers.set(event.pointerId,p);
-  if(mapPointers.size===2){
-    const pts=[...mapPointers.values()],distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+  if(mapPointers.size>=2){
+    const pts=[...mapPointers.values()].slice(0,2),distance=Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
     if(mapGesture&&mapGesture.type==='pinch'){
-      const ratio=distance/(mapGesture.distance||1),k=Math.max(.35,Math.min(5,mapGesture.zoom*ratio));
-      const c={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
-      const wx=(mapGesture.center.x-mapGesture.origin.x)/mapGesture.zoom,wy=(mapGesture.center.y-mapGesture.origin.y)/mapGesture.zoom;
-      mapTransform={k,x:c.x-wx*k,y:c.y-wy*k};renderMapFrame(0);
+      const center={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+      const k=Math.max(.12,Math.min(8,mapGesture.zoom*distance/mapGesture.distance));
+      mapTransform={k,x:center.x-mapGesture.world.x*k,y:center.y-mapGesture.world.y*k};renderMapFrame(0);
     }return;
   }
   if(!mapGesture)return;
@@ -336,15 +337,17 @@ function handlePointerUp(event){
     const n=mapGesture.node;n.dragging=false;
     if(!mapGesture.moved&&n.click)n.click();
   }else if(mapGesture&&mapGesture.type==='pan'&&!mapGesture.moved){
-    const buckets=mapClusterBuckets;
-    let clusterHit=false;
+    const buckets=mapClusterBuckets;let clusterHit=false;
     if(mapCanvasMode==='detail'&&mapTransform.k<.82){
       const wx=(p.x-mapTransform.x)/mapTransform.k,wy=(p.y-mapTransform.y)/mapTransform.k;
-      for(const group of buckets){if(group.length<2)continue;const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,12+Math.sqrt(group.length)*2.8);if(Math.hypot(wx-x,wy-y)<r){setMapZoom(Math.min(2.2,mapTransform.k*1.9),p.x,p.y);clusterHit=true;break;}}
+      for(const group of buckets){if(group.length<2)continue;const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,12+Math.sqrt(group.length)*2.8);if(Math.hypot(wx-x,wy-y)<r){setMapZoom(Math.min(8,mapTransform.k*1.7),p.x,p.y);clusterHit=true;break;}}
     }
     if(!clusterHit){const hit=hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();}
   }
-  mapGesture=null;svg.classList.remove('is-dragging');renderMapFrame(0);
+  mapGesture=null;svg.classList.remove('is-dragging');
+  if(mapPointers.size===1){
+    const [id,remaining]=[...mapPointers.entries()][0];mapGesture={type:'pan',start:{...remaining},last:{...remaining},moved:true};svg.classList.add('is-dragging');
+  }else renderMapFrame(0);
 }
 svg.addEventListener('pointerdown',handlePointerDown);
 svg.addEventListener('pointermove',handlePointerMove);
@@ -352,7 +355,9 @@ svg.addEventListener('pointerup',handlePointerUp);
 svg.addEventListener('pointercancel',handlePointerUp);
 svg.addEventListener('wheel',event=>{
   event.preventDefault();const p=screenPoint(event);
-  setMapZoom(mapTransform.k*Math.exp(-event.deltaY*.0015),p.x,p.y);
+  const unit=event.deltaMode===1?16:event.deltaMode===2?mapViewport.height:1;
+  const delta=Math.max(-240,Math.min(240,event.deltaY*unit));
+  setMapZoom(mapTransform.k*Math.exp(-delta*.001),p.x,p.y);
 },{passive:false});
 window.addEventListener('resize',()=>{if(mapNodes.length)resizeMap();});
 function showGlobal() {
