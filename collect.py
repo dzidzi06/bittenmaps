@@ -13,8 +13,6 @@ MODULE = "SubtensorModule"
 NETWORK = "archive"
 PAGE = 200
 RETRIES = 8
-# Show at most 250 individual coldkeys; aggregate every remaining holder.
-DISPLAY_HOLDERS = 250
 REJECTED_MESSAGE = "Donnees ecartees : les totaux ne concordent pas."
 EMPTY_MESSAGE = "Aucun alpha attendu dans les pools observes ; absence de stake a confirmer."
 
@@ -74,40 +72,27 @@ def stake_diagnostic(expected_alpha, observed_alpha, rejected=False):
 
 
 def serialize_holders(stakes):
-    """Return a bounded detailed list and exact aggregate totals for remaining holders."""
+    """Serialize every valid coldkey individually; no synthetic aggregate holder."""
     valid = [(a, float(s)) for a, s in stakes.items()
              if isinstance(a, str) and a and isinstance(s, (int, float))
              and math.isfinite(s) and s > 0]
     valid.sort(key=lambda item: item[1], reverse=True)
     total = sum(s for _, s in valid)
     if not math.isfinite(total) or total <= 0:
-        return [], {"count": 0, "total_stake": 0.0, "other_count": 0,
-                    "other_stake": 0.0, "top_holder_share": 0.0}
-
-    visible = valid[:DISPLAY_HOLDERS]
-    hidden = valid[DISPLAY_HOLDERS:]
-    hidden_total = sum(s for _, s in hidden)
+        return [], {"count": 0, "total_stake": 0.0, "displayed_count": 0,
+                    "other_count": 0, "other_stake": 0.0, "top_holder_share": 0.0}
     holders = [
-        {"address": a, "stake": round(s, 4) or s,
-         "share": round(100 * s / total, 4)}
-        for a, s in visible
+        {"address": a, "stake": round(stake, 4) or stake,
+         "share": round(100 * stake / total, 4)}
+        for a, stake in valid
     ]
-    if hidden:
-        holders.append({
-            "address": "__OTHER_HOLDERS__",
-            "kind": "aggregate",
-            "label": "Autres détenteurs",
-            "count": len(hidden),
-            "stake": round(hidden_total, 4) or hidden_total,
-            "share": round(100 * hidden_total / total, 4),
-        })
     summary = {
         "count": len(valid),
         "total_stake": round(total, 4),
-        "displayed_count": len(visible),
-        "other_count": len(hidden),
-        "other_stake": round(hidden_total, 4),
-        "top_holder_share": round(100 * visible[0][1] / total, 4) if visible else 0.0,
+        "displayed_count": len(valid),
+        "other_count": 0,
+        "other_stake": 0.0,
+        "top_holder_share": round(100 * valid[0][1] / total, 4),
     }
     return holders, summary
 
@@ -243,9 +228,18 @@ def main():
     with open("public/data/index.json", "w") as f:
         updated = datetime.now(timezone.utc).isoformat()
         json.dump({"version": 4, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-    with open("public/data/wallet-index.json", "w", encoding="utf-8") as f:
-        json.dump(wallet_index, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-    print(f"{len(index)} subnets enregistres ; {len(wallet_index)} adresses indexees")
+    wallet_shards = defaultdict(dict)
+    for coldkey, entries in wallet_index.items():
+        wallet_shards[coldkey[:2]][coldkey] = entries
+    shard_dir = "public/data/wallet-index"
+    os.makedirs(shard_dir, exist_ok=True)
+    for filename in os.listdir(shard_dir):
+        if filename.endswith(".json"):
+            os.remove(os.path.join(shard_dir, filename))
+    for prefix, shard in wallet_shards.items():
+        with open(os.path.join(shard_dir, prefix + ".json"), "w", encoding="utf-8") as f:
+            json.dump(shard, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    print(f"{len(index)} subnets enregistres ; {len(wallet_index)} adresses indexees dans {len(wallet_shards)} fragments")
 
 
 if __name__ == "__main__":
