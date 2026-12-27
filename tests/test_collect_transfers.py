@@ -83,6 +83,13 @@ class TransferCollectorTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "historique incomplet"):
             next(iterator)
 
+    def test_stale_api_response_is_rejected(self):
+        response = FakeResponse(payload([]))
+        response.headers["X-BTAI-Stale"] = "true"
+        iterator = fetch_all(FakeSession([response]), {"asset": "tao"}, "TEST")
+        with self.assertRaisesRegex(RuntimeError, "réponse périmée"):
+            next(iterator)
+
 
 if __name__ == "__main__":
     unittest.main()
