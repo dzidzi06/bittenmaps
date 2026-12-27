@@ -118,7 +118,7 @@ class MapRenderingTests(unittest.TestCase):
 
     def test_map_only_links_wallets_with_verified_transfers(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
-        self.assertIn("function prepareTransferGraph(holders, transferData)", html)
+        self.assertIn("function prepareTransferGraph(holders, transferData, netuid)", html)
         self.assertIn("transferData.complete!==true", html)
         self.assertIn("mapEdges.push({from:edge.from,to:edge.to", html)
         self.assertIn("ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);", html)
