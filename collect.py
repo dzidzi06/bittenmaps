@@ -23,10 +23,8 @@ def plain(x):
 
 def address(x):
     x = plain(x)
-    if isinstance(x, str):
-        if not x.startswith("0x"):
-            return x
-        x = bytes.fromhex(x[2:])
+    if isinstance(x, str) and not x.startswith("0x"):
+        return x
     while isinstance(x, (list, tuple)) and len(x) == 1:
         x = x[0]
     if isinstance(x, (list, tuple)):
@@ -182,22 +180,6 @@ def main():
             name = bytes(name).decode("utf-8", "replace")
         names[info.netuid] = str(name)
 
-    subnet_owners = {}
-    for netuid in sorted(names):
-        try:
-            owner_value = subtensor.substrate.query(
-                MODULE, "SubnetOwner", [netuid], block_hash=block
-            )
-            owner_value = plain(owner_value)
-            if owner_value:
-                raw_owner = owner_value.hex() if isinstance(owner_value, (bytes, bytearray)) else str(owner_value)
-                if raw_owner.lower() not in ("0x" + "00" * 32, "00" * 32):
-                    owner_address = address(owner_value)
-                    if owner_address:
-                        subnet_owners[netuid] = owner_address
-        except Exception as error:
-            print(f"  owner subnet {netuid} indisponible: {error}", flush=True)
-
     coverage = {n: sum(stakes[n].values()) / expected[n] for n in names if expected[n] > 0}
     for netuid, c in sorted(coverage.items()):
         print(f"subnet {netuid}: couverture {100 * c:.1f} %")
@@ -220,11 +202,6 @@ def main():
         observed_alpha = float(sum(stakes[netuid].values()))
         diagnostic = stake_diagnostic(expected_alpha, observed_alpha, rejected)
         entry = {"netuid": netuid, "name": names[netuid], **summary, "diagnostic": diagnostic}
-        if netuid in subnet_owners:
-            entry["owner"] = subnet_owners[netuid]
-            for holder in holders:
-                if holder["address"] == subnet_owners[netuid]:
-                    holder["is_owner"] = True
         if rejected:
             entry["quality"] = "rejected"
             entry["empty"] = REJECTED_MESSAGE
