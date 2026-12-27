@@ -16,7 +16,7 @@ RETRIES = 8
 # Show at most 250 individual coldkeys; aggregate every remaining holder.
 DISPLAY_HOLDERS = 250
 REJECTED_MESSAGE = "Donnees ecartees : les totaux ne concordent pas."
-EMPTY_MESSAGE = "Aucun stake trouve sur ce subnet."
+EMPTY_MESSAGE = "Aucun alpha attendu dans les pools observes ; absence de stake a confirmer."
 
 
 def plain(x):
@@ -183,7 +183,34 @@ def main():
             holders = []
             summary = {"count": 0, "total_stake": 0.0, "displayed_count": 0,
                        "other_count": 0, "other_stake": 0.0, "top_holder_share": 0.0}
-        entry = {"netuid": netuid, "name": names[netuid], **summary}
+        expected_alpha = float(expected.get(netuid, 0.0))
+        observed_alpha = float(sum(stakes[netuid].values()))
+        subnet_coverage = (100.0 * observed_alpha / expected_alpha) if expected_alpha > 0 else None
+        if expected_alpha <= 0:
+            diagnostic = {
+                "status": "no_expected_alpha",
+                "expected_alpha": round(expected_alpha, 4),
+                "observed_alpha": round(observed_alpha, 4),
+                "coverage_percent": None,
+                "message": "Aucun alpha attendu dans les pools observes ; absence de stake non confirmee.",
+            }
+        elif rejected:
+            diagnostic = {
+                "status": "coverage_rejected",
+                "expected_alpha": round(expected_alpha, 4),
+                "observed_alpha": round(observed_alpha, 4),
+                "coverage_percent": round(subnet_coverage, 2),
+                "message": "Couverture des stakes insuffisante ; donnees non fiables.",
+            }
+        else:
+            diagnostic = {
+                "status": "verified",
+                "expected_alpha": round(expected_alpha, 4),
+                "observed_alpha": round(observed_alpha, 4),
+                "coverage_percent": round(subnet_coverage, 2),
+                "message": "Totaux des stakes controles.",
+            }
+        entry = {"netuid": netuid, "name": names[netuid], **summary, "diagnostic": diagnostic}
         if rejected:
             entry["quality"] = "rejected"
             entry["empty"] = REJECTED_MESSAGE
