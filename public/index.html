@@ -272,7 +272,10 @@ function prepareTransferGraph(holders, transferData, netuid){
   mapEdges=[];mapComponentColors.clear();mapComponentIds.clear();mapComponentSizes.clear();
   const taoCoverage=transferData&&transferData.coverage&&transferData.coverage.tao;
   const alphaCoverage=transferData&&transferData.coverage&&transferData.coverage.alpha_source_subnet;
-  if(!transferData || transferData.complete!==true || Number(transferData.netuid)!==Number(netuid) || !Array.isArray(transferData.edges) || !taoCoverage || !alphaCoverage || taoCoverage.complete_from_genesis!==true || alphaCoverage.complete_from_genesis!==true || Number(taoCoverage.from_height)!==0 || Number(alphaCoverage.from_height)!==0)return false;
+  const isTaoSwap=transferData&&transferData.source==='taoswap';
+  const validTaoSwapCoverage=isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete===true&&alphaCoverage.complete===true&&Number(taoCoverage.from_block)===0&&Number(alphaCoverage.from_block)===0;
+  const validBittensorCoverage=!isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete_from_genesis===true&&alphaCoverage.complete_from_genesis===true&&Number(taoCoverage.from_height)===0&&Number(alphaCoverage.from_height)===0;
+  if(!transferData || transferData.complete!==true || Number(transferData.netuid)!==Number(netuid) || !Array.isArray(transferData.edges) || (!validTaoSwapCoverage&&!validBittensorCoverage))return false;
   const addresses=new Set(holders.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
   const parent=new Map([...addresses].map(address=>[address,address]));
   const find=address=>{
@@ -402,7 +405,8 @@ async function showDetail(netuid, targetAddress=null) {
     try{transferData=await getJson('data/transfers/'+s.netuid+'.json');}catch{}
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
     const hasCompleteTransfers=prepareTransferGraph(holders,transferData,s.netuid);
-    $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Portefeuille sans lien trouvé</span>'+(hasCompleteTransfers?'<span>Couleurs distinctes et traits : portefeuilles reliés par des transferts vérifiés</span><span>Historique complet depuis le bloc de genèse</span>':'<span>Historique des transferts non disponible ou non complet.</span>');
+    const taoswapHistory=transferData&&transferData.source==='taoswap';
+    $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Portefeuille sans lien trouvé</span>'+(hasCompleteTransfers?'<span>Couleurs distinctes et traits : transferts on-chain identifiés</span>'+(taoswapHistory?'<span>Plages indexées TaoSwap vérifiées ; couverture pré-Finney non certifiée.</span>':'<span>Historique complet depuis le bloc de genèse.</span>'):'<span>Historique des transferts non disponible ou non complet.</span>');
     if (!holders.length) {
       const diagnostic=s.diagnostic||{};
       const message=diagnostic.message||'Aucune donnée de détenteur enregistrée dans le dernier snapshot. Cela ne permet pas de confirmer l’absence de stake.';
@@ -428,7 +432,7 @@ async function showDetail(netuid, targetAddress=null) {
     const aggregate=holders.find(h=>h.kind==='aggregate');
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
     const total=s.total_stake;
-    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' portefeuilles affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' dans la bulle « Autres »':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Les liens affichés correspondent uniquement à des transferts on-chain identifiés.'+(hasCompleteTransfers?'<br>Historique des transferts vérifié depuis la genèse.':'<br>Historique des transferts non encore vérifié.');
+    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' portefeuilles affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' dans la bulle « Autres »':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Les liens affichés correspondent uniquement à des transferts on-chain identifiés.'+(hasCompleteTransfers?(taoswapHistory?'<br>Plages de blocs indexées par TaoSwap vérifiées ; historique pré-Finney non certifié.':'<br>Historique des transferts vérifié depuis la genèse.'):'<br>Historique des transferts non encore vérifié.');
      if(targetAddress){
        const holder=holders.find(h=>h.kind!=='aggregate' && h.address===targetAddress);
        if(holder){
