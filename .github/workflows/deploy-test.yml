@@ -14,18 +14,68 @@ on:
       - ".github/workflows/collect-transfers-test.yml"
       - "collect_transfers.py"
       - "tests/test_collect_transfers.py"
+      - ".github/trigger-transfer-collection"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   deploy-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Validate collection code and diagnostic tests
         run: |
           python -m py_compile collect.py
           python -m unittest discover -s tests -v
+      - name: Collect and validate complete transfer history when requested
+        if: ${{ hashFiles('.github/trigger-transfer-collection') != '' }}
+        env:
+          BTAI_API_KEY: ${{ secrets.BTAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$BTAI_API_KEY" || { echo "::error::BTAI_API_KEY secret is missing"; exit 1; }
+          pip install "requests>=2.31,<3"
+          python -m unittest discover -s tests -p 'test_collect_transfers.py' -v
+          python -m py_compile collect_transfers.py
+          python collect_transfers.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("public/data/transfers")
+          manifest = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          if manifest.get("complete") is not True:
+              raise SystemExit("Transfer history manifest is not complete")
+          holders = json.loads(Path("public/data/index.json").read_text(encoding="utf-8"))
+          checked = 0
+          for subnet in holders.get("subnets", []):
+              if subnet.get("quality") != "verified":
+                  continue
+              data = json.loads((root / f"{subnet['netuid']}.json").read_text(encoding="utf-8"))
+              if data.get("complete") is not True:
+                  raise SystemExit(f"Subnet {subnet['netuid']}: history incomplete")
+              for source in ("tao", "alpha_source_subnet"):
+                  coverage = data["coverage"][source]
+                  if coverage.get("complete_from_genesis") is not True or coverage.get("from_height") != 0:
+                      raise SystemExit(f"Subnet {subnet['netuid']}: {source} not complete from genesis")
+              checked += 1
+          if checked != manifest.get("subnets"):
+              raise SystemExit(f"Expected {manifest.get('subnets')} subnet files, checked {checked}")
+          print(f"Verified complete history from genesis for {checked} subnets.")
+          PY
+      - name: Commit collected transfer history to TEST branch
+        if: ${{ hashFiles('.github/trigger-transfer-collection') != '' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/transfers
+          if git diff --cached --quiet; then
+            echo "Transfer files are already current."
+          else
+            git commit -m "Collect complete on-chain transfer history"
+            git push origin HEAD:feature/search-bar
+          fi
       - name: Validate Cloudflare credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
