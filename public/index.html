@@ -227,19 +227,6 @@ function drawBubble(ctx,n,highlight=false){
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);
   }
 }
-function getClusterBuckets(){
-  const buckets=new Map();
-  for(const n of mapNodes){
-    const key=n.clusterId;
-    if(!buckets.has(key))buckets.set(key,[]);
-    buckets.get(key).push(n);
-  }
-  return [...buckets.values()].filter(group=>group.length>1);
-}
-function clusterRadius(group,maxClusterStake){
-  const total=group.reduce((sum,n)=>sum+Math.max(0,n.stake),0);
-  return Math.min(46,Math.max(10,9+Math.sqrt(total/Math.max(1,maxClusterStake))*37));
-}
 function renderMapFrame(timestamp){
   const {width,height,dpr}=mapViewport;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
@@ -280,29 +267,6 @@ function hitBubble(x,y){
   const wx=(x-mapTransform.x)/mapTransform.k,wy=(y-mapTransform.y)/mapTransform.k,tolerance=4/mapTransform.k;let found=null;
   let best=Infinity;for(let i=mapNodes.length-1;i>=0;i--){const n=mapNodes[i],dx=wx-n.x,dy=wy-n.y,hitRadius=Math.max(n.r,12)+tolerance,d2=dx*dx+dy*dy;if(d2<=hitRadius*hitRadius&&d2<best){best=d2;found=n;}}
   return found;
-}
-function hitCluster(x,y){
-  if(mapCanvasMode!=='detail'||mapClusterReturn)return null;
-  const wx=x-mapTransform.x,wy=y-mapTransform.y;
-  const maxClusterStake=Math.max(1,...mapClusterBuckets.map(group=>group.reduce((sum,n)=>sum+Math.max(0,n.stake),0)));
-  for(const group of mapClusterBuckets){const gx=group.reduce((v,n)=>v+n.x,0)/group.length,gy=group.reduce((v,n)=>v+n.y,0)/group.length,r=clusterRadius(group,maxClusterStake)+10;if(Math.hypot(wx-gx,wy-gy)<=r)return group;}
-  return null;
-}
-function openCluster(group){
-  if(!group||group.length<2||mapClusterReturn)return;
-  mapClusterReturn={nodes:mapNodes,transform:{...mapTransform}};
-  mapNodes=group.slice();
-  // Échelle fixe : le groupe conserve sa taille et sa position relative.
-  mapTransform={x:0,y:0,k:1};
-  $('cluster-back').classList.add('visible');
-  $('map-context').textContent=mapNodes.length+' détenteurs dans ce cluster.';
-  renderMapFrame(0);startMapAnimation();
-}
-function closeCluster(){
-  if(!mapClusterReturn)return;
-  mapNodes=mapClusterReturn.nodes;mapTransform=mapClusterReturn.transform;mapClusterReturn=null;
-  $('cluster-back').classList.remove('visible');$('map-context').textContent='';
-  renderMapFrame(0);startMapAnimation();
 }
 function prepareTransferGraph(holders, transferData){
   mapEdges=[];mapComponentColors.clear();mapComponentIds.clear();mapComponentSizes.clear();
@@ -369,8 +333,6 @@ function handlePointerDown(event){
   const p=screenPoint(event);mapPointers.set(event.pointerId,p);
   try{svg.setPointerCapture(event.pointerId);}catch{}
   if(mapPointers.size>=2){if(mapGesture&&mapGesture.type==='bubble')mapGesture.node.dragging=false;mapGesture=null;return;}
-  const cluster=hitCluster(p.x,p.y);
-  if(cluster){mapGesture={type:'cluster',start:p,last:p,group:cluster,moved:false};return;}
   const node=hitBubble(p.x,p.y);
   if(node){mapGesture={type:'bubble',node,start:p,last:p,moved:false};node.dragging=true;node.vx=0;node.vy=0;}
   else{mapGesture={type:'pan',start:p,last:p,moved:false};svg.classList.add('is-dragging');}
@@ -396,10 +358,8 @@ function handlePointerUp(event){
   if(mapGesture&&mapGesture.type==='bubble'){
     const n=mapGesture.node;n.dragging=false;
     if(!mapGesture.moved&&n.click)n.click();
-  }else if(mapGesture&&(mapGesture.type==='pan'||mapGesture.type==='cluster')&&!mapGesture.moved){
-    const group=mapGesture.type==='cluster'?mapGesture.group:hitCluster(p.x,p.y);
-    if(group)openCluster(group);
-    else{const hit=hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();}
+  }else if(mapGesture&&mapGesture.type==='pan'&&!mapGesture.moved){
+    const hit=hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();
   }
   mapGesture=null;svg.classList.remove('is-dragging');
   if(mapPointers.size===1){
@@ -479,7 +439,6 @@ async function showDetail(netuid, targetAddress=null) {
     if (token===requestId) info.textContent='Impossible de charger les données de ce subnet. '+error.message;
   }
 }
-$('cluster-back').addEventListener('click',closeCluster);
 $('tab-global').addEventListener('click',()=>setMode('global'));
 $('tab-detail').addEventListener('click',()=>setMode('detail'));
 select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
