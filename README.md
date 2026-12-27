@@ -16,7 +16,7 @@ Les portefeuilles sont regroupés par coldkey. Un même portefeuille peut donc a
 - Contrôle de cohérence : la couverture des positions est comparée aux totaux des pools Alpha. Les données d'un subnet dont la couverture n'est pas validée sont écartées.
 - Fichiers statiques : `public/data/index.json` et un fichier JSON par subnet.
 - Pas de base de données, pas de requête blockchain lors de la visite du site.
-- Le format de données version 4 conserve le nombre complet de détenteurs, le montant total et la concentration du premier portefeuille. Chaque coldkey est enregistrée individuellement dans le fichier de son subnet. L'index de recherche des coldkeys est fragmenté par préfixe de deux caractères pour éviter un fichier global volumineux.
+- Le format de données version 5 conserve tous les détenteurs individuellement, ainsi que le nombre complet, le montant total et la concentration du premier portefeuille. Chaque coldkey est enregistrée individuellement dans le fichier de son subnet. L'index de recherche des coldkeys est fragmenté par préfixe de deux caractères pour éviter un fichier global volumineux.
 - Les fichiers JSON sont compacts et les données restent séparées par subnet afin de limiter les transferts et les changements inutiles dans Git.
 
 ## Développement
