@@ -240,20 +240,8 @@ function renderMapFrame(timestamp){
   ctx.save();ctx.translate(mapTransform.x,mapTransform.y);ctx.scale(mapTransform.k,mapTransform.k);
   const clusterMode=mapCanvasMode==='detail' && !mapClusterReturn && mapNodes.length>1;
   mapClusterBuckets=[];
-  if(mapCanvasMode==='detail'){
-    const palette=['#4f8fe8','#9b78df','#35b89a','#d18b4d','#d45f83','#5eafc9'];
-    ctx.save();
-    for(const groupId of new Set(mapNodes.map(n=>n.clusterId))){
-      const group=mapNodes.filter(n=>n.clusterId===groupId).sort((a,b)=>a.data.address.localeCompare(b.data.address));
-      if(group.length<2)continue;
-      const color=palette[groupId%palette.length];
-      ctx.globalAlpha=.16;ctx.lineWidth=7/Math.max(.7,mapTransform.k);ctx.strokeStyle=color;
-      ctx.beginPath();ctx.moveTo(group[0].x,group[0].y);for(let i=1;i<group.length;i++)ctx.lineTo(group[i].x,group[i].y);ctx.stroke();
-      ctx.globalAlpha=.9;ctx.lineWidth=2.2/Math.max(.7,mapTransform.k);ctx.strokeStyle=color;
-      for(let i=0;i<group.length;i++){const a=group[i],b=group[(i+1)%group.length];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
-    }
-    ctx.restore();
-  }
+  // Les groupes sont identifiés par la couleur des bulles.
+  // Aucun trait permanent entre portefeuilles : la carte reste lisible.
   if(clusterMode){
     const buckets=getClusterBuckets();mapClusterBuckets=buckets;
     const grouped=new Set(buckets.flat());
