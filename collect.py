@@ -43,6 +43,36 @@ def number(x):
     return float(x)
 
 
+def stake_diagnostic(expected_alpha, observed_alpha, rejected=False):
+    """Describe per-subnet coverage without confusing missing totals with zero stake."""
+    expected_alpha = float(expected_alpha)
+    observed_alpha = float(observed_alpha)
+    coverage = (100.0 * observed_alpha / expected_alpha) if expected_alpha > 0 else None
+    if expected_alpha <= 0:
+        return {
+            "status": "no_expected_alpha",
+            "expected_alpha": round(expected_alpha, 4),
+            "observed_alpha": round(observed_alpha, 4),
+            "coverage_percent": None,
+            "message": "Aucun alpha attendu dans les pools observes ; absence de stake non confirmee.",
+        }
+    if rejected:
+        return {
+            "status": "coverage_rejected",
+            "expected_alpha": round(expected_alpha, 4),
+            "observed_alpha": round(observed_alpha, 4),
+            "coverage_percent": round(coverage, 2),
+            "message": "Couverture des stakes insuffisante ; donnees non fiables.",
+        }
+    return {
+        "status": "verified",
+        "expected_alpha": round(expected_alpha, 4),
+        "observed_alpha": round(observed_alpha, 4),
+        "coverage_percent": round(coverage, 2),
+        "message": "Totaux des stakes controles.",
+    }
+
+
 def serialize_holders(stakes):
     """Return a bounded detailed list and exact aggregate totals for remaining holders."""
     valid = [(a, float(s)) for a, s in stakes.items()
@@ -185,31 +215,7 @@ def main():
                        "other_count": 0, "other_stake": 0.0, "top_holder_share": 0.0}
         expected_alpha = float(expected.get(netuid, 0.0))
         observed_alpha = float(sum(stakes[netuid].values()))
-        subnet_coverage = (100.0 * observed_alpha / expected_alpha) if expected_alpha > 0 else None
-        if expected_alpha <= 0:
-            diagnostic = {
-                "status": "no_expected_alpha",
-                "expected_alpha": round(expected_alpha, 4),
-                "observed_alpha": round(observed_alpha, 4),
-                "coverage_percent": None,
-                "message": "Aucun alpha attendu dans les pools observes ; absence de stake non confirmee.",
-            }
-        elif rejected:
-            diagnostic = {
-                "status": "coverage_rejected",
-                "expected_alpha": round(expected_alpha, 4),
-                "observed_alpha": round(observed_alpha, 4),
-                "coverage_percent": round(subnet_coverage, 2),
-                "message": "Couverture des stakes insuffisante ; donnees non fiables.",
-            }
-        else:
-            diagnostic = {
-                "status": "verified",
-                "expected_alpha": round(expected_alpha, 4),
-                "observed_alpha": round(observed_alpha, 4),
-                "coverage_percent": round(subnet_coverage, 2),
-                "message": "Totaux des stakes controles.",
-            }
+        diagnostic = stake_diagnostic(expected_alpha, observed_alpha, rejected)
         entry = {"netuid": netuid, "name": names[netuid], **summary, "diagnostic": diagnostic}
         if rejected:
             entry["quality"] = "rejected"
