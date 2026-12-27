@@ -86,6 +86,14 @@ class WorkflowConfigurationTests(unittest.TestCase):
         self.assertNotIn("wrangler", workflow)
         self.assertNotIn("CLOUDFLARE_API_TOKEN", workflow)
 
+    def test_collection_rebases_generated_data_onto_latest_main_safely(self):
+        workflow = Path(".github/workflows/collect.yml").read_text(encoding="utf-8")
+        self.assertIn("git fetch origin main", workflow)
+        self.assertIn("git reset --mixed origin/main", workflow)
+        self.assertIn("for attempt in 1 2 3", workflow)
+        self.assertIn("git push origin HEAD:main", workflow)
+        self.assertNotIn("git pull --rebase", workflow)
+
     def test_production_deploy_fails_when_credentials_are_missing(self):
         workflow = Path(".github/workflows/deploy.yml").read_text(encoding="utf-8")
         self.assertIn("Cloudflare deployment credentials are missing", workflow)
