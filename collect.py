@@ -231,6 +231,8 @@ def main():
     wallet_shards = defaultdict(dict)
     for coldkey, entries in wallet_index.items():
         wallet_shards[coldkey[:2]][coldkey] = entries
+    if os.path.exists("public/data/wallet-index.json"):
+        os.remove("public/data/wallet-index.json")
     shard_dir = "public/data/wallet-index"
     os.makedirs(shard_dir, exist_ok=True)
     for filename in os.listdir(shard_dir):
