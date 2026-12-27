@@ -16,6 +16,8 @@ Les portefeuilles sont regroupés par coldkey. Un même portefeuille peut donc a
 - Contrôle de cohérence : la couverture des positions est comparée aux totaux des pools Alpha. Les données d'un subnet dont la couverture n'est pas validée sont écartées.
 - Fichiers statiques : `public/data/index.json` et un fichier JSON par subnet.
 - Pas de base de données, pas de requête blockchain lors de la visite du site.
+- Les relations historiques sont collectées séparément par `collect_transfers.py` depuis l'API Bittensor.ai `/api/v2/transfers`. Le workflow manuel `Collect complete transfer history and deploy BittenMaps TEST` ne publie que sur le Worker de test. Il exige le secret GitHub Actions `BTAI_API_KEY` et refuse de publier si la couverture depuis le bloc de genèse ou la pagination n'est pas confirmée.
+- Les transferts TAO sont collectés une fois sur tout l'historique, puis reliés uniquement aux paires d'adresses qui sont toutes deux détenteurs actuels d'un même subnet. Les transferts Alpha sont collectés par subnet source ; les transferts inter-subnets peuvent relier les détenteurs des subnets source et destination concernés.
 - Le format de données version 5 conserve tous les détenteurs individuellement, ainsi que le nombre complet, le montant total et la concentration du premier portefeuille. Chaque coldkey est enregistrée individuellement dans le fichier de son subnet. L'index de recherche des coldkeys est fragmenté par préfixe de deux caractères pour éviter un fichier global volumineux.
 - Les fichiers JSON sont compacts et les données restent séparées par subnet afin de limiter les transferts et les changements inutiles dans Git.
 
@@ -23,7 +25,7 @@ Les portefeuilles sont regroupés par coldkey. Un même portefeuille peut donc a
 
 La configuration `wrangler.jsonc` publie le dossier `public/` comme assets statiques du Worker `bittenmaps`. Les assets sont servis directement par Cloudflare, sans base de données ni Worker dynamique pour chaque page.
 
-Le site utilise un moteur physique JavaScript natif sur Canvas, sans bibliothèque externe. Les bulles se déplacent en continu, se repoussent et entrent en collision via une grille spatiale. Chaque bulle peut être attrapée et relâchée avec son inertie. Le déplacement de la carte se fait sur le fond ; le zoom se fait à la molette ou par pincement tactile. À faible zoom, les détenteurs proches sont regroupés en clusters cliquables. Les montants Alpha et les parts restent calculés à partir des données on-chain. Les pages et données restent des assets statiques ; la logique d'affichage s'exécute dans le navigateur.
+Le site utilise un moteur physique JavaScript natif sur Canvas, sans bibliothèque externe. Les bulles se déplacent en continu, se repoussent et entrent en collision via une grille spatiale. Chaque bulle peut être attrapée et relâchée avec son inertie. Le déplacement de la carte se fait sur le fond ; l'échelle reste fixe. Dans la carte détaillée, seules les relations confirmées par un transfert on-chain entre deux détenteurs du subnet peuvent créer un lien visuel. Les groupes sont déterminés par les composantes de ces transferts directs ; les détenteurs sans relation connue restent isolés. Aucun lien n'est déduit d'un validateur commun, du classement ou de la proximité graphique. Les liens ne sont affichés qu'après validation d'une couverture historique complète depuis le bloc de genèse.
 
 ## Déploiement
 
