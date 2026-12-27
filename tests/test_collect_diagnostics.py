@@ -116,14 +116,18 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("function makeSpatialGrid(nodes,cellSize)", html)
         self.assertIn("requestAnimationFrame(animateMap)", html)
 
-    def test_map_supports_individual_drag_and_fixed_scale_clickable_clusters(self):
+    def test_map_only_links_wallets_with_verified_transfers(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
+        self.assertIn("function prepareTransferGraph(holders, transferData)", html)
+        self.assertIn("transferData.complete!==true", html)
+        self.assertIn("mapEdges.push({from:edge.from,to:edge.to", html)
+        self.assertIn("ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);", html)
+        self.assertIn("mapComponentColors.get(data.address)", html)
+        self.assertIn("if(!addresses.has(edge.from)||!addresses.has(edge.to)||edge.from===edge.to)continue;", html)
         self.assertIn("function handlePointerDown(event)", html)
-        self.assertIn("function handlePointerMove(event)", html)
         self.assertIn("mapGesture={type:'bubble'", html)
-        self.assertIn("function getClusterBuckets()", html)
-        self.assertIn("const clusterMode=mapCanvasMode==='detail' && !mapClusterReturn && mapNodes.length>1;", html)
-        self.assertIn("if(group)openCluster(group);", html)
+        self.assertNotIn("const clusterMode=mapCanvasMode", html)
+        self.assertNotIn("if(group)openCluster(group);", html)
         self.assertNotIn("addEventListener('wheel'", html)
         self.assertNotIn("mapGesture={type:'pinch'", html)
         self.assertIn("mapTransform={x:0,y:0,k:1};", html)
