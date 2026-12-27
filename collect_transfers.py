@@ -11,7 +11,6 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-import requests
 
 API_URL = "https://api.bittensor.ai/api/v2/transfers"
 API_KEY = os.environ.get("BTAI_API_KEY", "").strip()
@@ -143,6 +142,7 @@ def main():
             subnets_by_address[address].add(netuid)
 
     edges = defaultdict(dict)
+    import requests
     session = requests.Session()
 
     tao_coverage, tao_pages, tao_rows = None, 0, 0
