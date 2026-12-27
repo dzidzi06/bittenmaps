@@ -311,7 +311,7 @@ subnetSearch.addEventListener('input',async()=>{
     const subnet=subnets.get(Number(option.value));
     if(subnet){
       option.textContent=subnet.netuid+' — '+subnet.name;
-      option.hidden=isWalletQuery ? true : (!query || !(String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query))) ? false : false;
+      option.hidden=false;
       if(isWalletQuery) option.hidden=true;
     }
   }
