@@ -42,4 +42,4 @@ Le workflow `Collecte` actualise les données chaque jour et publie les assets s
 - `CLOUDFLARE_API_TOKEN` : jeton Cloudflare limité au compte concerné, avec la permission Workers Scripts:Edit.
 - `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare.
 
-Sans ces secrets, la collecte fonctionne et le déploiement est simplement ignoré. Aucun service payant supplémentaire n'est requis pour les assets statiques.
+Si ces secrets sont absents, le déploiement échoue volontairement avec un message explicite afin d'éviter de croire à tort que le site a été publié. La collecte et la mise à jour des données restent distinctes du déploiement Cloudflare. Aucun service payant supplémentaire n'est requis pour les assets statiques.
