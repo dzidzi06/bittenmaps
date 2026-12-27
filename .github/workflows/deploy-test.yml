@@ -11,6 +11,9 @@ on:
       - ".github/workflows/deploy.yml"
       - ".github/workflows/deploy-test.yml"
       - ".github/workflows/collect-test.yml"
+      - ".github/workflows/collect-transfers-test.yml"
+      - "collect_transfers.py"
+      - "tests/test_collect_transfers.py"
   workflow_dispatch:
 permissions:
   contents: read
