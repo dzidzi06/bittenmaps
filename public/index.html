@@ -146,10 +146,15 @@ let mapClickHandler=null;
 let mapClusterBuckets=[];
 let mapClusterReturn=null;
 let mapCanvasMode='global';
+let mapEdges=[];
+let mapComponentColors=new Map();
+let mapComponentIds=new Map();
+let mapComponentSizes=new Map();
 function clearMap(){
   if(mapAnimation) cancelAnimationFrame(mapAnimation);
   mapAnimation=0;mapNodes=[];mapPointers.clear();mapGesture=null;
   mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];mapClusterReturn=null;
+  mapEdges=[];mapComponentColors.clear();mapComponentIds.clear();mapComponentSizes.clear();
   $('cluster-back').classList.remove('visible');$('map-context').textContent='';
   ctx.clearRect(0,0,svg.width,svg.height);
   svg.classList.remove('is-dragging');
@@ -239,24 +244,21 @@ function renderMapFrame(timestamp){
   const {width,height,dpr}=mapViewport;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
   ctx.save();ctx.translate(mapTransform.x,mapTransform.y);ctx.scale(mapTransform.k,mapTransform.k);
-  const clusterMode=mapCanvasMode==='detail' && !mapClusterReturn && mapNodes.length>1;
   mapClusterBuckets=[];
-  // Les groupes sont identifiés par la couleur des bulles.
-  // Aucun trait permanent entre portefeuilles : la carte reste lisible.
-  if(clusterMode){
-    const buckets=getClusterBuckets();mapClusterBuckets=buckets;
-    const grouped=new Set(buckets.flat());
-    const maxClusterStake=Math.max(1,...buckets.map(group=>group.reduce((sum,n)=>sum+Math.max(0,n.stake),0)));
-    for(const n of mapNodes){if(!grouped.has(n))drawBubble(ctx,n,n.address===mapHighlight);}
-    for(const group of buckets){
-      const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length;
-      const r=clusterRadius(group,maxClusterStake);
-      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='#315fa9';ctx.fill();
-      ctx.lineWidth=2;ctx.strokeStyle='#b9d1ff';ctx.stroke();
+  if(mapCanvasMode==='detail' && mapEdges.length){
+    const byAddress=new Map(mapNodes.filter(n=>n.address).map(n=>[n.address,n]));
+    ctx.save();
+    ctx.lineWidth=.85;
+    ctx.globalAlpha=.42;
+    for(const edge of mapEdges){
+      const from=byAddress.get(edge.from),to=byAddress.get(edge.to);
+      if(!from||!to)continue;
+      ctx.strokeStyle=mapComponentColors.get(edge.from)||'#83a9d8';
+      ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);ctx.stroke();
     }
-  }else{
-    for(const n of mapNodes)drawBubble(ctx,n,n.address===mapHighlight);
+    ctx.restore();
   }
+  for(const n of mapNodes)drawBubble(ctx,n,n.address===mapHighlight);
   ctx.restore();
   if(mapNodes.length>0){
     const active=mapNodes.some(n=>Math.abs(n.vx)+Math.abs(n.vy)>.004);
@@ -302,6 +304,42 @@ function closeCluster(){
   $('cluster-back').classList.remove('visible');$('map-context').textContent='';
   renderMapFrame(0);startMapAnimation();
 }
+function prepareTransferGraph(holders, transferData){
+  mapEdges=[];mapComponentColors.clear();mapComponentIds.clear();mapComponentSizes.clear();
+  if(!transferData || transferData.complete!==true || !Array.isArray(transferData.edges))return false;
+  const addresses=new Set(holders.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
+  const parent=new Map([...addresses].map(address=>[address,address]));
+  const find=address=>{
+    let root=address;
+    while(parent.get(root)!==root)root=parent.get(root);
+    while(parent.get(address)!==address){const next=parent.get(address);parent.set(address,root);address=next;}
+    return root;
+  };
+  const union=(a,b)=>{const ra=find(a),rb=find(b);if(ra!==rb)parent.set(rb,ra);};
+  for(const edge of transferData.edges){
+    if(!addresses.has(edge.from)||!addresses.has(edge.to)||edge.from===edge.to)continue;
+    mapEdges.push({from:edge.from,to:edge.to,transfer_count:Number(edge.transfer_count)||1});
+    union(edge.from,edge.to);
+  }
+  const groups=new Map();
+  for(const address of addresses){
+    const root=find(address);
+    if(!groups.has(root))groups.set(root,[]);
+    groups.get(root).push(address);
+  }
+  const palette=['#31a6a0','#8c78d8','#d18b45','#4d91c9','#bd6b91','#789b55','#b66f4c','#5e83b8'];
+  let colorIndex=0;
+  for(const [root,members] of groups){
+    if(members.length<2)continue;
+    const color=palette[colorIndex++%palette.length];
+    for(const address of members){
+      mapComponentIds.set(address,root);
+      mapComponentColors.set(address,color);
+      mapComponentSizes.set(address,members.length);
+    }
+  }
+  return true;
+}
 function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,tooltipValue,sizeByRank=false,showAllLabels=false){
   resizeMap();mapCanvasMode=sizeByRank?'detail':'global';mapClickHandler=clickValue;
   const {width,height}=mapViewport,pad=8;
@@ -319,8 +357,8 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
     if(data.kind==='aggregate')r=Math.max(5,r);
     const col=i%cols,row=Math.floor(i/cols),x=width/2+(col-(cols-1)/2)*spacing,y=height/2+(row-(Math.ceil(count/cols)-1)/2)*spacing;
     // Aucun regroupement artificiel : chaque portefeuille possède sa propre bulle.
-    const clusterId=rank;
-    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,clusterId,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,phase:Math.random()*Math.PI*2,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':'#4f8fe8'):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
+    const clusterId=mapComponentIds.get(data.address)||('solo:'+rank);
+    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,clusterId,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,phase:Math.random()*Math.PI*2,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':(mapComponentColors.get(data.address)||'#4f8fe8')):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
     node.click=()=>clickValue(data,node);
     return node;
   });
@@ -395,10 +433,14 @@ async function showDetail(netuid, targetAddress=null) {
   clearMap();
   setMapHeading('Subnet '+s.netuid+' — '+s.name,'Tous les détenteurs disponibles, affichés directement et classés par montant Alpha.');
   info.textContent='Chargement des détenteurs…';
-  $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Tous les portefeuilles disponibles individuellement</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 4.</span>');
+  $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Portefeuille individuel</span><span>Les couleurs et traits signalent uniquement des transferts on-chain entre détenteurs.</span>';
   try {
     const holders=await getJson('data/'+s.netuid+'.json');
+    let transferData=null;
+    try{transferData=await getJson('data/transfers/'+s.netuid+'.json');}catch{}
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
+    const hasCompleteTransfers=prepareTransferGraph(holders,transferData);
+    $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Portefeuille sans lien trouvé</span>'+(hasCompleteTransfers?'<span><i class="dot" style="background:#31a6a0"></i>Portefeuilles reliés par transferts vérifiés</span><span>Historique complet depuis le bloc de genèse</span>':'<span>Historique des transferts non disponible ou non complet.</span>');
     if (!holders.length) {
       const diagnostic=s.diagnostic||{};
       const message=diagnostic.message||'Aucune donnée de détenteur enregistrée dans le dernier snapshot. Cela ne permet pas de confirmer l’absence de stake.';
@@ -424,13 +466,12 @@ async function showDetail(netuid, targetAddress=null) {
     const aggregate=holders.find(h=>h.kind==='aggregate');
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
     const total=s.total_stake;
-    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' portefeuilles affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' dans la bulle « Autres »':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Chaque bulle correspond à un portefeuille distinct ; aucun regroupement artificiel n’est effectué.';
+    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' portefeuilles affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' dans la bulle « Autres »':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Les liens affichés correspondent uniquement à des transferts on-chain identifiés.'+(hasCompleteTransfers?'<br>Historique des transferts vérifié depuis la genèse.':'<br>Historique des transferts non encore vérifié.');
      if(targetAddress){
        const holder=holders.find(h=>h.kind!=='aggregate' && h.address===targetAddress);
        if(holder){
-         const selected=mapNodes.find(n=>n.address===targetAddress);
-         const linked=selected?mapNodes.filter(n=>n.clusterId===selected.clusterId&&n.data.kind!=='aggregate'):[];
-         info.innerHTML='<strong>'+holder.address+'</strong><br>'+fmt.format(holder.stake)+' Alpha · '+fmt.format(holder.share)+' % du subnet<br><strong>Groupe visuel : '+linked.length+' adresses</strong>';
+         const linkedCount=mapComponentSizes.get(targetAddress)||1;
+         info.innerHTML='<strong>'+holder.address+'</strong><br>'+fmt.format(holder.stake)+' Alpha · '+fmt.format(holder.share)+' % du subnet<br><strong>'+(linkedCount>1?'Cluster vérifié : '+linkedCount+' adresses reliées':'Aucun autre détenteur relié par transfert identifié')+'</strong>';
          mapHighlight=targetAddress;renderMapFrame(0);
        }
      }
