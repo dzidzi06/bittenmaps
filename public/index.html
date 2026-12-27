@@ -35,19 +35,9 @@ select{min-width:min(100%,290px);max-width:100%}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 .muted{color:var(--muted);font-size:13px}
-#map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:visible;touch-action:none}
+#map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,rgba(43,65,101,.18),transparent 72%);border-radius:12px}
 circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filter .18s}
-#map{cursor:grab;touch-action:none}
 #map.is-dragging{cursor:grabbing}
-.cluster{cursor:pointer}
-.cluster circle{fill:#315fa9;stroke:#b9d1ff;stroke-width:2}
-.cluster text{fill:#fff;text-anchor:middle;dominant-baseline:middle;font-weight:750;font-size:13px;pointer-events:none}
-.map-controls{display:flex;justify-content:flex-end;gap:7px;margin-top:8px}
-.map-controls button{min-width:42px;padding:7px 12px}
-.map-controls button:last-child{font-size:12px}
-.bubble{transition:opacity .2s}
-.bubble:hover circle{stroke:#fff;stroke-width:2.8;filter:brightness(1.2)}
-.map-label{fill:#fff;text-anchor:middle;pointer-events:none;font-weight:650;font-size:12px}
 #info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
 #info strong{color:#fff}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
@@ -88,8 +78,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
       </div>
       <div class="muted" id="map-context"></div>
     </div>
-    <svg id="map" viewBox="0 0 1000 760" role="img" aria-label="Carte interactive en bulles"></svg>
-    <div class="map-controls" aria-label="Contrôles de zoom"><button id="zoom-out" type="button" aria-label="Dézoomer">−</button><button id="zoom-in" type="button" aria-label="Zoomer">+</button><button id="zoom-reset" type="button">Réinitialiser</button></div>
+    <canvas id="map" role="img" aria-label="Carte interactive en bulles animées"></canvas>
     <div id="info" aria-live="polite">Chargement des données…</div>
     <div class="legend" id="legend">
       <span><i class="dot" style="background:#5b91f5"></i>Subnet</span>
@@ -105,6 +94,7 @@ const $ = id => document.getElementById(id);
 const select = $('subnet');
 const subnetSearch = $('subnet-search');
 const svg = $('map');
+const ctx = svg.getContext('2d');
 const info = $('info');
 let indexData = null;
 let subnets = new Map();
@@ -152,221 +142,224 @@ function clearMap() {
   mapPointer=null;
   svg.classList.remove('is-dragging');
 }
-function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue, tooltipValue, sizeByRank=false, showAllLabels=false) {
-  const bounds=$('map').getBoundingClientRect();
-  const width=Math.max(320,bounds.width);
-  const height=Math.max(560,bounds.height);
-  mapViewport={width,height};
-  const pad=10;
-  svg.setAttribute('viewBox','0 0 '+width+' '+height);
-  svg.setAttribute('preserveAspectRatio','none');
-  if(!items.length) return;
-
-  const ordered=sizeByRank
-    ? items.filter(d=>d.kind!=='aggregate').slice().sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0))
-        .concat(items.filter(d=>d.kind==='aggregate'))
-    : items.slice();
-
-  const area=Math.max(1,(width-2*pad)*(height-2*pad));
-  const individualCount=Math.max(1,ordered.filter(d=>d.kind!=='aggregate').length);
-  const baseRadius=Math.sqrt(area/individualCount/Math.PI)*.78;
-  // Échelle visuelle volontairement compacte : la valeur Alpha reste intacte
-  // dans les données et les panneaux, seule la taille graphique est plafonnée.
-  const maxRadius=Math.min(Math.max(12,baseRadius*.88),Math.min(width,height)*.075);
-  const minRadius=Math.max(3,Math.min(6,baseRadius*.18));
-  const rankRadius=(rank,total)=>{
-    const progress=total<=1?0:rank/(total-1);
-    return maxRadius-(maxRadius-minRadius)*Math.pow(progress,.68);
-  };
-  const individuals=ordered.filter(d=>d.kind!=='aggregate');
-  const individualRanks=new Map(individuals.map((d,i)=>[d,i]));
-  const values=ordered.map(d=>Math.max(0,Number(radiusValue(d))||0));
-  const minV=Math.min(...values);
-  const maxV=Math.max(...values);
-  const minR=Math.max(7,baseRadius*.28);
-  const maxR=Math.min(Math.max(12,baseRadius*.9),Math.min(width,height)*.075);
-  const generalScale=v=>{
-    const a=Math.sqrt(Math.max(0,minV));
-    const b=Math.sqrt(Math.max(minV+0.000001,maxV));
-    return minR+(maxR-minR)*(Math.sqrt(Math.max(0,v))-a)/(b-a);
-  };
-
-  const nodes=ordered.map((data,i)=>{
-    const isAggregate=data.kind==='aggregate';
-    const rank=individualRanks.get(data);
-    const r=sizeByRank
-      ? (isAggregate?Math.max(minRadius*1.7,4):rankRadius(rank,individuals.length))
-      : generalScale(Math.max(0,Number(radiusValue(data))||0));
-    const angle=i*2.399;
-    const spread=Math.sqrt(i+1)*Math.min(width,height)*.027;
-    return {data,r,x:width/2+Math.cos(angle)*spread,y:height/2+Math.sin(angle)*spread};
-  });
-
-  // Résolution des collisions par grille spatiale : on ne compare que les
-  // bulles voisines, au lieu de tester toutes les paires à chaque itération.
-  const cellSize=Math.max(28,maxR*2+4);
-  for(let pass=0;pass<48;pass++){
-    const grid=new Map();
-    for(let i=0;i<nodes.length;i++){
-      const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize);
-      const key=gx+':'+gy;
-      if(!grid.has(key)) grid.set(key,[]);
-      grid.get(key).push(i);
-    }
-    for(let i=0;i<nodes.length;i++){
-      const a=nodes[i],gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
-      for(let ox=-1;ox<=1;ox++) for(let oy=-1;oy<=1;oy++){
-        const bucket=grid.get((gx+ox)+':'+(gy+oy));
-        if(!bucket) continue;
-        for(const j of bucket){
-          if(j<=i) continue;
-          const b=nodes[j];
-          let dx=b.x-a.x,dy=b.y-a.y;
-          let dist=Math.hypot(dx,dy);
-          const minDist=a.r+b.r+2;
-          if(dist<minDist){
-            if(dist<.01){dx=.01;dy=.01;dist=.014;}
-            const push=(minDist-dist)/dist*.52;
-            a.x-=dx*push*.5;a.y-=dy*push*.5;
-            b.x+=dx*push*.5;b.y+=dy*push*.5;
-          }
+let mapNodes=[];
+let mapTransform={x:0,y:0,k:1};
+let mapViewport={width:1000,height:760,dpr:1};
+let mapAnimation=0;
+let lastFrame=0;
+let mapPointers=new Map();
+let mapGesture=null;
+let mapHighlight=null;
+let mapClickHandler=null;
+let mapClusterBuckets=[];
+let mapCanvasMode='global';
+function clearMap(){
+  if(mapAnimation) cancelAnimationFrame(mapAnimation);
+  mapAnimation=0;mapNodes=[];mapPointers.clear();mapGesture=null;
+  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];
+  ctx.clearRect(0,0,svg.width,svg.height);
+  svg.classList.remove('is-dragging');
+}
+function resizeMap(){
+  const rect=svg.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+  const width=Math.max(320,rect.width),height=Math.max(560,rect.height);
+  mapViewport={width,height,dpr};
+  svg.width=Math.round(width*dpr);svg.height=Math.round(height*dpr);
+  if(mapNodes.length) renderMapFrame(0);
+}
+function makeSpatialGrid(nodes,cellSize){
+  const grid=new Map();
+  for(let i=0;i<nodes.length;i++){
+    const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+':'+gy;
+    let bucket=grid.get(key);if(!bucket){bucket=[];grid.set(key,bucket);}bucket.push(i);
+  }
+  return grid;
+}
+function tickPhysics(dt){
+  if(mapNodes.length<2)return;
+  const step=Math.min(2,dt/16.67||1),cellSize=34;
+  const grid=makeSpatialGrid(mapNodes,cellSize);
+  for(let i=0;i<mapNodes.length;i++){
+    const a=mapNodes[i];if(a.dragging)continue;
+    const gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
+    for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
+      const bucket=grid.get((gx+ox)+':'+(gy+oy));if(!bucket)continue;
+      for(const j of bucket){
+        if(j<=i)continue;
+        const b=mapNodes[j];let dx=b.x-a.x,dy=b.y-a.y;
+        let dist2=dx*dx+dy*dy,min=a.r+b.r+1.4;
+        if(dist2<min*min){
+          let dist=Math.sqrt(dist2);
+          if(dist<.01){dx=.01;dy=.01;dist=.014;}
+          const push=(min-dist)/dist*.42;
+          if(!b.dragging){b.vx+=dx*push*.5;b.vy+=dy*push*.5;}
+          a.vx-=dx*push*.5;a.vy-=dy*push*.5;
         }
       }
     }
-    for(const n of nodes){
-      n.x=Math.max(n.r+pad,Math.min(width-n.r-pad,n.x));
-      n.y=Math.max(n.r+pad,Math.min(height-n.r-pad,n.y));
+  }
+  const {width,height}=mapViewport;
+  for(const n of mapNodes){
+    if(n.dragging)continue;
+    const cx=width/2,cy=height/2;
+    n.vx+=(cx-n.x)*.000035*step;n.vy+=(cy-n.y)*.000035*step;
+    n.vx*=Math.pow(.986,step);n.vy*=Math.pow(.986,step);
+    n.x+=n.vx*step;n.y+=n.vy*step;
+    const margin=n.r+3;
+    if(n.x<margin){n.x=margin;n.vx=Math.abs(n.vx)*.72;}
+    if(n.x>width-margin){n.x=width-margin;n.vx=-Math.abs(n.vx)*.72;}
+    if(n.y<margin){n.y=margin;n.vy=Math.abs(n.vy)*.72;}
+    if(n.y>height-margin){n.y=height-margin;n.vy=-Math.abs(n.vy)*.72;}
+  }
+}
+function drawBubble(ctx,n,highlight=false){
+  ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+  ctx.fillStyle=n.fill;ctx.globalAlpha=.96;ctx.fill();ctx.globalAlpha=1;
+  ctx.lineWidth=highlight?3.5:Math.max(1,Math.min(1.8,n.r*.11));
+  ctx.strokeStyle=highlight?'#fff':'rgba(255,255,255,.32)';ctx.stroke();
+  if(n.label && n.r>10){
+    ctx.fillStyle='#fff';ctx.font='650 '+Math.max(8,Math.min(15,n.r*.55))+'px system-ui';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);
+  }
+}
+function getClusterBuckets(){
+  const cell=Math.max(58,86/mapTransform.k),buckets=new Map();
+  for(const n of mapNodes){
+    const sx=n.x*mapTransform.k+mapTransform.x,sy=n.y*mapTransform.k+mapTransform.y;
+    const key=Math.floor(sx/cell)+':'+Math.floor(sy/cell);
+    if(!buckets.has(key))buckets.set(key,[]);
+    buckets.get(key).push(n);
+  }
+  return [...buckets.values()];
+}
+function renderMapFrame(timestamp){
+  const {width,height,dpr}=mapViewport;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+  ctx.save();ctx.translate(mapTransform.x,mapTransform.y);ctx.scale(mapTransform.k,mapTransform.k);
+  const clusterMode=mapCanvasMode==='detail' && mapNodes.length>180 && mapTransform.k<.82;
+  mapClusterBuckets=[];
+  if(clusterMode){
+    const buckets=getClusterBuckets();mapClusterBuckets=buckets;
+    for(const group of buckets){
+      if(group.length===1){drawBubble(ctx,group[0],group[0].address===mapHighlight);continue;}
+      const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length;
+      const r=Math.min(35,12+Math.sqrt(group.length)*2.8);
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle='#315fa9';ctx.fill();
+      ctx.lineWidth=2;ctx.strokeStyle='#b9d1ff';ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font='750 '+Math.max(11,Math.min(18,r*.72))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(group.length.toLocaleString('fr-FR'),x,y);
+    }
+  }else{
+    for(const n of mapNodes)drawBubble(ctx,n,n.address===mapHighlight);
+  }
+  ctx.restore();
+  if(mapNodes.length>0){
+    const active=mapNodes.some(n=>Math.abs(n.vx)+Math.abs(n.vy)>.08);
+    if(active||mapPointers.size)mapAnimation=requestAnimationFrame(animateMap);
+  }
+}
+function animateMap(timestamp){
+  const dt=lastFrame?Math.min(40,timestamp-lastFrame):16.67;lastFrame=timestamp;
+  tickPhysics(dt);renderMapFrame(timestamp);
+}
+function startMapAnimation(){
+  if(mapAnimation)cancelAnimationFrame(mapAnimation);
+  lastFrame=0;mapAnimation=requestAnimationFrame(animateMap);
+}
+function setMapZoom(next,anchorX,anchorY){
+  const k=Math.max(.35,Math.min(5,next)),wx=(anchorX-mapTransform.x)/mapTransform.k,wy=(anchorY-mapTransform.y)/mapTransform.k;
+  mapTransform.x=anchorX-wx*k;mapTransform.y=anchorY-wy*k;mapTransform.k=k;
+  renderMapFrame(0);
+}
+function screenPoint(event){
+  const rect=svg.getBoundingClientRect();return {x:event.clientX-rect.left,y:event.clientY-rect.top};
+}
+function hitBubble(x,y){
+  const wx=(x-mapTransform.x)/mapTransform.k,wy=(y-mapTransform.y)/mapTransform.k;
+  let found=null;
+  for(let i=mapNodes.length-1;i>=0;i--){const n=mapNodes[i],dx=wx-n.x,dy=wy-n.y;if(dx*dx+dy*dy<=n.r*n.r) {if(!found||n.r<found.r)found=n;}}
+  return found;
+}
+function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,tooltipValue,sizeByRank=false,showAllLabels=false){
+  resizeMap();mapCanvasMode=sizeByRank?'detail':'global';mapClickHandler=clickValue;
+  const {width,height}=mapViewport,pad=8;
+  if(!items.length)return;
+  const ordered=sizeByRank?items.filter(d=>d.kind!=='aggregate').slice().sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0)).concat(items.filter(d=>d.kind==='aggregate')):items.slice();
+  const values=ordered.map(d=>Math.max(0,Number(radiusValue(d))||0)),minV=Math.min(...values),maxV=Math.max(...values);
+  const baseRadius=Math.sqrt(width*height/Math.max(1,ordered.length)/Math.PI)*.78;
+  const maxRadius=sizeByRank?Math.min(21,Math.max(12,baseRadius*.9)):Math.min(32,Math.max(16,baseRadius*1.1));
+  const minRadius=sizeByRank?2.3:Math.max(7,Math.min(12,baseRadius*.34));
+  const minR=sizeByRank?2.3:Math.max(9,baseRadius*.38),maxR=maxRadius;
+  const count=ordered.length,cols=Math.ceil(Math.sqrt(count*width/height)),spacing=Math.min(22,Math.max(4.5,Math.sqrt(width*height/count)*.72));
+  mapNodes=ordered.map((data,i)=>{
+    const rank=i,progress=count<=1?0:rank/(count-1);
+    let r=sizeByRank?maxRadius-(maxRadius-minRadius)*Math.pow(progress,.62):minR+(maxR-minR)*(Math.sqrt(Math.max(0,Number(radiusValue(data))||0))-Math.sqrt(minV))/(Math.sqrt(maxV)-Math.sqrt(minV)||1);
+    if(data.kind==='aggregate')r=Math.max(5,r);
+    const col=i%cols,row=Math.floor(i/cols),x=width/2+(col-(cols-1)/2)*spacing,y=height/2+(row-(Math.ceil(count/cols)-1)/2)*spacing;
+    return {data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,fill:fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:()=>clickValue(data),dragging:false};
+  });
+  mapTransform={x:0,y:0,k:sizeByRank&&count>180?.72:1};
+  if(sizeByRank&&count>180){mapTransform.x=width*(1-mapTransform.k)/2;mapTransform.y=height*(1-mapTransform.k)/2;}
+  renderMapFrame(0);startMapAnimation();
+}
+function handlePointerDown(event){
+  const p=screenPoint(event);mapPointers.set(event.pointerId,p);svg.setPointerCapture(event.pointerId);
+  if(mapPointers.size===2){
+    const pts=[...mapPointers.values()],distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    mapGesture={type:'pinch',distance,zoom:mapTransform.k,center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},origin:{...mapTransform}};
+    return;
+  }
+  const node=hitBubble(p.x,p.y);
+  if(node){mapGesture={type:'bubble',node,start:p,last:p,moved:false};node.dragging=true;node.vx=0;node.vy=0;}
+  else{mapGesture={type:'pan',start:p,last:p,origin:{...mapTransform},moved:false};svg.classList.add('is-dragging');}
+}
+function handlePointerMove(event){
+  const p=screenPoint(event);if(mapPointers.has(event.pointerId))mapPointers.set(event.pointerId,p);
+  if(mapPointers.size===2){
+    const pts=[...mapPointers.values()],distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    if(mapGesture&&mapGesture.type==='pinch'){
+      const ratio=distance/(mapGesture.distance||1),k=Math.max(.35,Math.min(5,mapGesture.zoom*ratio));
+      const c={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+      const wx=(mapGesture.center.x-mapGesture.origin.x)/mapGesture.zoom,wy=(mapGesture.center.y-mapGesture.origin.y)/mapGesture.zoom;
+      mapTransform={k,x:c.x-wx*k,y:c.y-wy*k};renderMapFrame(0);
+    }return;
+  }
+  if(!mapGesture)return;
+  const dx=p.x-mapGesture.last.x,dy=p.y-mapGesture.last.y;
+  if(mapGesture.type==='bubble'){
+    const n=mapGesture.node;n.x+=(dx/mapTransform.k);n.y+=(dy/mapTransform.k);
+    n.vx=dx/mapTransform.k*.75;n.vy=dy/mapTransform.k*.75;
+    mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>4;
+  }else if(mapGesture.type==='pan'){
+    mapTransform.x+=dx;mapTransform.y+=dy;
+    mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>4;
+  }
+  mapGesture.last=p;renderMapFrame(0);
+}
+function handlePointerUp(event){
+  const p=screenPoint(event);mapPointers.delete(event.pointerId);
+  if(mapGesture&&mapGesture.type==='bubble'){
+    const n=mapGesture.node;n.dragging=false;
+    if(!mapGesture.moved&&n.click)n.click();
+  }else if(mapGesture&&mapGesture.type==='pan'&&!mapGesture.moved){
+    const buckets=mapClusterBuckets;
+    const hit=hitBubble(p.x,p.y);
+    if(hit&&hit.click)hit.click();
+    else if(mapCanvasMode==='detail'&&mapTransform.k<.82){
+      const wx=(p.x-mapTransform.x)/mapTransform.k,wy=(p.y-mapTransform.y)/mapTransform.k;
+      for(const group of buckets){if(group.length<2)continue;const x=group.reduce((v,n)=>v+n.x,0)/group.length,y=group.reduce((v,n)=>v+n.y,0)/group.length,r=Math.min(35,12+Math.sqrt(group.length)*2.8);if(Math.hypot(wx-x,wy-y)<r){setMapZoom(Math.min(2.2,mapTransform.k*1.9),p.x,p.y);break;}}
     }
   }
-
-  const ns='http://www.w3.org/2000/svg';
-  mapNodes=nodes;
-  mapLayer=document.createElementNS(ns,'g');
-  mapLayer.setAttribute('class','bubble-layer');
-  clusterLayer=document.createElementNS(ns,'g');
-  clusterLayer.setAttribute('class','cluster-layer');
-  svg.appendChild(mapLayer);
-  svg.appendChild(clusterLayer);
-  for(const d of nodes){
-    const group=document.createElementNS(ns,'g');
-    group.setAttribute('class','bubble');
-    if(d.data.address) group.dataset.address=d.data.address;
-    group.setAttribute('transform','translate('+d.x+','+d.y+')');
-    group.style.cursor='pointer';
-    const circle=document.createElementNS(ns,'circle');
-    circle.setAttribute('class','bubble-live');
-    circle.setAttribute('r',d.r);
-    circle.setAttribute('fill',fillValue(d.data));
-    circle.setAttribute('fill-opacity','.96');
-    const title=document.createElementNS(ns,'title');
-    title.textContent=tooltipValue(d.data);
-    circle.appendChild(title);
-    group.appendChild(circle);
-    d.element=group;
-    d.click=()=>clickValue(d.data);
-    group.addEventListener('click',d.click);
-    // Les quantités restent visibles sur la carte générale uniquement.
-    // Sur la carte détaillée des détenteurs, elles restent dans le panneau au clic.
-    if(!sizeByRank && (showAllLabels||d.r>18)){
-      const label=document.createElementNS(ns,'text');
-      label.setAttribute('class','map-label');
-      label.setAttribute('text-anchor','middle');
-      label.setAttribute('dy','.35em');
-      label.style.fontSize=Math.max(8,Math.min(17,d.r*.42))+'px';
-      label.style.paintOrder='stroke';
-      label.style.stroke='#17243c';
-      label.style.strokeWidth='2.4px';
-      label.style.strokeLinejoin='round';
-      label.textContent=labelValue(d.data,d.r);
-      group.appendChild(label);
-    }
-    mapLayer.appendChild(group);
-  }
-  applyMapTransform();
+  mapGesture=null;svg.classList.remove('is-dragging');renderMapFrame(0);
 }
-function applyMapTransform(){
-  if(!mapLayer || !clusterLayer) return;
-  const transform='translate('+mapTransform.x+' '+mapTransform.y+') scale('+mapTransform.k+')';
-  mapLayer.setAttribute('transform',transform);
-  clusterLayer.setAttribute('transform',transform);
-  renderMapClusters();
-}
-function renderMapClusters(){
-  if(!clusterLayer || !mapLayer) return;
-  while(clusterLayer.firstChild) clusterLayer.removeChild(clusterLayer.firstChild);
-  const shouldCluster=mapTransform.k<.72 && mapNodes.length>24;
-  mapLayer.style.display=shouldCluster?'none':'';
-  clusterLayer.style.display=shouldCluster?'':'none';
-  if(!shouldCluster) return;
-  const buckets=new Map(),cell=112;
-  for(const node of mapNodes){
-    const key=Math.floor(node.x/cell)+':'+Math.floor(node.y/cell);
-    if(!buckets.has(key)) buckets.set(key,[]);
-    buckets.get(key).push(node);
-  }
-  const ns='http://www.w3.org/2000/svg';
-  for(const groupNodes of buckets.values()){
-    const x=groupNodes.reduce((sum,n)=>sum+n.x,0)/groupNodes.length;
-    const y=groupNodes.reduce((sum,n)=>sum+n.y,0)/groupNodes.length;
-    if(groupNodes.length===1){const node=groupNodes[0],clone=node.element.cloneNode(true);clone.setAttribute('transform','translate('+x+','+y+')');clone.addEventListener('click',node.click);clusterLayer.appendChild(clone);continue;}
-    const circleRadius=Math.min(38,13+Math.sqrt(groupNodes.length)*4.2);
-    const group=document.createElementNS(ns,'g');
-    group.setAttribute('class','cluster');
-    group.setAttribute('transform','translate('+x+','+y+')');
-    const circle=document.createElementNS(ns,'circle');
-    circle.setAttribute('r',circleRadius);
-    const title=document.createElementNS(ns,'title');
-    title.textContent=groupNodes.length+' bulles regroupées — zoomer pour les afficher';
-    circle.appendChild(title);group.appendChild(circle);
-    const label=document.createElementNS(ns,'text');
-    label.textContent=String(groupNodes.length);
-    group.appendChild(label);
-    group.addEventListener('click',()=>{
-      const nextZoom=1.25;
-      mapTransform={k:nextZoom,x:mapViewport.width/2-x*nextZoom,y:mapViewport.height/2-y*nextZoom};
-      applyMapTransform();
-    });
-    clusterLayer.appendChild(group);
-  }
-}
-function zoomMap(nextZoom,anchorX,anchorY){
-  const next=Math.max(.45,Math.min(3.5,nextZoom));
-  const worldX=(anchorX-mapTransform.x)/mapTransform.k;
-  const worldY=(anchorY-mapTransform.y)/mapTransform.k;
-  mapTransform.x=anchorX-worldX*next;
-  mapTransform.y=anchorY-worldY*next;
-  mapTransform.k=next;
-  applyMapTransform();
-}
+svg.addEventListener('pointerdown',handlePointerDown);
+svg.addEventListener('pointermove',handlePointerMove);
+svg.addEventListener('pointerup',handlePointerUp);
+svg.addEventListener('pointercancel',handlePointerUp);
 svg.addEventListener('wheel',event=>{
-  event.preventDefault();
-  const rect=svg.getBoundingClientRect();
-  const scaleX=mapViewport.width/rect.width,scaleY=mapViewport.height/rect.height;
-  zoomMap(mapTransform.k*(event.deltaY<0?1.14:.88),(event.clientX-rect.left)*scaleX,(event.clientY-rect.top)*scaleY);
+  event.preventDefault();const p=screenPoint(event);
+  setMapZoom(mapTransform.k*Math.exp(-event.deltaY*.0015),p.x,p.y);
 },{passive:false});
-svg.addEventListener('pointerdown',event=>{
-  if(event.target.closest('.bubble,.cluster')) return;
-  mapPointer={id:event.pointerId,x:event.clientX,y:event.clientY,originX:mapTransform.x,originY:mapTransform.y};
-  svg.setPointerCapture(event.pointerId);
-  svg.classList.add('is-dragging');
-});
-svg.addEventListener('pointermove',event=>{
-  if(!mapPointer || mapPointer.id!==event.pointerId) return;
-  const rect=svg.getBoundingClientRect();
-  mapTransform.x=mapPointer.originX+(event.clientX-mapPointer.x)*mapViewport.width/rect.width;
-  mapTransform.y=mapPointer.originY+(event.clientY-mapPointer.y)*mapViewport.height/rect.height;
-  applyMapTransform();
-});
-function endMapPan(event){
-  if(mapPointer && mapPointer.id===event.pointerId) mapPointer=null;
-  svg.classList.remove('is-dragging');
-}
-svg.addEventListener('pointerup',endMapPan);
-svg.addEventListener('pointercancel',endMapPan);
-$('zoom-in').addEventListener('click',()=>zoomMap(mapTransform.k*1.25,mapViewport.width/2,mapViewport.height/2));
-$('zoom-out').addEventListener('click',()=>zoomMap(mapTransform.k*.8,mapViewport.width/2,mapViewport.height/2));
-$('zoom-reset').addEventListener('click',()=>{mapTransform={x:0,y:0,k:1};applyMapTransform();});
-
+window.addEventListener('resize',()=>{if(mapNodes.length)resizeMap();});
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
   clearMap();
@@ -421,11 +414,7 @@ async function showDetail(netuid, targetAddress=null) {
        const holder=holders.find(h=>h.kind!=='aggregate' && h.address===targetAddress);
        if(holder){
          info.innerHTML='<strong>'+holder.address+'</strong><br>'+fmt.format(holder.stake)+' Alpha · '+fmt.format(holder.share)+' % du subnet';
-         const bubble=[...svg.querySelectorAll('g.bubble')].find(g=>g.dataset.address===targetAddress);
-         if(bubble){
-           const circle=bubble.querySelector('circle');
-           if(circle){circle.style.stroke='#fff';circle.style.strokeWidth='4px';circle.style.filter='brightness(1.25)';}
-         }
+         mapHighlight=targetAddress;renderMapFrame(0);
        }
      }
   } catch(error) {
@@ -470,8 +459,10 @@ subnetSearch.addEventListener('input',async()=>{
   $('map-context').textContent='Recherche de cette adresse dans les coldkeys indexées…';
   info.textContent='Recherche de l’adresse coldkey en cours…';
   try{
-    walletIndexPromise ||= getJson('/data/wallet-index.json');
-    const walletIndex=await walletIndexPromise;
+    const shard=raw.slice(0,2);
+    walletIndexPromise ||= new Map();
+    if(!walletIndexPromise.has(shard)) walletIndexPromise.set(shard,getJson('/data/wallet-index/'+shard+'.json'));
+    const walletIndex=await walletIndexPromise.get(shard);
     if(subnetSearch.value.trim()!==raw) return;
 
     const exact=walletIndex[raw];
