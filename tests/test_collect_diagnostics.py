@@ -101,19 +101,26 @@ class WorkflowConfigurationTests(unittest.TestCase):
 
 
 class MapRenderingTests(unittest.TestCase):
-    def test_bubble_collision_layout_uses_spatial_grid_not_all_pairs(self):
+    def test_map_uses_canvas_physics_and_spatial_collision_grid(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
-        self.assertIn("const cellSize=Math.max(28,maxR*2+4)", html)
-        self.assertIn("for(let pass=0;pass<48;pass++)", html)
-        self.assertNotIn("pass<180", html)
+        self.assertIn('<canvas id="map"', html)
+        self.assertIn("function tickPhysics(dt)", html)
+        self.assertIn("function makeSpatialGrid(nodes,cellSize)", html)
+        self.assertIn("requestAnimationFrame(animateMap)", html)
 
-    def test_map_supports_zoom_pan_and_zoom_dependent_clusters(self):
+    def test_map_supports_individual_drag_pinch_and_clusters(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
-        self.assertIn("function renderMapClusters()", html)
-        self.assertIn("mapTransform.k<.72", html)
-        self.assertIn("pointerdown", html)
-        self.assertIn("zoom-in", html)
-        self.assertIn("zoom-reset", html)
+        self.assertIn("function handlePointerDown(event)", html)
+        self.assertIn("function handlePointerMove(event)", html)
+        self.assertIn("mapGesture={type:'pinch'", html)
+        self.assertIn("mapGesture={type:'bubble'", html)
+        self.assertIn("function getClusterBuckets()", html)
+
+    def test_map_does_not_use_zoom_buttons_or_old_svg_bubble_engine(self):
+        html = Path("public/index.html").read_text(encoding="utf-8")
+        self.assertNotIn('id="zoom-in"', html)
+        self.assertNotIn("querySelectorAll('g.bubble')", html)
+        self.assertNotIn("function renderMapClusters()", html)
 
 
 if __name__ == "__main__":
