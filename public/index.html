@@ -100,15 +100,8 @@ let indexData = null;
 let subnets = new Map();
 let currentMode = 'global';
 let requestId = 0;
-let bubbleSimulation = null;
 let walletIndexPromise = null;
 let walletSearchMatches = [];
-let mapLayer = null;
-let clusterLayer = null;
-let mapNodes = [];
-let mapTransform = {x:0,y:0,k:1};
-let mapViewport = {width:1000,height:760};
-let mapPointer = null;
 
 const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
 const fmtInt = new Intl.NumberFormat('fr-FR');
