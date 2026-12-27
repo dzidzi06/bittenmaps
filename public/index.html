@@ -345,8 +345,21 @@ subnetSearch.addEventListener('input',async()=>{
     if(subnetSearch.value.trim()!==raw) return;
 
     const exact=walletIndex[raw];
-    const matches=exact ? [[raw,exact]] : Object.entries(walletIndex).filter(([address])=>address.startsWith(raw));
+    // Une adresse longue est considérée comme complète : aucune recherche par préfixe
+    // n'est autorisée, afin d'éviter d'ouvrir silencieusement une autre coldkey.
+    const isCompleteAddress=raw.length>=40;
+    const matches=exact
+      ? [[raw,exact]]
+      : (isCompleteAddress ? [] : Object.entries(walletIndex).filter(([address])=>address.startsWith(raw)));
+    const uniqueAddresses=matches.map(([address])=>address);
     const results=matches.flatMap(([address,entries])=>entries.map(entry=>({...entry,address})));
+
+    if(!exact && !isCompleteAddress && uniqueAddresses.length>1){
+      $('map-context').textContent=uniqueAddresses.length+' adresses commencent par ce préfixe. Saisis l’adresse complète pour éviter toute confusion.';
+      info.textContent='Plusieurs coldkeys correspondent à ce début d’adresse. Aucune navigation automatique ne sera effectuée.';
+      return;
+    }
+
     const bySubnet=new Map();
     for(const result of results){
       if(!bySubnet.has(result.netuid)) bySubnet.set(result.netuid,[]);
@@ -369,11 +382,13 @@ subnetSearch.addEventListener('input',async()=>{
       $('tab-detail').classList.add('active');
       select.classList.remove('hidden');
       const address=results.find(result=>result.netuid===first[0])?.address;
-      $('map-context').textContent=results.length+' correspondance(s) dans '+walletSearchMatches.length+' subnet(s). Subnet sélectionné : '+first[0]+'.';
+      $('map-context').textContent=(exact?'Adresse exacte trouvée. ':'Préfixe unique trouvé. ')+results.length+' position(s) dans '+walletSearchMatches.length+' subnet(s).';
       await showDetail(first[0],address);
     }else{
-      $('map-context').textContent='Aucune correspondance trouvée pour cette adresse parmi les coldkeys indexées.';
-      info.textContent='Aucun portefeuille correspondant. Seuls les 250 principaux détenteurs de chaque subnet sont indexés individuellement.';
+      $('map-context').textContent=isCompleteAddress
+        ? 'Cette adresse complète ne correspond à aucune coldkey indexée. Vérifie chaque caractère et respecte les majuscules/minuscules.'
+        : 'Aucune correspondance trouvée pour ce début d’adresse.';
+      info.textContent='Aucun portefeuille correspondant. Seuls les 250 principaux détenteurs de chaque subnet sont indexés individuellement. Une adresse complète doit correspondre exactement.';
     }
   }catch(error){
     walletIndexPromise=null;
