@@ -313,18 +313,21 @@ subnetSearch.addEventListener('input',async()=>{
   }
 
   if(!isWalletQuery){
-    let firstMatch=null;
+    const matches=[];
     for(const option of select.options){
       const subnet=subnets.get(Number(option.value));
-      const matches=!query || (subnet && (String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query)));
-      option.hidden=!matches;
-      if(matches && !option.disabled && firstMatch===null) firstMatch=option;
+      const found=!query || (subnet && (String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query)));
+      option.hidden=!found;
+      if(found && !option.disabled) matches.push(option);
     }
-    if(firstMatch && query && select.selectedOptions[0]?.hidden) select.value=firstMatch.value;
-    if(raw.startsWith('5') && raw.length>0){
-      $('map-context').textContent='Adresse incomplète : saisis au moins 8 caractères pour lancer la recherche.';
-    }else if(!raw){
+    if(!raw){
       $('map-context').textContent='';
+    }else if(raw.startsWith('5') && raw.length>0){
+      $('map-context').textContent='Adresse incomplète : saisis au moins 8 caractères pour lancer la recherche.';
+    }else if(matches.length){
+      $('map-context').textContent=matches.length+' subnet(s) trouvé(s). Appuie sur Entrée pour ouvrir le premier.';
+    }else{
+      $('map-context').textContent='Aucun subnet ne correspond à cette recherche.';
     }
     return;
   }
@@ -374,6 +377,20 @@ subnetSearch.addEventListener('input',async()=>{
       info.textContent='Impossible de charger l’index coldkey : '+error.message+'. Réessaie dans quelques instants.';
     }
   }
+});
+subnetSearch.addEventListener('keydown',event=>{
+  if(event.key!=='Enter') return;
+  const raw=subnetSearch.value.trim();
+  if(!raw || (raw.length>=8 && raw.startsWith('5'))) return;
+  const first=[...select.options].find(option=>!option.hidden && !option.disabled);
+  if(!first){
+    $('map-context').textContent='Aucun subnet à ouvrir pour cette recherche.';
+    return;
+  }
+  event.preventDefault();
+  select.value=first.value;
+  setMode('detail');
+  $('map-context').textContent='Subnet '+first.value+' sélectionné.';
 });
 getJson('data/index.json').then(data=>{
   indexData=data;
