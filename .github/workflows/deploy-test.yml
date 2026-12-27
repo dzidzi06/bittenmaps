@@ -23,6 +23,18 @@ jobs:
             echo "::error::Cloudflare secrets are missing. Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Actions secrets."
             exit 1
           fi
+      - name: Validate inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("public/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected 1 inline script, found {len(scripts)}")
+          Path("/tmp/bittenmaps-inline.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/bittenmaps-inline.js
       - name: Deploy isolated test Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
