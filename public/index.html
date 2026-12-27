@@ -27,6 +27,10 @@ button{cursor:pointer;font-weight:650}
 button.active{background:#2857a7;border-color:#5287e5}
 button:hover{border-color:#7ba5ed}
 select{min-width:min(100%,290px);max-width:100%}
+.subnet-picker{display:grid;grid-template-columns:minmax(220px,1fr);gap:7px;min-width:min(100%,320px)}
+#subnet-search{width:100%;min-width:0;font:inherit;color:var(--text);background:#0a1324;border:1px solid #30415f;border-radius:10px;padding:10px 12px}
+#subnet-search::placeholder{color:#91a0b8}
+#subnet-search:focus{outline:2px solid #5287e5;outline-offset:1px}
 .panel{padding:16px;min-height:220px}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
@@ -41,7 +45,7 @@ circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filte
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:12px}
 .hidden{display:none!important}
-@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.panel{padding:12px}#map{height:78vh;min-height:560px}.panel-head{display:block}}
+@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.subnet-picker{width:100%;min-width:0}.panel{padding:12px}#map{height:78vh;min-height:560px}.panel-head{display:block}}
 </style>
 </head>
 <body>
@@ -61,7 +65,10 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
       <button id="tab-global" class="active" type="button">Carte générale</button>
       <button id="tab-detail" type="button">Carte détaillée</button>
     </nav>
-    <select id="subnet" aria-label="Choisir un subnet"></select>
+    <div class="subnet-picker">
+      <input id="subnet-search" type="search" placeholder="Rechercher un subnet (nom ou numéro)" aria-label="Rechercher un subnet par nom ou numéro" autocomplete="off">
+      <select id="subnet" aria-label="Choisir un subnet"></select>
+    </div>
   </div>
 
   <section class="panel">
@@ -86,6 +93,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
 <script>
 const $ = id => document.getElementById(id);
 const select = $('subnet');
+const subnetSearch = $('subnet-search');
 const svg = $('map');
 const info = $('info');
 let indexData = null;
@@ -278,6 +286,19 @@ async function showDetail(netuid) {
 $('tab-global').addEventListener('click',()=>setMode('global'));
 $('tab-detail').addEventListener('click',()=>setMode('detail'));
 select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
+subnetSearch.addEventListener('input',()=>{
+  const query=subnetSearch.value.trim().toLocaleLowerCase('fr');
+  let firstMatch=null;
+  for(const option of select.options){
+    const subnet=subnets.get(Number(option.value));
+    const matches=!query || (subnet && (String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query)));
+    option.hidden=!matches;
+    if(matches && !option.disabled && firstMatch===null) firstMatch=option;
+  }
+  if(firstMatch && query && select.selectedOptions[0]?.hidden){
+    select.value=firstMatch.value;
+  }
+});
 getJson('data/index.json').then(data=>{
   indexData=data;
   for (const s of data.subnets) {
