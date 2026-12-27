@@ -35,13 +35,65 @@ jobs:
           Path("/tmp/bittenmaps-inline.js").write_text(scripts[0], encoding="utf-8")
           PY
           node --check /tmp/bittenmaps-inline.js
+      - name: Validate complete local subnet snapshot
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          index = json.loads(Path("public/data/index.json").read_text(encoding="utf-8"))
+          subnets = index.get("subnets", [])
+          if not subnets:
+              raise SystemExit("Subnet index is empty")
+          seen = set()
+          verified = 0
+          empty = 0
+          rejected = 0
+          for subnet in subnets:
+              netuid = subnet.get("netuid")
+              if not isinstance(netuid, int) or netuid <= 0 or netuid in seen:
+                  raise SystemExit(f"Invalid or duplicate netuid: {netuid}")
+              seen.add(netuid)
+              path = Path("public/data") / f"{netuid}.json"
+              if not path.is_file():
+                  raise SystemExit(f"Missing subnet data file: {path}")
+              holders = json.loads(path.read_text(encoding="utf-8"))
+              if not isinstance(holders, list):
+                  raise SystemExit(f"Subnet {netuid}: holder data is not a list")
+              quality = subnet.get("quality")
+              if quality == "verified":
+                  verified += 1
+                  expected = subnet.get("displayed_count", 0) + (1 if subnet.get("other_count", 0) > 0 else 0)
+                  if len(holders) != expected:
+                      raise SystemExit(f"Subnet {netuid}: expected {expected} displayed entries, found {len(holders)}")
+                  for holder in holders:
+                      if not isinstance(holder, dict) or not holder.get("address"):
+                          raise SystemExit(f"Subnet {netuid}: invalid holder entry")
+                      if not isinstance(holder.get("stake"), (int, float)) or holder["stake"] <= 0:
+                          raise SystemExit(f"Subnet {netuid}: invalid holder stake")
+                      if not isinstance(holder.get("share"), (int, float)) or not 0 <= holder["share"] <= 100:
+                          raise SystemExit(f"Subnet {netuid}: invalid holder share")
+                  aggregate = [h for h in holders if h.get("kind") == "aggregate"]
+                  if len(aggregate) != (1 if subnet.get("other_count", 0) > 0 else 0):
+                      raise SystemExit(f"Subnet {netuid}: aggregate holder entry mismatch")
+              elif quality == "empty":
+                  empty += 1
+                  if holders:
+                      raise SystemExit(f"Subnet {netuid}: empty subnet has holder entries")
+              elif quality == "rejected":
+                  rejected += 1
+                  if holders:
+                      raise SystemExit(f"Subnet {netuid}: rejected subnet must not expose holders")
+              else:
+                  raise SystemExit(f"Subnet {netuid}: unknown quality status {quality!r}")
+          print(f"Snapshot v{index.get('version')}: {len(subnets)} subnet files checked; {verified} verified, {empty} empty, {rejected} rejected.")
+          PY
       - name: Deploy isolated test Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler@4 deploy --name bittenmaps-test
-
-      - name: Verify deployed HTML and data
+      - name: Verify deployed HTML and every subnet data file
         run: |
           set -euo pipefail
           BASE="https://bittenmaps-test.belgasmiramzi.workers.dev"
@@ -53,11 +105,30 @@ jobs:
           curl --fail --silent --show-error "$BASE/data/index.json?check=$GITHUB_SHA" -o /tmp/index.json
           python - <<'PY'
           import json
-          with open("/tmp/index.json", encoding="utf-8") as f:
-              data = json.load(f)
+          import subprocess
+          from pathlib import Path
+
+          data = json.loads(Path("/tmp/index.json").read_text(encoding="utf-8"))
           subnets = data.get("subnets", [])
-          usable = [s for s in subnets if s.get("quality") != "rejected" and int(s.get("count") or 0) > 0]
-          print(f"Snapshot version={data.get('version')} subnets={len(subnets)} usable={len(usable)}")
-          if not usable:
-              raise SystemExit("No usable subnet data in deployed index")
+          if not subnets:
+              raise SystemExit("No subnet data in deployed index")
+          verified = 0
+          empty = 0
+          for subnet in subnets:
+              netuid = subnet["netuid"]
+              url = f"https://bittenmaps-test.belgasmiramzi.workers.dev/data/{netuid}.json?check={netuid}-{data.get('block', 0)}"
+              raw = subprocess.check_output(["curl", "--fail", "--silent", "--show-error", url])
+              holders = json.loads(raw)
+              if not isinstance(holders, list):
+                  raise SystemExit(f"Subnet {netuid}: deployed data is not a list")
+              if subnet.get("quality") == "verified":
+                  verified += 1
+                  expected = subnet.get("displayed_count", 0) + (1 if subnet.get("other_count", 0) > 0 else 0)
+                  if len(holders) != expected:
+                      raise SystemExit(f"Subnet {netuid}: deployed entries mismatch ({len(holders)} != {expected})")
+              else:
+                  empty += 1
+                  if holders:
+                      raise SystemExit(f"Subnet {netuid}: unexpected holder entries for {subnet.get('quality')}")
+          print(f"Deployed snapshot v{data.get('version')}: {len(subnets)} subnet files reachable; {verified} verified, {empty} empty/rejected.")
           PY
