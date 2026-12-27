@@ -130,7 +130,7 @@ function setMapHeading(title,subtitle,context='') {
 function clearMap() {
   if (mapAnimation) cancelAnimationFrame(mapAnimation);
   mapAnimation=0;mapNodes=[];mapPointers.clear();mapGesture=null;
-  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];mapClusterReturn=null;$("cluster-back").classList.remove("visible");
+  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];mapClusterReturn=null;$("cluster-back").classList.remove("visible");mapClusterReturn=null;$("cluster-back").classList.remove("visible");
   ctx.clearRect(0,0,svg.width,svg.height);
   svg.classList.remove('is-dragging');
 }
