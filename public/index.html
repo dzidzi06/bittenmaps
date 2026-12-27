@@ -263,7 +263,12 @@ async function showDetail(netuid, targetAddress=null) {
     const holders=await getJson('data/'+s.netuid+'.json');
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
     if (!holders.length) {
-      info.textContent=s.empty||'Aucune donnée disponible pour ce subnet.';
+      const diagnostic=s.diagnostic||{};
+      const message=diagnostic.message||'Aucune donnée de détenteur enregistrée dans le dernier snapshot. Cela ne permet pas de confirmer l’absence de stake.';
+      const expected=Number.isFinite(Number(diagnostic.expected_alpha))?'<br>Alpha attendu dans les pools : '+fmt.format(diagnostic.expected_alpha):'';
+      const observed=Number.isFinite(Number(diagnostic.observed_alpha))?'<br>Alpha observé chez les détenteurs : '+fmt.format(diagnostic.observed_alpha):'';
+      const coverage=Number.isFinite(Number(diagnostic.coverage_percent))?'<br>Couverture contrôlée : '+fmt.format(diagnostic.coverage_percent)+' %':'';
+      info.innerHTML='<strong>Aucun détenteur individuel affichable</strong><br>'+message+expected+observed+coverage;
       return;
     }
     drawLivingBubbles(holders,h=>h.stake,h=>h.kind==='aggregate'?'#8997ad':'#4f8fe8',
