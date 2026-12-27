@@ -235,6 +235,16 @@ function renderMapFrame(timestamp){
   ctx.save();ctx.translate(mapTransform.x,mapTransform.y);ctx.scale(mapTransform.k,mapTransform.k);
   const clusterMode=mapCanvasMode==='detail' && mapNodes.length>180 && mapTransform.k<.82;
   mapClusterBuckets=[];
+  if(mapCanvasMode==='detail'){
+    const palette=['#4f8fe8','#9b78df','#35b89a','#d18b4d','#d45f83','#5eafc9'];
+    ctx.save();ctx.lineWidth=1.15/Math.max(.65,mapTransform.k);ctx.globalAlpha=.38;
+    for(let i=0;i<mapNodes.length;i++)for(let j=i+1;j<mapNodes.length;j++){
+      const a=mapNodes[i],b=mapNodes[j];if(a.clusterId!==b.clusterId)continue;
+      const dx=a.x-b.x,dy=a.y-b.y;if(dx*dx+dy*dy>92*92)continue;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=palette[a.clusterId%palette.length];ctx.stroke();
+    }
+    ctx.restore();
+  }
   if(clusterMode){
     const buckets=getClusterBuckets();mapClusterBuckets=buckets;
     for(const group of buckets){
@@ -297,10 +307,11 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
     let r=sizeByRank?maxRadius-(maxRadius-minRadius)*Math.pow(progress,.62):minR+(maxR-minR)*(Math.sqrt(Math.max(0,Number(radiusValue(data))||0))-Math.sqrt(minV))/(Math.sqrt(maxV)-Math.sqrt(minV)||1);
     if(data.kind==='aggregate')r=Math.max(5,r);
     const col=i%cols,row=Math.floor(i/cols),x=width/2+(col-(cols-1)/2)*spacing,y=height/2+(row-(Math.ceil(count/cols)-1)/2)*spacing;
-    return {data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,phase:Math.random()*Math.PI*2,fill:fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:()=>clickValue(data),dragging:false};
+    const clusterId=Math.floor(col/3)+Math.ceil(cols/3)*Math.floor(row/3);
+    const clusterPalette=['#4f8fe8','#9b78df','#35b89a','#d18b4d','#d45f83','#5eafc9'];
+    return {data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,clusterId,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,phase:Math.random()*Math.PI*2,fill:sizeByRank?clusterPalette[clusterId%clusterPalette.length]:fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:()=>clickValue(data),dragging:false};
   });
-  mapTransform={x:0,y:0,k:sizeByRank&&count>180?.72:1};
-  if(sizeByRank&&count>180){mapTransform.x=width*(1-mapTransform.k)/2;mapTransform.y=height*(1-mapTransform.k)/2;}
+  mapTransform={x:0,y:0,k:1};
   renderMapFrame(0);startMapAnimation();
 }
 function handlePointerDown(event){
@@ -388,7 +399,7 @@ async function showDetail(netuid, targetAddress=null) {
   const s=subnets.get(Number(netuid));
   if (!s) return;
   clearMap();
-  setMapHeading('Subnet '+s.netuid+' — '+s.name,'Tous les détenteurs, classés par montant Alpha.'+(Number(s.other_count)>0?' Tous les détenteurs sont représentés individuellement.':' Collecte actuelle : seuls les portefeuilles détaillés sont disponibles.'));
+  setMapHeading('Subnet '+s.netuid+' — '+s.name,'Tous les détenteurs disponibles, affichés directement et classés par montant Alpha.');
   info.textContent='Chargement des détenteurs…';
   $('legend').innerHTML='<span><i class="dot" style="background:#5b91f5"></i>Tous les portefeuilles disponibles individuellement</span>'+(Number(s.other_count)>0?'<span><i class="dot" style="background:#8997ad"></i>Solde des autres détenteurs, regroupé</span>':'<span>Le regroupement du solde restant sera disponible après la prochaine collecte version 4.</span>');
   try {
@@ -409,16 +420,16 @@ async function showDetail(netuid, targetAddress=null) {
         if (h.kind==='aggregate') {
           info.innerHTML='<strong>Autres détenteurs</strong><br>'+fmtInt.format(h.count)+' portefeuilles non affichés individuellement<br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
         } else {
-          info.innerHTML='<strong>'+h.address+'</strong><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
+          info.innerHTML='<strong>'+(h.name||'Identité non renseignée')+'</strong><br><span>'+h.address+'</span><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
         }
       },
       h=>h.kind==='aggregate'
         ? 'Autres détenteurs · '+fmtInt.format(h.count)+' portefeuilles · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %'
-        : h.address+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %',true);
+        : (h.name||h.address)+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %',true);
     const aggregate=holders.find(h=>h.kind==='aggregate');
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
     const total=s.total_stake;
-    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' regroupés':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Clique sur une bulle pour voir son adresse et son montant.';
+    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' regroupés':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Les couleurs et traits représentent des groupes visuels, pas des transferts vérifiés.';
      if(targetAddress){
        const holder=holders.find(h=>h.kind!=='aggregate' && h.address===targetAddress);
        if(holder){
@@ -556,7 +567,9 @@ getJson('data/index.json').then(data=>{
   $('stat-block').textContent=data.block?fmtInt.format(data.block):'—';
   $('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';
   $('footnote').textContent='Collecte : '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+'. Bloc '+(data.block||'—')+'. '+(data.version>=4?'Jusqu’à 250 portefeuilles par subnet sont détaillés par subnet ; les autres sont agrégés afin de limiter le volume de données.':'Ce snapshot ancien ne contient que les 250 plus gros portefeuilles par subnet ; le regroupement des autres sera disponible après la prochaine collecte.')+' Les détenteurs sont regroupés par coldkey et un portefeuille peut apparaître dans plusieurs subnets.';
-  setMode('global');
+  const initial=usable.slice().sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0))[0];
+  if(initial){select.value=String(initial.netuid);currentMode='detail';$('tab-global').classList.remove('active');$('tab-detail').classList.add('active');select.classList.remove('hidden');showDetail(initial.netuid);}
+  else setMode('global');
 }).catch(error=>{
   info.textContent='Données indisponibles pour le moment. '+error.message;
 });
