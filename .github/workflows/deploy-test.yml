@@ -88,6 +88,37 @@ jobs:
                   raise SystemExit(f"Subnet {netuid}: unknown quality status {quality!r}")
           print(f"Snapshot v{index.get('version')}: {len(subnets)} subnet files checked; {verified} verified, {empty} empty, {rejected} rejected.")
           PY
+      - name: Build global coldkey address index from current snapshot
+        run: |
+          python - <<'PY'
+          import json
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("public/data")
+          index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          wallets = defaultdict(list)
+          for subnet in index.get("subnets", []):
+              if subnet.get("quality") != "verified":
+                  continue
+              path = root / f"{subnet['netuid']}.json"
+              holders = json.loads(path.read_text(encoding="utf-8"))
+              for holder in holders:
+                  address = holder.get("address")
+                  if not address or holder.get("kind") == "aggregate":
+                      continue
+                  wallets[address].append({
+                      "netuid": subnet["netuid"],
+                      "name": subnet["name"],
+                      "stake": holder["stake"],
+                      "share": holder["share"],
+                  })
+          (root / "wallet-index.json").write_text(
+              json.dumps(wallets, separators=(",", ":"), ensure_ascii=False),
+              encoding="utf-8"
+          )
+          print(f"{len(wallets)} coldkey addresses indexed")
+          PY
       - name: Deploy isolated test Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -103,6 +134,16 @@ jobs:
           grep -q "function drawLivingBubbles" /tmp/index.html
           echo "Checking subnet index..."
           curl --fail --silent --show-error "$BASE/data/index.json?check=$GITHUB_SHA" -o /tmp/index.json
+          echo "Checking coldkey address index..."
+          curl --fail --silent --show-error "$BASE/data/wallet-index.json?check=$GITHUB_SHA" -o /tmp/wallet-index.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          wallets = json.loads(Path("/tmp/wallet-index.json").read_text(encoding="utf-8"))
+          if not wallets:
+              raise SystemExit("Coldkey address index is empty")
+          print(f"{len(wallets)} coldkey addresses available")
+          PY
           python - <<'PY'
           import json
           import subprocess
