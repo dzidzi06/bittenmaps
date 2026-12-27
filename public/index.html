@@ -303,7 +303,7 @@ function handlePointerDown(event){
     mapGesture={type:'pinch',distance,zoom:mapTransform.k,center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},origin:{...mapTransform}};
     return;
   }
-  const node=hitBubble(p.x,p.y);
+  const node=(mapCanvasMode==='detail'&&mapTransform.k<.82)?null:hitBubble(p.x,p.y);
   if(node){mapGesture={type:'bubble',node,start:p,last:p,moved:false};node.dragging=true;node.vx=0;node.vy=0;}
   else{mapGesture={type:'pan',start:p,last:p,origin:{...mapTransform},moved:false};svg.classList.add('is-dragging');}
 }
