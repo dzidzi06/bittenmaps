@@ -208,8 +208,21 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     circle.appendChild(title);
     group.appendChild(circle);
     group.addEventListener('click',()=>clickValue(d.data));
-    // Les quantités Alpha restent dans le panneau de détail et le titre au survol,
-    // jamais en texte dans les bulles pour garder une carte lisible.
+    // Les quantités restent visibles sur la carte générale uniquement.
+    // Sur la carte détaillée des détenteurs, elles restent dans le panneau au clic.
+    if(!sizeByRank && (showAllLabels||d.r>18)){
+      const label=document.createElementNS(ns,'text');
+      label.setAttribute('class','map-label');
+      label.setAttribute('text-anchor','middle');
+      label.setAttribute('dy','.35em');
+      label.style.fontSize=Math.max(8,Math.min(17,d.r*.42))+'px';
+      label.style.paintOrder='stroke';
+      label.style.stroke='#17243c';
+      label.style.strokeWidth='2.4px';
+      label.style.strokeLinejoin='round';
+      label.textContent=labelValue(d.data,d.r);
+      group.appendChild(label);
+    }
     svg.appendChild(group);
   }
 }
