@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Collect direct TAO/Alpha transfers from TaoSwap, grouped by current subnet holders.
 
+This file is the primary transfer collector for the TEST migration.
+
 TaoSwap is the primary read-only source. This collector verifies every block
 range and splits ranges that exceed the API's 10,000-row offset window.
 """
