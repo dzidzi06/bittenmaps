@@ -45,20 +45,19 @@ serialize_holders = serializer_namespace["serialize_holders"]
 
 
 class HolderSerializationTests(unittest.TestCase):
-    def test_keeps_top_holders_and_aggregates_the_rest(self):
+    def test_keeps_every_holder_individually(self):
         holders, summary = serialize_holders({
             "coldkey-a": 50.0,
             "coldkey-b": 30.0,
             "coldkey-c": 20.0,
         })
         self.assertEqual(len(holders), 3)
-        self.assertEqual([h["address"] for h in holders[:2]], ["coldkey-a", "coldkey-b"])
-        self.assertEqual(holders[2]["kind"], "aggregate")
-        self.assertEqual(holders[2]["count"], 1)
-        self.assertEqual(holders[2]["stake"], 20.0)
+        self.assertEqual([h["address"] for h in holders], ["coldkey-a", "coldkey-b", "coldkey-c"])
+        self.assertTrue(all(h.get("kind") != "aggregate" for h in holders))
         self.assertEqual(summary["count"], 3)
         self.assertEqual(summary["total_stake"], 100.0)
-        self.assertEqual(summary["displayed_count"], 2)
+        self.assertEqual(summary["displayed_count"], 3)
+        self.assertEqual(summary["other_count"], 0)
 
     def test_discards_invalid_or_non_positive_stakes(self):
         holders, summary = serialize_holders({
