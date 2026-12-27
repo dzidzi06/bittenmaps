@@ -35,8 +35,16 @@ select{min-width:min(100%,290px);max-width:100%}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 .muted{color:var(--muted);font-size:13px}
-#map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:visible;touch-action:pan-y}
+#map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:visible;touch-action:none}
 circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filter .18s}
+#map{cursor:grab;touch-action:none}
+#map.is-dragging{cursor:grabbing}
+.cluster{cursor:pointer}
+.cluster circle{fill:#315fa9;stroke:#b9d1ff;stroke-width:2}
+.cluster text{fill:#fff;text-anchor:middle;dominant-baseline:middle;font-weight:750;font-size:13px;pointer-events:none}
+.map-controls{display:flex;justify-content:flex-end;gap:7px;margin-top:8px}
+.map-controls button{min-width:42px;padding:7px 12px}
+.map-controls button:last-child{font-size:12px}
 #map{cursor:grab}
 #map.is-dragging{cursor:grabbing}
 .bubble{transition:opacity .2s}
@@ -86,6 +94,7 @@ footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:
       <div class="muted" id="map-context"></div>
     </div>
     <svg id="map" viewBox="0 0 1000 760" role="img" aria-label="Carte interactive en bulles"></svg>
+    <div class="map-controls" aria-label="Contrôles de zoom"><button id="zoom-out" type="button" aria-label="Dézoomer">−</button><button id="zoom-in" type="button" aria-label="Zoomer">+</button><button id="zoom-reset" type="button">Réinitialiser</button></div>
     <div id="info" aria-live="polite">Chargement des données…</div>
     <div class="legend" id="legend">
       <span><i class="dot" style="background:#5b91f5"></i>Subnet</span>
@@ -113,6 +122,7 @@ let mapLayer = null;
 let clusterLayer = null;
 let mapNodes = [];
 let mapTransform = {x:0,y:0,k:1};
+let mapViewport = {width:1000,height:760};
 let mapPointer = null;
 
 const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
@@ -150,6 +160,7 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
   const bounds=$('map').getBoundingClientRect();
   const width=Math.max(320,bounds.width);
   const height=Math.max(560,bounds.height);
+  mapViewport={width,height};
   const pad=10;
   svg.setAttribute('viewBox','0 0 '+width+' '+height);
   svg.setAttribute('preserveAspectRatio','none');
@@ -255,7 +266,9 @@ function drawLivingBubbles(items, radiusValue, fillValue, labelValue, clickValue
     title.textContent=tooltipValue(d.data);
     circle.appendChild(title);
     group.appendChild(circle);
-    group.addEventListener('click',()=>clickValue(d.data));
+    d.element=group;
+    d.click=()=>clickValue(d.data);
+    group.addEventListener('click',d.click);
     // Les quantités restent visibles sur la carte générale uniquement.
     // Sur la carte détaillée des détenteurs, elles restent dans le panneau au clic.
     if(!sizeByRank && (showAllLabels||d.r>18)){
@@ -297,9 +310,9 @@ function renderMapClusters(){
   }
   const ns='http://www.w3.org/2000/svg';
   for(const groupNodes of buckets.values()){
-    if(groupNodes.length<2) continue;
     const x=groupNodes.reduce((sum,n)=>sum+n.x,0)/groupNodes.length;
     const y=groupNodes.reduce((sum,n)=>sum+n.y,0)/groupNodes.length;
+    if(groupNodes.length===1){const node=groupNodes[0],clone=node.element.cloneNode(true);clone.setAttribute('transform','translate('+x+','+y+')');clone.addEventListener('click',node.click);clusterLayer.appendChild(clone);continue;}
     const circleRadius=Math.min(38,13+Math.sqrt(groupNodes.length)*4.2);
     const group=document.createElementNS(ns,'g');
     group.setAttribute('class','cluster');
@@ -314,7 +327,7 @@ function renderMapClusters(){
     group.appendChild(label);
     group.addEventListener('click',()=>{
       const nextZoom=1.25;
-      mapTransform={k:nextZoom,x:width/2-x*nextZoom,y:height/2-y*nextZoom};
+      mapTransform={k:nextZoom,x:mapViewport.width/2-x*nextZoom,y:mapViewport.height/2-y*nextZoom};
       applyMapTransform();
     });
     clusterLayer.appendChild(group);
@@ -332,7 +345,7 @@ function zoomMap(nextZoom,anchorX,anchorY){
 svg.addEventListener('wheel',event=>{
   event.preventDefault();
   const rect=svg.getBoundingClientRect();
-  const scaleX=1000/rect.width,scaleY=760/rect.height;
+  const scaleX=mapViewport.width/rect.width,scaleY=mapViewport.height/rect.height;
   zoomMap(mapTransform.k*(event.deltaY<0?1.14:.88),(event.clientX-rect.left)*scaleX,(event.clientY-rect.top)*scaleY);
 },{passive:false});
 svg.addEventListener('pointerdown',event=>{
@@ -344,8 +357,8 @@ svg.addEventListener('pointerdown',event=>{
 svg.addEventListener('pointermove',event=>{
   if(!mapPointer || mapPointer.id!==event.pointerId) return;
   const rect=svg.getBoundingClientRect();
-  mapTransform.x=mapPointer.originX+(event.clientX-mapPointer.x)*1000/rect.width;
-  mapTransform.y=mapPointer.originY+(event.clientY-mapPointer.y)*760/rect.height;
+  mapTransform.x=mapPointer.originX+(event.clientX-mapPointer.x)*mapViewport.width/rect.width;
+  mapTransform.y=mapPointer.originY+(event.clientY-mapPointer.y)*mapViewport.height/rect.height;
   applyMapTransform();
 });
 function endMapPan(event){
@@ -354,6 +367,9 @@ function endMapPan(event){
 }
 svg.addEventListener('pointerup',endMapPan);
 svg.addEventListener('pointercancel',endMapPan);
+$('zoom-in').addEventListener('click',()=>zoomMap(mapTransform.k*1.25,mapViewport.width/2,mapViewport.height/2));
+$('zoom-out').addEventListener('click',()=>zoomMap(mapTransform.k*.8,mapViewport.width/2,mapViewport.height/2));
+$('zoom-reset').addEventListener('click',()=>{mapTransform={x:0,y:0,k:1};applyMapTransform();});
 
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
