@@ -95,7 +95,8 @@ def add_edge(edges, netuid, transfer, asset):
     if not source or not target or source == target:
         return
     pair = tuple(sorted((source, target)))
-    item = edges[netuid].setdefault(pair, {
+    bucket = edges.setdefault(netuid, {})
+    item = bucket.setdefault(pair, {
         "from": pair[0],
         "to": pair[1],
         "transfer_count": 0,
