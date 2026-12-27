@@ -268,9 +268,11 @@ function hitBubble(x,y){
   let best=Infinity;for(let i=mapNodes.length-1;i>=0;i--){const n=mapNodes[i],dx=wx-n.x,dy=wy-n.y,hitRadius=Math.max(n.r,12)+tolerance,d2=dx*dx+dy*dy;if(d2<=hitRadius*hitRadius&&d2<best){best=d2;found=n;}}
   return found;
 }
-function prepareTransferGraph(holders, transferData){
+function prepareTransferGraph(holders, transferData, netuid){
   mapEdges=[];mapComponentColors.clear();mapComponentIds.clear();mapComponentSizes.clear();
-  if(!transferData || transferData.complete!==true || !Array.isArray(transferData.edges))return false;
+  const taoCoverage=transferData&&transferData.coverage&&transferData.coverage.tao;
+  const alphaCoverage=transferData&&transferData.coverage&&transferData.coverage.alpha_source_subnet;
+  if(!transferData || transferData.complete!==true || Number(transferData.netuid)!==Number(netuid) || !Array.isArray(transferData.edges) || !taoCoverage || !alphaCoverage || taoCoverage.complete_from_genesis!==true || alphaCoverage.complete_from_genesis!==true || Number(taoCoverage.from_height)!==0 || Number(alphaCoverage.from_height)!==0)return false;
   const addresses=new Set(holders.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
   const parent=new Map([...addresses].map(address=>[address,address]));
   const find=address=>{
@@ -399,8 +401,8 @@ async function showDetail(netuid, targetAddress=null) {
     let transferData=null;
     try{transferData=await getJson('data/transfers/'+s.netuid+'.json');}catch{}
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
-    const hasCompleteTransfers=prepareTransferGraph(holders,transferData);
-    $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Portefeuille sans lien trouvé</span>'+(hasCompleteTransfers?'<span><i class="dot" style="background:#31a6a0"></i>Portefeuilles reliés par transferts vérifiés</span><span>Historique complet depuis le bloc de genèse</span>':'<span>Historique des transferts non disponible ou non complet.</span>');
+    const hasCompleteTransfers=prepareTransferGraph(holders,transferData,s.netuid);
+    $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Portefeuille sans lien trouvé</span>'+(hasCompleteTransfers?'<span>Couleurs distinctes et traits : portefeuilles reliés par des transferts vérifiés</span><span>Historique complet depuis le bloc de genèse</span>':'<span>Historique des transferts non disponible ou non complet.</span>');
     if (!holders.length) {
       const diagnostic=s.diagnostic||{};
       const message=diagnostic.message||'Aucune donnée de détenteur enregistrée dans le dernier snapshot. Cela ne permet pas de confirmer l’absence de stake.';
