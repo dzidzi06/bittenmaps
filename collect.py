@@ -227,7 +227,7 @@ def main():
 
     with open("public/data/index.json", "w") as f:
         updated = datetime.now(timezone.utc).isoformat()
-        json.dump({"version": 4, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+        json.dump({"version": 5, "updated": updated, "block": block_number, "subnets": index}, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     wallet_shards = defaultdict(dict)
     for coldkey, entries in wallet_index.items():
         wallet_shards[coldkey[:2]][coldkey] = entries
