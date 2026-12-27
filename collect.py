@@ -180,6 +180,20 @@ def main():
             name = bytes(name).decode("utf-8", "replace")
         names[info.netuid] = str(name)
 
+    subnet_owners = {}
+    for netuid in sorted(names):
+        try:
+            owner_value = subtensor.substrate.query(
+                MODULE, "SubnetOwner", [netuid], block_hash=block
+            )
+            owner_value = plain(owner_value)
+            if owner_value:
+                owner_address = address(owner_value)
+                if owner_address and owner_address != "5C4hrfjw9DjXZTzV3-Wz8qv7K4wB4z8Y9X7W1y7h6K8m":
+                    subnet_owners[netuid] = owner_address
+        except Exception as error:
+            print(f"  owner subnet {netuid} indisponible: {error}", flush=True)
+
     coverage = {n: sum(stakes[n].values()) / expected[n] for n in names if expected[n] > 0}
     for netuid, c in sorted(coverage.items()):
         print(f"subnet {netuid}: couverture {100 * c:.1f} %")
@@ -202,6 +216,11 @@ def main():
         observed_alpha = float(sum(stakes[netuid].values()))
         diagnostic = stake_diagnostic(expected_alpha, observed_alpha, rejected)
         entry = {"netuid": netuid, "name": names[netuid], **summary, "diagnostic": diagnostic}
+        if netuid in subnet_owners:
+            entry["owner"] = subnet_owners[netuid]
+            for holder in holders:
+                if holder["address"] == subnet_owners[netuid]:
+                    holder["is_owner"] = True
         if rejected:
             entry["quality"] = "rejected"
             entry["empty"] = REJECTED_MESSAGE
