@@ -134,21 +134,23 @@ def main():
         raise SystemExit("Secret GitHub manquant : configure BTAI_API_KEY dans Actions.")
     index_path = DATA_ROOT / "index.json"
     index = json.loads(index_path.read_text(encoding="utf-8"))
-    subnet_ids = [
-        int(row["netuid"]) for row in index.get("subnets", [])
-        if row.get("quality") == "verified"
+    subnet_rows = index.get("subnets", [])
+    all_subnet_ids = [int(row["netuid"]) for row in subnet_rows]
+    verified_subnet_ids = [
+        int(row["netuid"]) for row in subnet_rows if row.get("quality") == "verified"
     ]
-    if not subnet_ids:
+    if not verified_subnet_ids:
         raise SystemExit("Aucun subnet vérifié dans le snapshot holders.")
 
     holders_by_subnet = {}
     subnets_by_address = defaultdict(set)
-    for netuid in subnet_ids:
+    for row in subnet_rows:
+        netuid = int(row["netuid"])
         path = DATA_ROOT / f"{netuid}.json"
-        holders = json.loads(path.read_text(encoding="utf-8"))
+        holders = json.loads(path.read_text(encoding="utf-8")) if row.get("quality") == "verified" else []
         addresses = {
-            row["address"] for row in holders
-            if isinstance(row, dict) and row.get("kind") != "aggregate" and row.get("address")
+            holder["address"] for holder in holders
+            if isinstance(holder, dict) and holder.get("kind") != "aggregate" and holder.get("address")
         }
         holders_by_subnet[netuid] = addresses
         for address in addresses:
@@ -176,7 +178,7 @@ def main():
     alpha_coverage = {}
     alpha_pages = 0
     alpha_rows = 0
-    for source_netuid in subnet_ids:
+    for source_netuid in all_subnet_ids:
         iterator = fetch_all(
             session,
             {"asset": "alpha", "netuid": source_netuid, "order": "asc", "module_accounts": "exclude"},
@@ -203,7 +205,7 @@ def main():
     output_root = DATA_ROOT / "transfers"
     output_root.mkdir(parents=True, exist_ok=True)
     updated = datetime.now(timezone.utc).isoformat()
-    for netuid in subnet_ids:
+    for netuid in verified_subnet_ids:
         records = []
         for edge in edges.get(netuid, {}).values():
             edge["assets"] = sorted(edge["assets"])
@@ -234,7 +236,7 @@ def main():
         "version": 1,
         "updated": updated,
         "complete": True,
-        "subnets": len(subnet_ids),
+        "subnets": len(verified_subnet_ids),
         "tao_coverage": tao_coverage,
         "tao_pages": tao_pages,
         "tao_transfers_scanned": tao_rows,
@@ -245,7 +247,7 @@ def main():
         json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8"
     )
     print(
-        f"Historique complet vérifié : {len(subnet_ids)} subnets, "
+        f"Historique complet vérifié : {len(verified_subnet_ids)} subnets, "
         f"{tao_rows} transferts TAO et {alpha_rows} transferts Alpha scannés."
     )
 
