@@ -1,0 +1,112 @@
+name: Collect TaoSwap transfers and deploy BittenMaps TEST
+on:
+  push:
+    branches: ["taoswap-migration"]
+    paths:
+      - "collect_transfers_taoswap.py"
+      - "tests/**"
+      - "public/index.html"
+      - ".github/workflows/taoswap-collect-test.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  collect-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install "requests>=2.31,<3"
+      - name: Run tests and syntax checks
+        run: |
+          python -m unittest discover -s tests -v
+          python -m py_compile collect_transfers_taoswap.py collect_transfers.py
+      - name: Collect transfers with TaoSwap (primary)
+        id: taoswap
+        continue-on-error: true
+        run: python collect_transfers_taoswap.py
+      - name: Use Bittensor.ai only if TaoSwap collection fails
+        if: steps.taoswap.outcome == 'failure'
+        env:
+          BTAI_API_KEY: ${{ secrets.BTAI_API_KEY }}
+        run: |
+          test -n "$BTAI_API_KEY" || { echo "::error::TaoSwap failed and BTAI_API_KEY fallback secret is missing"; exit 1; }
+          echo "::warning::TaoSwap failed; using Bittensor.ai fallback for this collection."
+          python collect_transfers.py
+      - name: Validate transfer files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("public/data/transfers")
+          manifest = json.loads((root / "index.json").read_text())
+          if manifest.get("complete") is not True:
+              raise SystemExit("Transfer manifest is incomplete")
+          index = json.loads(Path("public/data/index.json").read_text())
+          checked = 0
+          for subnet in index.get("subnets", []):
+              if subnet.get("quality") != "verified":
+                  continue
+              data = json.loads((root / f"{subnet['netuid']}.json").read_text())
+              if data.get("complete") is not True or not isinstance(data.get("edges"), list):
+                  raise SystemExit(f"Subnet {subnet['netuid']}: invalid transfer data")
+              if manifest.get("source") == "taoswap":
+                  for key in ("tao", "alpha_source_subnet"):
+                      coverage = data["coverage"][key]
+                      if coverage.get("complete") is not True or coverage.get("from_block") != 0:
+                          raise SystemExit(f"Subnet {subnet['netuid']}: invalid TaoSwap coverage")
+              checked += 1
+          if checked != manifest.get("subnets"):
+              raise SystemExit(f"Expected {manifest.get('subnets')} subnet files, checked {checked}")
+          print(f"Validated {checked} subnet transfer files from {manifest.get('source', 'fallback')}.")
+          PY
+      - name: Commit collected transfer data to migration branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/transfers
+          if git diff --cached --quiet; then
+            echo "Transfer files are already current."
+          else
+            git commit -m "Collect subnet transfer history from TaoSwap"
+            git push origin HEAD:taoswap-migration
+          fi
+      - name: Validate Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Cloudflare secrets are missing"; exit 1; }
+      - name: Validate inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("public/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected 1 inline script, found {len(scripts)}")
+          Path("/tmp/bittenmaps-inline.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/bittenmaps-inline.js
+      - name: Deploy TEST Worker only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler@4 deploy --name bittenmaps-test
+      - name: Verify TEST transfer manifest
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error "https://bittenmaps-test.belgasmiramzi.workers.dev/data/transfers/index.json?check=$GITHUB_SHA" -o /tmp/transfers.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("/tmp/transfers.json").read_text())
+          if data.get("complete") is not True:
+              raise SystemExit("Deployed transfer manifest is incomplete")
+          print(f"TEST Worker serves {data.get('subnets')} transfer maps; source={data.get('source', 'Bittensor.ai fallback')}")
+          PY
