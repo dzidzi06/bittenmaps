@@ -83,10 +83,10 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://bittenmaps-redesign-test.belgasmiramzi.workers.dev"
-          curl --fail --silent --show-error "$BASE/?verify=$GITHUB_SHA" -o /tmp/test.html
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 2 "$BASE/?verify=$GITHUB_SHA" -o /tmp/test.html
           grep -q "Explorateur de portefeuilles" /tmp/test.html
           grep -q "Cartographie on-chain" /tmp/test.html
-          curl --fail --silent --show-error "$BASE/data/index.json?verify=$GITHUB_SHA" -o /tmp/index.json
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 2 "$BASE/data/index.json?verify=$GITHUB_SHA" -o /tmp/index.json
           python - <<'PY'
           import json
           from pathlib import Path
