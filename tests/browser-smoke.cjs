@@ -33,6 +33,7 @@ const { chromium } = require('playwright');
   await page.route('**/data/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/data/index.json') return route.fulfill({ json: index });
+    if (url.pathname === '/data/transfers/index.json') return route.fulfill({ json: { version: 3, updated: '2026-12-28T15:35:08.695286+00:00' } });
     if (url.pathname === '/data/1.json') return route.fulfill({ json: holders });
     if (url.pathname === '/data/transfers/1.json') return route.fulfill({ json: transfers });
     if (url.pathname === '/data/holder-addresses/1.json') return route.fulfill({ status: 404, body: 'not found' });
