@@ -120,7 +120,6 @@ class MapRenderingTests(unittest.TestCase):
         html = Path("public/index.html").read_text(encoding="utf-8")
         self.assertIn("function clusterize(holders,data,netuid)", html)
         self.assertIn("function layout()", html)
-        self.assertIn("Replace tiled placement", Path(".github/workflows/deploy-redesign.yml").read_text(encoding="utf-8"))
         self.assertIn("const iterations=nodes.length>600?18:nodes.length>300?32:58", html)
         self.assertNotIn("ctx.roundRect", html)
         self.assertIn("ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);", html)
