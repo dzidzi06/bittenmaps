@@ -149,13 +149,6 @@ function setMapHeading(title,subtitle,context='') {
   $('map-subtitle').textContent=subtitle;
   $('map-context').textContent=context;
 }
-function clearMap() {
-  if (mapAnimation) cancelAnimationFrame(mapAnimation);
-  mapAnimation=0;mapNodes=[];mapPointers.clear();mapGesture=null;
-  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];mapClusterReturn=null;$("cluster-back").classList.remove("visible");mapClusterReturn=null;$("cluster-back").classList.remove("visible");
-  ctx.clearRect(0,0,svg.width,svg.height);
-  svg.classList.remove('is-dragging');
-}
 let mapNodes=[];
 let mapTransform={x:0,y:0,k:1};
 let mapViewport={width:1000,height:760,dpr:1};
@@ -198,8 +191,7 @@ function makeSpatialGrid(nodes,cellSize){
 }
 function tickPhysics(dt){
   if(mapNodes.length<2)return;
-  const zoomSlowdown=1/(1+Math.max(0,mapTransform.k-1)*1.15);
-  const step=Math.min(1.5,dt/16.67||1)*zoomSlowdown,cellSize=64;
+  const step=Math.min(1.5,dt/16.67||1),cellSize=64;
   const grid=makeSpatialGrid(mapNodes,cellSize);
   for(let i=0;i<mapNodes.length;i++){
     const a=mapNodes[i];if(a.dragging)continue;
@@ -243,7 +235,7 @@ function tickPhysics(dt){
     n.vx+=Math.sin((lastFrame*.00025)+(n.phase||0))*.006*step;
     n.vy+=Math.cos((lastFrame*.00023)+(n.phase||0))*.006*step;
     const damping=Math.pow(.972,step);n.vx*=damping;n.vy*=damping;
-    const maxSpeed=1.15*zoomSlowdown,speed=Math.hypot(n.vx,n.vy);
+    const maxSpeed=1.15,speed=Math.hypot(n.vx,n.vy);
     if(speed>maxSpeed){n.vx=n.vx/speed*maxSpeed;n.vy=n.vy/speed*maxSpeed;}
     n.x+=n.vx*step;n.y+=n.vy*step;
     const margin=n.r+3;
@@ -434,48 +426,107 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
   mapTransform={x:0,y:0,k:1};
   renderMapFrame(0);startMapAnimation();
 }
+function clampMapZoom(value){return Math.max(.55,Math.min(5,value));}
+function zoomMapAt(screenX,screenY,nextScale){
+  const oldScale=mapTransform.k;
+  const newScale=clampMapZoom(nextScale);
+  if(Math.abs(newScale-oldScale)<.0001)return;
+  const worldX=(screenX-mapTransform.x)/oldScale;
+  const worldY=(screenY-mapTransform.y)/oldScale;
+  mapTransform.k=newScale;
+  mapTransform.x=screenX-worldX*newScale;
+  mapTransform.y=screenY-worldY*newScale;
+  renderMapFrame(0);
+}
+function getPointerCenter(points){
+  return {x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
+}
+function getPointerDistance(points){
+  return Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y));
+}
+function beginPinchGesture(){
+  const points=[...mapPointers.values()].slice(0,2);
+  if(points.length<2)return;
+  if(mapGesture&&mapGesture.type==='bubble')mapGesture.node.dragging=false;
+  const center=getPointerCenter(points);
+  mapGesture={
+    type:'pinch',
+    startDistance:getPointerDistance(points),
+    startScale:mapTransform.k,
+    worldX:(center.x-mapTransform.x)/mapTransform.k,
+    worldY:(center.y-mapTransform.y)/mapTransform.k
+  };
+  svg.classList.remove('is-dragging');
+}
 function handlePointerDown(event){
-  const p=screenPoint(event);mapPointers.set(event.pointerId,p);
+  const p=screenPoint(event);
+  mapPointers.set(event.pointerId,p);
   try{svg.setPointerCapture(event.pointerId);}catch{}
-  if(mapPointers.size>=2){if(mapGesture&&mapGesture.type==='bubble')mapGesture.node.dragging=false;mapGesture=null;return;}
+  if(mapPointers.size>=2){beginPinchGesture();return;}
   const node=hitBubble(p.x,p.y);
   if(node){mapGesture={type:'bubble',node,start:p,last:p,moved:false};node.dragging=true;node.vx=0;node.vy=0;}
   else{mapGesture={type:'pan',start:p,last:p,moved:false};svg.classList.add('is-dragging');}
 }
 function handlePointerMove(event){
-  const p=screenPoint(event);if(mapPointers.has(event.pointerId))mapPointers.set(event.pointerId,p);
-  if(mapPointers.size>=2)return;
+  const p=screenPoint(event);
+  if(mapPointers.has(event.pointerId))mapPointers.set(event.pointerId,p);
+  if(mapPointers.size>=2){
+    if(!mapGesture||mapGesture.type!=='pinch')beginPinchGesture();
+    if(mapGesture&&mapGesture.type==='pinch'){
+      const points=[...mapPointers.values()].slice(0,2);
+      const center=getPointerCenter(points);
+      const nextScale=clampMapZoom(mapGesture.startScale*getPointerDistance(points)/mapGesture.startDistance);
+      mapTransform.k=nextScale;
+      mapTransform.x=center.x-mapGesture.worldX*nextScale;
+      mapTransform.y=center.y-mapGesture.worldY*nextScale;
+      renderMapFrame(0);
+    }
+    return;
+  }
   if(!mapGesture)return;
   const dx=p.x-mapGesture.last.x,dy=p.y-mapGesture.last.y;
   if(mapGesture.type==='bubble'){
     const n=mapGesture.node;n.x+=(dx/mapTransform.k);n.y+=(dy/mapTransform.k);
-    const dragDamping=1/(1+Math.max(0,mapTransform.k-1)*.8);
-    n.vx=dx/mapTransform.k*.35*dragDamping;n.vy=dy/mapTransform.k*.35*dragDamping;
+    n.vx=dx/mapTransform.k*.22;n.vy=dy/mapTransform.k*.22;
     mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>9;
-  }else if(mapGesture.type==='pan'||mapGesture.type==='cluster'){
+  }else if(mapGesture.type==='pan'){
     mapTransform.x+=dx;mapTransform.y+=dy;
     mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>9;
   }
   mapGesture.last=p;renderMapFrame(0);
 }
 function handlePointerUp(event){
-  const p=screenPoint(event);mapPointers.delete(event.pointerId);
-  if(mapGesture&&mapGesture.type==='bubble'){
-    const n=mapGesture.node;n.dragging=false;
-    if(!mapGesture.moved&&n.click)n.click();
-  }else if(mapGesture&&mapGesture.type==='pan'&&!mapGesture.moved){
+  const gesture=mapGesture;
+  const p=screenPoint(event);
+  mapPointers.delete(event.pointerId);
+  if(gesture&&gesture.type==='bubble'){
+    gesture.node.dragging=false;
+    if(!gesture.moved&&gesture.node.click)gesture.node.click();
+  }else if(gesture&&gesture.type==='pan'&&!gesture.moved){
     const hit=hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();
   }
-  mapGesture=null;svg.classList.remove('is-dragging');
+  if(mapPointers.size>=2){beginPinchGesture();return;}
   if(mapPointers.size===1){
-    const [id,remaining]=[...mapPointers.entries()][0];mapGesture={type:'pan',start:{...remaining},last:{...remaining},moved:true};svg.classList.add('is-dragging');
-  }else renderMapFrame(0);
+    const [id,remaining]=[...mapPointers.entries()][0];
+    mapGesture={type:'pan',start:{...remaining},last:{...remaining},moved:true};
+    svg.classList.add('is-dragging');
+  }else{
+    mapGesture=null;svg.classList.remove('is-dragging');renderMapFrame(0);
+  }
 }
 svg.addEventListener('pointerdown',handlePointerDown);
 svg.addEventListener('pointermove',handlePointerMove);
 svg.addEventListener('pointerup',handlePointerUp);
 svg.addEventListener('pointercancel',handlePointerUp);
-// Zoom et dézoom désactivés volontairement : échelle fixe, comme demandé.
+svg.addEventListener('wheel',event=>{
+  event.preventDefault();
+  const p=screenPoint(event);
+  zoomMapAt(p.x,p.y, mapTransform.k*Math.exp(-event.deltaY*.0012));
+},{passive:false});
+svg.addEventListener('dblclick',event=>{
+  const p=screenPoint(event);
+  zoomMapAt(p.x,p.y,mapTransform.k*1.35);
+});
 window.addEventListener('resize',()=>{if(mapNodes.length)resizeMap();});
 function showGlobal() {
   const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
