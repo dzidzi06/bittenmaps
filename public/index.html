@@ -59,7 +59,7 @@ function makeNodes(items,isDetail){
  const vals=items.map(d=>Math.max(0,Number(isDetail?d.stake:d.count)||0)),max=Math.max(1,...vals),min=Math.min(...vals);
  return items.map((data,i)=>{
   const amount=Math.max(0,Number(isDetail?data.stake:data.count)||0);
-  let r=isDetail?Math.max(4.5,Math.sqrt(17*17*amount/max)):Math.max(8,Math.min(18,7+Math.sqrt(amount/max)*11));
+  let r=isDetail?Math.max(3.2,Math.sqrt(35*35*amount/max)):Math.max(8,Math.min(18,7+Math.sqrt(amount/max)*11));
   const id=components.get(data.address)||'solo:'+i;
   if(data.kind==='aggregate')r=Math.max(8,r);
   if(data.kind==='transfer_only'||data.kind==='unknown_counterparty')r=6;
@@ -76,12 +76,12 @@ function makeNodes(items,isDetail){
  });
 }
 function layout(){
- const w=Math.max(760,viewport.w),gap=34,pad=34;
+ const w=Math.max(320,viewport.w),gap=24,pad=20;
  const clusters=new Map(),singles=[];
  for(const n of nodes){if(n.id.startsWith('solo:'))singles.push(n);else{if(!clusters.has(n.id))clusters.set(n.id,[]);clusters.get(n.id).push(n);}}
  const ordered=[...clusters.entries()].sort((a,b)=>b[1].length-a[1].length||b[1].reduce((s,n)=>s+n.stake,0)-a[1].reduce((s,n)=>s+n.stake,0));
  const units=ordered.map(([id,m])=>({id,m,r:Math.max(34,Math.sqrt(m.reduce((s,n)=>s+(n.r+5)**2,0))*1.28)}));
- const cols=Math.max(2,Math.floor((w-pad*2)/210)),unitRows=Math.ceil(units.length/cols);
+ const cols=Math.max(1,Math.floor((w-pad*2)/210)),unitRows=Math.ceil(units.length/cols);
  let y=pad;
  for(let row=0;row<unitRows;row++){
   const slice=units.slice(row*cols,(row+1)*cols),rowHeight=Math.max(150,...slice.map(u=>u.r*2+30));
@@ -142,7 +142,7 @@ function activateNode(n){if(mode==='global'&&n.data?.netuid){select.value=String
 function endPointer(e){const g=gesture,p=point(e);pointers.delete(e.pointerId);if(g?.type==='node'&&!g.moved)activateNode(g.node);else if(g?.type==='pan'&&!g.moved){const n=hit(p.x,p.y);if(n)activateNode(n);}if(pointers.size===1){const remaining=[...pointers.values()][0];gesture={type:'pan',start:remaining,last:remaining,moved:true};}else if(pointers.size===0){gesture=null;canvas.classList.remove('dragging');}}
 canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('wheel',e=>{e.preventDefault();const p=point(e);zoomAt(p.x,p.y,transform.k*Math.exp(-e.deltaY*.001));},{passive:false});
 $('zoom-in').onclick=()=>zoomAt(viewport.w/2,viewport.h/2,transform.k*1.25);$('zoom-out').onclick=()=>zoomAt(viewport.w/2,viewport.h/2,transform.k/1.25);$('zoom-reset').onclick=()=>{transform={x:0,y:0,k:1};draw();};
-$('tab-global').onclick=()=>setMode('global');$('tab-detail').onclick=()=>setMode('detail');select.onchange=()=>showDetail(Number(select.value));$('holder-filter').oninput=renderList;$('holder-sort').onchange=renderList;$('holder-limit').onchange=()=>{if(mode==='detail'&&select.value)showDetail(Number(select.value));};window.addEventListener('resize',resize);
+$('tab-global').onclick=()=>setMode('global');$('tab-detail').onclick=()=>setMode('detail');select.onchange=()=>showDetail(Number(select.value));$('holder-filter').oninput=renderList;$('holder-sort').onchange=renderList;$('holder-limit').onchange=()=>{if(mode==='detail'&&select.value)showDetail(Number(select.value));};window.addEventListener('resize',()=>{if(nodes.length)layout();else resize();});
 $('subnet-search').addEventListener('input',async e=>{const raw=e.target.value.trim(),q=raw.toLowerCase();if(raw.length>7&&raw.startsWith('5')){try{const shard=raw.slice(0,2);if(!walletCache.has(shard))walletCache.set(shard,json('/data/wallet-index/'+shard+'.json'));const data=await walletCache.get(shard);if(e.target.value.trim()!==raw)return;const exact=data[raw],matches=exact?[[raw,exact]]:(raw.length>=40?[]:Object.entries(data).filter(([a])=>a.startsWith(raw)));const addresses=matches.map(([a])=>a);if(addresses.length===1){const first=matches[0][1][0];select.value=String(first.netuid);setMode('detail');showDetail(first.netuid,addresses[0]);$('map-context').textContent='Adresse trouvée dans le subnet '+first.netuid+'.';}else $('map-context').textContent=addresses.length?'Plusieurs adresses correspondent à ce préfixe.':'Adresse absente de l’index actuel.';}catch(err){$('map-context').textContent='Recherche portefeuille indisponible : '+err.message;}return;}const found=[...select.options].filter(o=>!o.disabled&&(!q||o.textContent.toLowerCase().includes(q)||o.value.includes(q)));for(const o of select.options)o.hidden=!found.includes(o);$('map-context').textContent=raw?found.length+' subnet(s) correspondant(s).':'';});
 $('subnet-search').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const first=[...select.options].find(o=>!o.hidden&&!o.disabled);if(first){select.value=first.value;setMode('detail');}});
 resize();
