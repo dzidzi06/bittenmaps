@@ -103,3 +103,8 @@ jobs:
               raise SystemExit("Deployed subnet index is empty")
           print(f"TEST Worker serves snapshot v{data.get('version')} with {len(data['subnets'])} subnets.")
           PY
+      - name: Verify live TEST Worker in Chromium
+        env:
+          BITTENMAPS_TEST_URL: https://bittenmaps-redesign-test.belgasmiramzi.workers.dev
+        run: node tests/live-smoke.cjs
+
