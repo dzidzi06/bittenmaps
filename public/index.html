@@ -76,52 +76,34 @@ function makeNodes(items,isDetail){
  });
 }
 function layout(){
- const w=Math.max(320,viewport.w),gap=24,pad=20;
- const clusters=new Map(),singles=[];
- for(const n of nodes){if(n.id.startsWith('solo:'))singles.push(n);else{if(!clusters.has(n.id))clusters.set(n.id,[]);clusters.get(n.id).push(n);}}
- const ordered=[...clusters.entries()].sort((a,b)=>b[1].length-a[1].length||b[1].reduce((s,n)=>s+n.stake,0)-a[1].reduce((s,n)=>s+n.stake,0));
- const units=ordered.map(([id,m])=>({id,m,r:Math.max(34,Math.sqrt(m.reduce((s,n)=>s+(n.r+5)**2,0))*1.28)}));
- const cols=Math.max(1,Math.floor((w-pad*2)/210)),unitRows=Math.ceil(units.length/cols);
- let y=pad;
- for(let row=0;row<unitRows;row++){
-  const slice=units.slice(row*cols,(row+1)*cols),rowHeight=Math.max(150,...slice.map(u=>u.r*2+30));
-  slice.forEach((u,col)=>{
-   const cx=pad+((col+.5)/cols)*(w-pad*2),cy=y+rowHeight/2;
-   u.m.forEach((n,i)=>{
-    const angle=(i*2.399963229728653)+((u.id.length%17)*.13),rad=7+Math.sqrt(i)*Math.max(9,u.r*.19);
-    n.x=cx+Math.cos(angle)*rad;n.y=cy+Math.sin(angle)*rad;
-   });
-  });
-  y+=rowHeight+gap;
- }
- const isolatedCols=Math.max(1,Math.floor((w-pad*2)/30)),isolatedRows=Math.ceil(singles.length/isolatedCols),singleStart=y+gap;
- singles.sort((a,b)=>b.stake-a.stake).forEach((n,i)=>{
-  const col=i%isolatedCols,row=Math.floor(i/isolatedCols);
-  const jitter=((i*37)%13)-6;
-  n.x=pad+col*((w-pad*2)/isolatedCols)+jitter;
-  n.y=singleStart+row*30+((i*19)%9)-4;
- });
- const totalH=Math.max(760,singleStart+isolatedRows*30+pad);
- canvas.style.height=totalH+'px';
- canvas.style.maxHeight='none';
- // Relax collisions while keeping members of a cluster close together.
+ const w=Math.max(320,viewport.w),pad=28,cols=Math.max(12,Math.floor(w/26));
+ const rows=Math.ceil(nodes.length/cols),height=Math.max(760,rows*54+90);
+ canvas.style.height=height+'px';canvas.style.maxHeight='none';
+ const hash=s=>{let v=2166136261;for(let i=0;i<s.length;i++){v^=s.charCodeAt(i);v=Math.imul(v,16777619);}return v>>>0;};
+ const groups=new Map();
+ for(const n of nodes)if(!n.id.startsWith('solo:')){if(!groups.has(n.id))groups.set(n.id,[]);groups.get(n.id).push(n);}
  const centers=new Map();
- for(const [id,m] of clusters){centers.set(id,{x:m.reduce((s,n)=>s+n.x,0)/m.length,y:m.reduce((s,n)=>s+n.y,0)/m.length});}
- for(let step=0;step<54;step++){
-  for(let i=0;i<nodes.length;i++){
-   const a=nodes[i];let fx=0,fy=0;
-   for(let j=i+1;j<nodes.length;j++){
-    const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,min=a.r+b.r+2;
-    if(d<min){const push=(min-d)*.19,ux=dx/d,uy=dy/d;fx-=ux*push;fy-=uy*push;b.x+=ux*push;b.y+=uy*push;}
-   }
-   if(!a.id.startsWith('solo:')){const c=centers.get(a.id);fx+=(c.x-a.x)*.018;fy+=(c.y-a.y)*.018;}
-   a.x+=fx;a.y+=fy;
-  }
+ for(const [id,m] of groups){
+  const seed=hash(id),cx=pad+((seed%10000)/10000)*(w-pad*2),cy=pad+(((seed>>>8)%10000)/10000)*(height-pad*2);
+  centers.set(id,{x:cx,y:cy});
+  m.forEach(n=>{const s=hash(n.address||String(seed)),angle=(s%6283)/1000,radius=8+((s>>>8)%1000)/1000*Math.max(18,Math.sqrt(m.length)*24);n.x=cx+Math.cos(angle)*radius;n.y=cy+Math.sin(angle)*radius;});
  }
- const minX=Math.min(...nodes.map(n=>n.x-n.r),0),minY=Math.min(...nodes.map(n=>n.y-n.r),0);
+ for(const n of nodes)if(n.id.startsWith('solo:')){const s=hash(n.address||n.id);n.x=pad+((s%100000)/100000)*(w-pad*2);n.y=pad+(((s>>>7)%100000)/100000)*(height-pad*2);}
+ const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
+ const links=edges.map(e=>[lookup.get(e.from),lookup.get(e.to)]).filter(pair=>pair[0]&&pair[1]);
+ for(let step=0;step<58;step++){
+  const force=nodes.map(()=>({x:0,y:0}));
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+   const a=nodes[i],b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,min=a.r+b.r+3;
+   if(d<min+12){const push=(min+12-d)*.16,ux=dx/d,uy=dy/d;force[i].x-=ux*push;force[i].y-=uy*push;force[j].x+=ux*push;force[j].y+=uy*push;}
+  }
+  for(const n of nodes)if(!n.id.startsWith('solo:')){const c=centers.get(n.id),f=force[nodes.indexOf(n)];f.x+=(c.x-n.x)*.035;f.y+=(c.y-n.y)*.035;}
+  for(const [a,b] of links){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,target=a.r+b.r+18,pull=(d-target)*.012,fx=dx/d*pull,fy=dy/d*pull;force[nodes.indexOf(a)].x+=fx;force[nodes.indexOf(a)].y+=fy;force[nodes.indexOf(b)].x-=fx;force[nodes.indexOf(b)].y-=fy;}
+  for(let i=0;i<nodes.length;i++){const n=nodes[i],f=force[i];n.x=Math.max(pad+n.r,Math.min(w-pad-n.r,n.x+f.x));n.y=Math.max(pad+n.r,Math.min(height-pad-n.r,n.y+f.y));}
+ }
+ // Keep the map content in view after the collision solver.
+ const minX=Math.min(...nodes.map(n=>n.x-n.r),pad),minY=Math.min(...nodes.map(n=>n.y-n.r),pad);
  if(minX<pad||minY<pad)for(const n of nodes){n.x+=pad-minX;n.y+=pad-minY;}
- const finalH=Math.max(totalH,...nodes.map(n=>n.y+n.r+pad));
- canvas.style.height=finalH+'px';
  resize();
 }
 function drawBubble(n){ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=n.fill;ctx.globalAlpha=n.kind==='unknown_counterparty'?.65:.96;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=n.address===selected?3:1.2;ctx.strokeStyle=n.address===selected?'#fff':(n.id.startsWith('solo:')?'#91a7c7':'rgba(255,255,255,.82)');ctx.stroke();if(n.kind==='transfer_only'||n.kind==='unknown_counterparty'||n.kind==='hidden_holder'){ctx.beginPath();ctx.arc(n.x,n.y,n.r+3,0,Math.PI*2);ctx.strokeStyle=n.kind==='hidden_holder'?'#86b4ff':'#e3b777';ctx.lineWidth=1.5;ctx.stroke();}if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}}
