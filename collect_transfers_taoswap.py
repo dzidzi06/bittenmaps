@@ -110,8 +110,6 @@ def fetch_alpha_history(session, netuid, from_block, to_block):
         pagination = first["pagination"]
         total = int(pagination.get("total_count", 0) or 0)
         has_next = bool(pagination.get("has_next"))
-        stats["available_rows"] += total
-
         # TaoSwap's page-number index stops at 10,000 rows. Split the block
         # range before paging whenever the API reports a deeper result set.
         if total > 10000:
@@ -122,6 +120,7 @@ def fetch_alpha_history(session, netuid, from_block, to_block):
             fetch_range(call, middle + 1, end, depth + 1)
             return
 
+        stats["available_rows"] += total
         rows = list(first["results"])
         page = 1
         while has_next and page < 10:
