@@ -7,7 +7,7 @@ header,main,footer{width:min(1600px,100%);margin:auto}header{padding:22px 22px 1
 main{padding:0 22px 28px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.stat,.panel{background:linear-gradient(145deg,#142239,#0d192b);border:1px solid var(--line);border-radius:12px}.stat{padding:11px 14px;min-width:0}.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.stat-value{font-size:23px;font-weight:760;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}.tabs,.actions{display:flex;gap:7px;flex-wrap:wrap}.picker{display:grid;gap:7px;min-width:min(100%,360px)}button,select,input{font:inherit;color:var(--text);background:#172841;border:1px solid #344a67;border-radius:8px;padding:8px 11px}button{cursor:pointer;font-weight:650}button:hover{border-color:#85b3ff}button.active{background:#285aa5;border-color:#80afff}input:focus,select:focus,button:focus-visible{outline:2px solid #77aaff;outline-offset:2px}#subnet-search{background:#0b1728;width:100%}.hidden{display:none!important}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:11px;align-items:stretch}.map-panel{min-width:0;padding:13px}.panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}h2{font-size:17px;margin:0 0 3px}.muted{color:var(--muted);font-size:12px}.map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:9px 0 7px}.actions button{padding:6px 10px;font-size:12px}
-#map{display:block;width:100%;height:760px;min-height:520px;max-height:none;background-color:#081321;background-image:radial-gradient(rgba(139,166,205,.14) .7px,transparent .7px);background-size:18px 18px;border:0;border-radius:0;touch-action:none;cursor:grab;user-select:none}#map.dragging{cursor:grabbing}
+#map{display:block;width:100%;height:760px;min-height:520px;max-height:none;background-color:#081321;background-image:radial-gradient(rgba(139,166,205,.14) .7px,transparent .7px);background-size:18px 18px;border:0;border-radius:0;touch-action:none;cursor:grab;user-select:none}#toggle-tao{display:none!important}#map.dragging{cursor:grabbing}
 #info{margin-top:9px;padding:10px 12px;background:#0b1728;border:1px solid #263951;border-radius:8px;min-height:48px;font-size:12px;overflow-wrap:anywhere}#info strong{color:#fff}#info code{word-break:break-all;color:#c5d9fa}
 .legend{display:flex;gap:8px 15px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:11px}.legend span{display:inline-flex;align-items:center}.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
 .side{padding:13px;display:flex;flex-direction:column;min-height:0;max-height:none}.side-head{padding-bottom:10px;border-bottom:1px solid var(--line);font-weight:750}.side-head small{display:block;color:var(--muted);font-weight:400;font-size:11px}
@@ -48,10 +48,10 @@ function clusterize(holders,data,netuid){
  if(!data||data.complete!==true||Number(data.netuid)!==Number(netuid)||!Array.isArray(data.edges)||(!taoOK&&!legacyOK))return false;
  const parent=new Map();
  const validEdges=data.edges.filter(e=>Array.isArray(e.assets)&&e.assets.some(a=>a==='alpha'||a==='tao')&&e.from&&e.to&&e.from!==e.to);
- for(const e of validEdges)if(e.assets.includes('alpha')){parent.set(e.from,e.from);parent.set(e.to,e.to);}
+ for(const e of validEdges){parent.set(e.from,e.from);parent.set(e.to,e.to);}
  const find=a=>{let p=a;while(parent.get(p)!==p)p=parent.get(p);while(parent.get(a)!==a){const n=parent.get(a);parent.set(a,p);a=n;}return p;};
  const union=(a,b)=>{const x=find(a),y=find(b);if(x!==y)parent.set(y,x);};
- for(const e of validEdges){const assets=e.assets.filter(a=>a==='alpha'||a==='tao');edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets});if(assets.includes('alpha'))union(e.from,e.to);}
+ for(const e of validEdges){const assets=e.assets.filter(a=>a==='alpha'||a==='tao');edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets});union(e.from,e.to);}
  const groups=new Map();for(const a of parent.keys()){const root=find(a);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(a);}
  let ci=0;for(const [root,members] of groups){if(members.length<2)continue;const color=clusterColor(ci++);for(const a of members){components.set(a,root);colors.set(a,color);componentSizes.set(a,members.length);}}
  return true;
@@ -135,7 +135,7 @@ function startIntroAnimation(){
  const started=performance.now();let last=started;
  nodes.forEach((n,i)=>{const a=((i*137.508)%360)*Math.PI/180;n.vx=Math.cos(a)*(4+(i%5));n.vy=Math.sin(a)*(4+(i%5));n.phase=i*.73;n.dragging=false;});
  const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
- const alphaLinks=edges.filter(e=>e.assets.includes('alpha')).map(e=>({a:lookup.get(e.from),b:lookup.get(e.to)})).filter(e=>e.a&&e.b);
+ const alphaLinks=edges.map(e=>({a:lookup.get(e.from),b:lookup.get(e.to)})).filter(e=>e.a&&e.b);
  function tick(now){
   const dt=Math.min(.025,Math.max(.008,(now-last)/1000));last=now;
   const cx=viewport.w/2,cy=canvas.clientHeight/2,R=Math.max(120,Math.min(viewport.w,canvas.clientHeight)*.455);
@@ -185,22 +185,19 @@ function drawBubble(n){
  if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}
 }
 function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(transform.x,transform.y);ctx.scale(transform.k,transform.k);
- // Les liens Alpha sont dessinés uniquement à l'intérieur de leur cluster. Les longues relations TAO inter-groupes sont masquées pour préserver la lecture.
+ // Toutes les liaisons TAO et Alpha sont traitées de la même façon : trait fin, neutre et flèche directionnelle.
  const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
- // Les liens TAO restent tous présents, mais très discrets pour laisser les clusters Alpha lisibles.
  for(const e of edges){
   const a=lookup.get(e.from),b=lookup.get(e.to);if(!a||!b)continue;
-  const hasAlpha=e.assets.includes('alpha'),hasTao=e.assets.includes('tao');
-  const mixed=hasAlpha&&hasTao,taoOnly=hasTao&&!hasAlpha;
-  const sameCluster=!!a.groupKey&&a.groupKey===b.groupKey;
-  const linkDistance=Math.hypot(a.x-b.x,a.y-b.y);
-  if((hasAlpha&&!sameCluster)||(taoOnly&&(!sameCluster||linkDistance>190)))continue;
-  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
-  ctx.setLineDash(mixed?[4/transform.k,3/transform.k]:taoOnly?[6/transform.k,4/transform.k]:[]);
-  ctx.lineWidth=(taoOnly?.65:mixed?1:1.35)/transform.k;
-  ctx.globalAlpha=taoOnly?.12:mixed?.58:.9;
-  ctx.strokeStyle=mixed?'#d779bd':taoOnly?'#36b8d5':(colors.get(a.address)||colors.get(b.address)||'#38b9a7');
-  ctx.stroke();
+  if(!a.groupKey||a.groupKey!==b.groupKey)continue;
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<1)continue;
+  const ux=dx/d,uy=dy/d,px=-uy,py=ux;
+  const start=a.r+1,end=d-b.r-1;if(end<=start)continue;
+  const x1=a.x+ux*start,y1=a.y+uy*start,x2=b.x-ux*end,y2=b.y-uy*end;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+  ctx.setLineDash([]);ctx.lineWidth:.75/transform.k;ctx.globalAlpha:.24;ctx.strokeStyle='#a9b8ca';ctx.stroke();
+  const t=.64,ax=a.x+dx*t,ay=a.y+dy*t,size=Math.max(2.2,3/transform.k);
+  ctx.beginPath();ctx.moveTo(ax+ux*size,ay+uy*size);ctx.lineTo(ax-ux*size*.8+px*size*.72,ay-uy*size*.8+py*size*.72);ctx.lineTo(ax-ux*size*.8-px*size*.72,ay-uy*size*.8-py*size*.72);ctx.closePath();ctx.fillStyle='#c2cfdd';ctx.globalAlpha:.58;ctx.fill();
  }
  ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
 function selectedDetails(n){selected=n.address;const h=n.data,kind=h.kind==='transfer_only'?'Adresse intermédiaire observée':h.kind==='unknown_counterparty'?'Contrepartie non qualifiée':h.kind==='aggregate'?'Détenteurs agrégés':'Détenteur actuel',relationSource=detailState?.allEdges||edges,links=relationSource.filter(e=>e.from===n.address||e.to===n.address).length,cluster=componentSizes.get(n.address)||1;$('selection').innerHTML='<b>'+kind+'</b><div class="address">'+(h.address||'')+'</div><div class="detail-grid"><div class="detail-stat"><small>Stake Alpha</small><b>'+(h.stake>0?fmt.format(h.stake):'Non disponible')+'</b></div><div class="detail-stat"><small>Part du subnet</small><b>'+(h.share>0?fmt.format(h.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Adresses du groupe</small><b>'+cluster+'</b></div><div class="detail-stat"><small>Transferts observés</small><b>'+links+'</b></div></div>';draw();document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));}
@@ -213,7 +210,7 @@ function rebuildDetail(){
  const {holders,visible,limit,valid,allEdges,td,subnet}=detailState;
  const alphaEdges=valid?allEdges.filter(e=>e.assets.includes('alpha')):[];
  const taoEdges=valid?allEdges.filter(e=>e.assets.includes('tao')):[];
- edges=valid?allEdges.filter(e=>e.assets.includes('alpha')||(showTaoLinks&&e.assets.includes('tao'))):[];
+ edges=valid?allEdges:[];
  const endpoints=new Set(edges.flatMap(e=>[e.from,e.to]));
  const visibleSet=new Set(visible.map(h=>h.address));
  const holderByAddress=new Map(holders.filter(h=>h.address).map(h=>[h.address,h]));
@@ -228,8 +225,8 @@ function rebuildDetail(){
  const source=td?.source==='taoswap'?'TaoSwap':'source de secours';
  const coverage=td?.coverage?.tao?.scope==='cumulative_since_observed_start'?'cumulative depuis le début observé, pas depuis la genèse':'fenêtre de collecte disponible';
  $('map-count').textContent=fmtInt.format(nodes.length)+' nœuds affichés · '+fmtInt.format(edges.length)+' relations actives · '+clusterCount+' clusters Alpha';
- $('info').innerHTML='<strong>'+fmtInt.format(subnet.count)+' détenteurs recensés</strong> · '+fmtInt.format(visible.length)+' portefeuilles affichés (Top '+limit+') · '+fmt.format(subnet.total_stake||0)+' Alpha<br>'+(valid?'Transferts chargés depuis '+source+' ('+coverage+').':'Relations non affichées : historique absent, incomplet ou non vérifié.')+'<br><strong>'+clusterCount+' clusters Alpha</strong> · '+alphaEdges.length+' relations Alpha · '+taoEdges.length+' relations TAO disponibles'+(showTaoLinks?' (affichées)':' (masquées pour préserver la lisibilité)')+'.<br>Les liens indiquent des transferts observés, pas une preuve de contrôle commun.';
- $('legend').innerHTML='<span><i class="dot" style="background:#38b9a7"></i>Transfert Alpha · clusters</span><span><i class="dot" style="background:#36b8d5"></i>Transfert TAO · pointillé · '+(showTaoLinks?'affiché':'couche masquée')+'</span><span><i class="dot" style="background:#d779bd"></i>Relation TAO + Alpha</span><span><i class="dot" style="background:#4f8fe8"></i>Aucun lien Alpha identifié</span><span><i class="dot" style="background:#aeb9c8"></i>Contrepartie externe</span>';
+ $('info').innerHTML='<strong>'+fmtInt.format(subnet.count)+' détenteurs recensés</strong> · '+fmtInt.format(visible.length)+' portefeuilles affichés (Top '+limit+') · '+fmt.format(subnet.total_stake||0)+' Alpha<br>'+(valid?'Transferts chargés depuis '+source+' ('+coverage+').':'Relations non affichées : historique absent, incomplet ou non vérifié.')+'<br><strong>'+clusterCount+' clusters</strong> · '+edges.length+' liaisons TAO / Alpha affichées.<br>Les flèches indiquent le sens du transfert observé ; une liaison ne prouve pas une propriété commune.';
+ $('legend').innerHTML='<span><i class="dot" style="background:#a9b8ca"></i>Liaison TAO ou Alpha · flèche = sens du transfert</span><span><i class="dot" style="background:#4f8fe8"></i>Aucune liaison observée</span><span><i class="dot" style="background:#aeb9c8"></i>Contrepartie externe</span>';
  const toggle=$('toggle-tao');toggle.disabled=!valid||taoEdges.length===0;toggle.textContent=showTaoLinks?'Masquer les relations TAO ('+taoEdges.length+')':'Afficher les relations TAO ('+taoEdges.length+')';toggle.setAttribute('aria-pressed',String(showTaoLinks));
 }
 
