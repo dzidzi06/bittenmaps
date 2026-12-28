@@ -37,7 +37,7 @@ Le snapshot des positions distingue le nombre total de détenteurs, les position
 ## Développement et déploiement
 
 - Site servi avec Cloudflare Workers Static Assets.
-- Déploiement de test isolé : Worker `bittenmaps-test`, URL `https://bittenmaps-test.belgasmiramzi.workers.dev`.
+- Déploiement de test isolé : Worker `bittenmaps-redesign-test`, URL `https://bittenmaps-redesign-test.belgasmiramzi.workers.dev`.
 - Branche de refonte : `bittenmaps-redesign`.
 - Le Worker officiel `bittenmaps` n'est pas déployé par le workflow de refonte.
 - Le workflow `.github/workflows/deploy-redesign.yml` lance les tests, vérifie le JavaScript embarqué, contrôle les manifestes, puis déploie et vérifie uniquement le Worker TEST.
