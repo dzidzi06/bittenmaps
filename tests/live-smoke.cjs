@@ -20,17 +20,24 @@ const { chromium } = require('playwright');
         fetch('/data/transfers/'+id+'.json?live-check='+Date.now(), { cache: 'no-store' }).then(r => r.json()),
         Promise.resolve(window.__bittenMapsDebug?.())
       ]);
-      const alphaCount = (transfers.edges || []).filter(e => Array.isArray(e.assets) && e.assets.includes('alpha') && e.from && e.to && e.from !== e.to).length;
-      return { debug, alphaCount };
+      const validEdges = (transfers.edges || []).filter(e => Array.isArray(e.assets) && e.assets.some(a => a === 'alpha' || a === 'tao') && e.from && e.to && e.from !== e.to);
+      const alphaCount = validEdges.filter(e => e.assets.includes('alpha')).length;
+      const taoCount = validEdges.filter(e => e.assets.includes('tao')).length;
+      return { debug, edgeCount: validEdges.length, alphaCount, taoCount };
     }, netuid);
-    if (!result.debug || result.debug.edges !== result.alphaCount) {
-      throw new Error('Subnet '+netuid+' displays '+result.debug?.edges+' links, expected '+result.alphaCount+' Alpha-only links');
+    if (!result.debug || result.debug.edges !== result.edgeCount) {
+      throw new Error('Subnet '+netuid+' displays '+result.debug?.edges+' links, expected '+result.edgeCount+' Alpha + TAO links');
     }
-    const maxNodes = 250 + result.alphaCount * 2 + 5;
+    const shownAlpha = result.debug.relations.filter(e => e.assets.includes('alpha')).length;
+    const shownTao = result.debug.relations.filter(e => e.assets.includes('tao')).length;
+    if (shownAlpha !== result.alphaCount || shownTao !== result.taoCount) {
+      throw new Error('Subnet '+netuid+' relation assets mismatch: Alpha '+shownAlpha+'/'+result.alphaCount+', TAO '+shownTao+'/'+result.taoCount);
+    }
+    const maxNodes = 250 + result.edgeCount * 2 + 5;
     if (result.debug.nodes.length > maxNodes) {
-      throw new Error('Subnet '+netuid+' still includes non-Alpha transfer counterparties: '+result.debug.nodes.length+' nodes (limit '+maxNodes+')');
+      throw new Error('Subnet '+netuid+' has unexpected transfer counterparties: '+result.debug.nodes.length+' nodes (limit '+maxNodes+')');
     }
-    checked.push({ subnet: netuid, alphaEdges: result.alphaCount, nodes: result.debug.nodes.length });
+    checked.push({ subnet: netuid, alphaEdges: result.alphaCount, taoEdges: result.taoCount, nodes: result.debug.nodes.length });
   }
   await page.locator('#subnet').selectOption('1');
   await page.locator('.holder-row').first().click();
