@@ -113,7 +113,7 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn('id="selection"', html)
         self.assertIn('id="holder-filter"', html)
         self.assertIn('id="holder-sort"', html)
-        self.assertNotRegex(html, r"#map\\s*\\{[^}]*border-radius:50%")
+        self.assertNotRegex(html, r"#map\s*\{[^}]*border-radius:50%")
         self.assertNotIn("Math.PI*(3-Math.sqrt(5))", html)
 
     def test_map_uses_compact_group_layout_and_visible_transfer_edges(self):
