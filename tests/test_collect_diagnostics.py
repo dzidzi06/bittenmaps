@@ -151,3 +151,20 @@ class MapRenderingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FullHolderKnowledgeTests(unittest.TestCase):
+    def test_full_holder_addresses_include_small_holders_beyond_display_limit(self):
+        source = Path("collect.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "full_holder_addresses")
+        namespace = {"math": __import__("math")}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "collect.py", "exec"), namespace)
+        rows = {f"holder-{i}": 1001-i for i in range(1001)}
+        rows.update({"zero": 0, "invalid": float("nan")})
+        holders = namespace["full_holder_addresses"](rows)
+        self.assertEqual(len(holders), 1001)
+        self.assertIn("holder-1000", holders)
+        self.assertNotIn("zero", holders)
+        self.assertNotIn("invalid", holders)
+        self.assertEqual(holders, sorted(holders))

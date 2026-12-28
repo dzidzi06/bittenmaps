@@ -106,7 +106,17 @@ def normalized_transfer(row, leg, leg_index):
     params = leg.get("params") or {}
     if not isinstance(params, dict):
         return None
-    if not (call.startswith("transfer") or call in {"transfer_keep_alive", "transfer_allow_death"}):
+    # TaoSwap call names are normalized identifiers: only explicit direct
+    # balance/alpha transfer calls are accepted; broad startswith("transfer")
+    # can classify governance or staking actions as wallet-to-wallet edges.
+    tao_calls = {"transfer", "transfer_keep_alive", "transfer_allow_death", "transfer_all"}
+    alpha_calls = {"transfer_stake", "transfer_stake_limit"}
+    if module == "balances" and call not in tao_calls:
+        return None
+    if module in {"subtensormodule", "subtensor_module"} and call not in alpha_calls:
+        return None
+    if not ((module == "balances" and call in tao_calls)
+            or (module in {"subtensormodule", "subtensor_module"} and call in alpha_calls)):
         return None
     source = params.get("from") or row.get("signer")
     target = params.get("to") or params.get("destination") or params.get("destination_coldkey")
@@ -159,6 +169,23 @@ def add_edge(edges, netuid, transfer):
         edge["last_block"], edge["last_time"] = transfer["block"], transfer["time"]
 
 
+
+def merge_edge_history(previous, delta):
+    """Merge aggregate edges from disjoint block windows."""
+    rows={}
+    for row in [*previous,*delta]:
+        pair=tuple(sorted((row.get("from"),row.get("to"))))
+        if not all(pair) or pair[0]==pair[1]: continue
+        first,last=int(row.get("first_block") or 0),int(row.get("last_block") or 0)
+        item=rows.get(pair)
+        if item is None:
+            rows[pair]={"from":pair[0],"to":pair[1],"transfer_count":int(row.get("transfer_count") or 0),"assets":set(row.get("assets") or []),"first_block":first,"last_block":last,"first_time":row.get("first_time"),"last_time":row.get("last_time")}
+        else:
+            item["transfer_count"]+=int(row.get("transfer_count") or 0);item["assets"].update(row.get("assets") or [])
+            if first and (not item["first_block"] or first<item["first_block"]):item["first_block"],item["first_time"]=first,row.get("first_time")
+            if last>=item["last_block"]:item["last_block"],item["last_time"]=last,row.get("last_time")
+    return sorted(({**v,"assets":sorted(v["assets"])} for v in rows.values()),key=lambda r:(-r["transfer_count"],r["from"],r["to"]))
+
 def main():
     index = json.loads((DATA_ROOT / "index.json").read_text(encoding="utf-8"))
     subnet_rows = index.get("subnets", [])
@@ -173,11 +200,24 @@ def main():
             holders_by_subnet[netuid] = set()
             continue
         rows = json.loads((DATA_ROOT / f"{netuid}.json").read_text(encoding="utf-8"))
-        addresses = {h["address"] for h in rows if isinstance(h, dict) and h.get("address") and h.get("kind") != "aggregate"}
+        full_addresses_path = DATA_ROOT / "holder-addresses" / f"{netuid}.json"
+        if full_addresses_path.exists():
+            addresses = set(json.loads(full_addresses_path.read_text(encoding="utf-8")))
+        else:
+            # Older snapshots do not establish whether a non-displayed address
+            # is a holder; retain displayed addresses only and report coverage unknown.
+            addresses = {h["address"] for h in rows if isinstance(h, dict) and h.get("address") and h.get("kind") != "aggregate"}
         holders_by_subnet[netuid] = addresses
         for address in addresses:
             subnets_by_address[address].add(netuid)
 
+    previous={}; event_ids={}
+    for n in verified:
+        try: previous[n]=json.loads((OUTPUT_ROOT/f"{n}.json").read_text(encoding="utf-8"))
+        except (OSError,ValueError): previous[n]={}
+        try: event_ids[n]=set(json.loads((OUTPUT_ROOT/"events"/f"{n}.json").read_text(encoding="utf-8")))
+        except (OSError,ValueError): event_ids[n]=set()
+    previous_heads={n:int((previous[n].get("coverage") or {}).get("to_block") or 0) for n in verified}
     session = requests.Session()
     # Bounded recent history avoids the API's expensive full-chain offset scan.
     all_rows = []
@@ -187,6 +227,7 @@ def main():
 
     edges = defaultdict(dict)
     seen_transfers = set()
+    continuity={n:(not previous_heads[n] or stats["from_block"]<=previous_heads[n]+1) for n in verified}
     for row in all_rows:
         for leg, leg_index in transfer_legs(row):
             transfer = normalized_transfer(row, leg, leg_index)
@@ -200,6 +241,8 @@ def main():
             else:
                 candidates = transfer["netuids"]
             for netuid in candidates:
+                if netuid not in event_ids or transfer["block"]<=previous_heads[netuid] or transfer["identity"] in event_ids[netuid]: continue
+                event_ids[netuid].add(transfer["identity"])
                 holders = holders_by_subnet.get(netuid, set())
                 if transfer["asset"] == "tao":
                     relevant = transfer["from"] in holders or transfer["to"] in holders
@@ -211,32 +254,28 @@ def main():
                     add_edge(edges, netuid, transfer)
 
     updated = datetime.now(timezone.utc).isoformat()
-    OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
+    (OUTPUT_ROOT / "events").mkdir(parents=True,exist_ok=True)
     for netuid in verified:
-        records = []
-        for edge in edges.get(netuid, {}).values():
-            edge.pop("_seen", None)
-            edge["assets"] = sorted(edge["assets"])
-            records.append(edge)
-        records.sort(key=lambda e: (-e["transfer_count"], e["from"], e["to"]))
-        document = {
-            "version": 2, "netuid": netuid, "updated": updated, "complete": True,
-            "source": "taoswap",
-            "coverage": {
-                "tao": {"complete": True, "scope": "latest_transfers", "window_limit": stats["window_limit"], "from_block": stats["from_block"], "to_block": head, "complete_from_genesis": False},
-                "alpha_source_subnet": {"complete": True, "scope": "latest_transfers", "window_limit": stats["window_limit"], "from_block": stats["from_block"], "to_block": head, "complete_from_genesis": False},
-                "historical_start_verified": False,
-            },
-            "stats": {"extrinsics_scanned": stats["rows"], "block_ranges_verified": stats["ranges"], "linked_pairs": len(records)},
-            "edges": records,
-        }
-        (OUTPUT_ROOT / f"{netuid}.json").write_text(json.dumps(document, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    manifest = {
-        "version": 2, "updated": updated, "source": "taoswap", "complete": True,
-        "subnets": len(verified), "head_block": head,
-        "coverage": {"scope": "latest_transfers", "window_limit": stats["window_limit"], "from_block": stats["from_block"], "to_block": head, "historical_start_verified": False},
-        "stats": {"extrinsics_scanned": stats["rows"], "available_rows": stats["available_rows"], "block_ranges_verified": stats["ranges"], "unique_transfers": len(seen_transfers)},
-    }
+        delta=[]
+        for edge in edges.get(netuid,{}).values():
+            edge.pop("_seen",None);edge["assets"]=sorted(edge["assets"]);delta.append(edge)
+        oldcov=previous[netuid].get("coverage") or {}
+        records=merge_edge_history(previous[netuid].get("edges",[]),delta)
+        doc={"version":3,"netuid":netuid,"updated":updated,"complete":True,"source":"taoswap",
+             "coverage":{"tao":{"complete":True,"scope":"cumulative_since_observed_start","window_limit":stats["window_limit"],"from_block":stats["from_block"],"to_block":head,"complete_from_genesis":False},
+                         "alpha_source_subnet":{"complete":True,"scope":"cumulative_since_observed_start","window_limit":stats["window_limit"],"from_block":stats["from_block"],"to_block":head,"complete_from_genesis":False},
+                         "historical_start_verified":False,"history_start_block":oldcov.get("history_start_block",oldcov.get("from_block",stats["from_block"])),
+                         "continuity_verified":bool(oldcov.get("continuity_verified",not previous_heads[netuid])) and continuity[netuid]},
+             "stats":{"extrinsics_scanned_latest_window":stats["rows"],"cumulative_event_ids":len(event_ids[netuid]),"linked_pairs":len(records)},"edges":records}
+        (OUTPUT_ROOT/f"{netuid}.json").write_text(json.dumps(doc,separators=(",",":"),ensure_ascii=False),encoding="utf-8")
+        (OUTPUT_ROOT/"events"/f"{netuid}.json").write_text(json.dumps(sorted(event_ids[netuid]),separators=(",",":")),encoding="utf-8")
+    oldmanifest={}
+    try: oldmanifest=json.loads((OUTPUT_ROOT/"index.json").read_text(encoding="utf-8"))
+    except (OSError,ValueError): pass
+    starts=[(previous[n].get("coverage") or {}).get("history_start_block",(previous[n].get("coverage") or {}).get("from_block",stats["from_block"])) for n in verified]
+    manifest={"version":3,"updated":updated,"source":"taoswap","complete":True,"subnets":len(verified),"head_block":head,
+      "coverage":{"scope":"cumulative_since_observed_start","window_limit":10000,"from_block":min(starts),"latest_window_from_block":stats["from_block"],"to_block":head,"historical_start_verified":False,"continuity_verified":all(bool((previous[n].get("coverage") or {}).get("continuity_verified",not previous_heads[n])) and continuity[n] for n in verified)},
+      "stats":{"extrinsics_scanned_latest_window":stats["rows"],"available_rows":stats["available_rows"],"unique_transfers_latest_window":len(seen_transfers),"previous_head_block":oldmanifest.get("head_block")}}
     (OUTPUT_ROOT / "index.json").write_text(json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"TaoSwap: {stats['rows']} extrinsics scanned across {stats['ranges']} complete ranges; {len(seen_transfers)} unique transfer legs; {len(verified)} subnets.")
 

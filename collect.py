@@ -99,6 +99,13 @@ def serialize_holders(stakes):
     return holders, summary
 
 
+def full_holder_addresses(stakes):
+    """Return compact, exact positive-balance holder knowledge independent of display cap."""
+    return sorted(a for a, value in stakes.items()
+                  if isinstance(a, str) and a and isinstance(value, (int, float))
+                  and math.isfinite(value) and value > 0)
+
+
 def main():
     subtensor = bt.Subtensor(network=NETWORK)
     block = subtensor.substrate.get_chain_head()
@@ -202,6 +209,12 @@ def main():
     wallet_index = defaultdict(list)
     for netuid in sorted(names):
         holders, summary = serialize_holders(stakes[netuid])
+        # Preserve compact knowledge of every current holder, including those
+        # folded into __OTHER_HOLDERS__, for transfer attribution.
+        address_root = "public/data/holder-addresses"
+        os.makedirs(address_root, exist_ok=True)
+        with open(f"{address_root}/{netuid}.json", "w", encoding="utf-8") as f:
+            json.dump(full_holder_addresses(stakes[netuid]), f, separators=(",", ":"), ensure_ascii=False)
         owner_coldkey = owner_coldkeys.get(netuid)
         if owner_coldkey:
             for holder in holders:
