@@ -57,7 +57,11 @@ jobs:
               if manifest.get("source") == "taoswap":
                   for key in ("tao", "alpha_source_subnet"):
                       coverage = data["coverage"][key]
-                      if coverage.get("complete") is not True or coverage.get("scope") != "latest_transfers" or int(coverage.get("from_block", 0)) <= 0:
+                      if coverage.get("complete") is not True or coverage.get("scope") != "latest_transfers" or int(coverage.get("from_block", 0)) < 0 or int(coverage.get("to_block", 0)) < int(coverage.get("from_block", 0)):
+                          raise SystemExit(f"Subnet {subnet['netuid']}: invalid TaoSwap coverage")
+                      manifest_coverage = manifest.get("coverage", {})
+                      if int(coverage.get("from_block", -1)) != int(manifest_coverage.get("from_block", -2)) or int(coverage.get("to_block", -1)) != int(manifest_coverage.get("to_block", -2)):
+                          raise SystemExit(f"Subnet {subnet['netuid']}: subnet coverage does not match manifest")
                           raise SystemExit(f"Subnet {subnet['netuid']}: invalid TaoSwap coverage")
               checked += 1
           if checked != manifest.get("subnets"):
