@@ -46,11 +46,12 @@ function clusterize(holders,data,netuid){
  const taoOK=isTao&&tc?.complete===true&&ac?.complete===true&&accepted.has(tc.scope)&&accepted.has(ac.scope)&&Number(tc.from_block)>0&&Number(ac.from_block)>0;
  const legacyOK=!isTao&&tc?.complete_from_genesis===true&&ac?.complete_from_genesis===true&&Number(tc.from_height)===0&&Number(ac.from_height)===0;
  if(!data||data.complete!==true||Number(data.netuid)!==Number(netuid)||!Array.isArray(data.edges)||(!taoOK&&!legacyOK))return false;
- const addresses=new Set(holders.filter(h=>h.kind!=='aggregate'&&h.address).map(h=>h.address)),parent=new Map();
- for(const e of data.edges){if(!Array.isArray(e.assets)||!e.assets.includes('alpha')||!e.from||!e.to||e.from===e.to)continue;parent.set(e.from,e.from);parent.set(e.to,e.to);}
+ const parent=new Map();
+ const validEdges=data.edges.filter(e=>Array.isArray(e.assets)&&e.assets.some(a=>a==='alpha'||a==='tao')&&e.from&&e.to&&e.from!==e.to);
+ for(const e of validEdges)if(e.assets.includes('alpha')){parent.set(e.from,e.from);parent.set(e.to,e.to);}
  const find=a=>{let p=a;while(parent.get(p)!==p)p=parent.get(p);while(parent.get(a)!==a){const n=parent.get(a);parent.set(a,p);a=n;}return p;};
  const union=(a,b)=>{const x=find(a),y=find(b);if(x!==y)parent.set(y,x);};
- for(const e of data.edges){if(!Array.isArray(e.assets)||!e.assets.includes('alpha'))continue;if(!e.from||!e.to||e.from===e.to)continue;edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets:e.assets});union(e.from,e.to);}
+ for(const e of validEdges){const assets=e.assets.filter(a=>a==='alpha'||a==='tao');edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets});if(assets.includes('alpha'))union(e.from,e.to);}
  const groups=new Map();for(const a of parent.keys()){const root=find(a);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(a);}
  let ci=0;for(const [root,members] of groups){if(members.length<2)continue;const color=palette[ci++%palette.length];for(const a of members){components.set(a,root);colors.set(a,color);componentSizes.set(a,members.length);}}
  return true;
@@ -104,7 +105,7 @@ function layout(){
   for(const n of nodes){const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;if(d>limit){n.x=cx+dx/d*limit;n.y=cy+dy/d*limit;}}
  }
  resize();
- window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id}))});
+ window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id}))});
 }
 let introFrame=0;
 function startIntroAnimation(){
@@ -143,7 +144,7 @@ function startIntroAnimation(){
 function drawBubble(n){ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=n.fill;ctx.globalAlpha=n.kind==='unknown_counterparty'?.65:.96;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=n.address===selected?3:1.2;ctx.strokeStyle=n.address===selected?'#fff':(n.id.startsWith('solo:')?'#91a7c7':'rgba(255,255,255,.82)');ctx.stroke();if(n.kind==='transfer_only'||n.kind==='unknown_counterparty'||n.kind==='hidden_holder'){ctx.beginPath();ctx.arc(n.x,n.y,n.r+3,0,Math.PI*2);ctx.strokeStyle=n.kind==='hidden_holder'?'#86b4ff':'#e3b777';ctx.lineWidth=1.5;ctx.stroke();}if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}}
 function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(transform.x,transform.y);ctx.scale(transform.k,transform.k);
  // Les clusters sont identifiés par la couleur des détenteurs et les transferts observés ; aucun cadre artificiel n'est dessiné.
- const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));ctx.globalAlpha=.78;ctx.lineWidth=Math.max(.65,1/transform.k);for(const e of edges){const a=lookup.get(e.from),b=lookup.get(e.to);if(!a||!b)continue;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=colors.get(a.address)||'#759dd7';ctx.stroke();}ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
+ const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));ctx.globalAlpha=.82;ctx.lineWidth=Math.max(.8,1.15/transform.k);for(const e of edges){const a=lookup.get(e.from),b=lookup.get(e.to);if(!a||!b)continue;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);const hasAlpha=e.assets.includes('alpha'),hasTao=e.assets.includes('tao');ctx.setLineDash(hasAlpha&&hasTao?[4/transform.k,3/transform.k]:hasTao?[6/transform.k,4/transform.k]:[]);ctx.strokeStyle=hasAlpha&&hasTao?'#f2c36b':hasTao?'#e3a34d':(colors.get(a.address)||colors.get(b.address)||'#38b9a7');ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
 function selectedDetails(n){selected=n.address;const h=n.data,kind=h.kind==='transfer_only'?'Adresse intermédiaire observée':h.kind==='unknown_counterparty'?'Contrepartie non qualifiée':h.kind==='aggregate'?'Détenteurs agrégés':'Détenteur actuel',links=edges.filter(e=>e.from===n.address||e.to===n.address).length,cluster=componentSizes.get(n.address)||1;$('selection').innerHTML='<b>'+kind+'</b><div class="address">'+(h.address||'')+'</div><div class="detail-grid"><div class="detail-stat"><small>Stake Alpha</small><b>'+(h.stake>0?fmt.format(h.stake):'Non disponible')+'</b></div><div class="detail-stat"><small>Part du subnet</small><b>'+(h.share>0?fmt.format(h.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Adresses du groupe</small><b>'+cluster+'</b></div><div class="detail-stat"><small>Transferts observés</small><b>'+links+'</b></div></div>';draw();document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));}
 function renderList(){const root=$('holder-list');root.replaceChildren();let list=nodes.filter(n=>n.address&&n.kind!=='aggregate');const sort=$('holder-sort').value,q=$('holder-filter').value.trim().toLowerCase();list.sort((a,b)=>sort==='address'?a.address.localeCompare(b.address):sort==='cluster'?(Number(!a.id.startsWith('solo:'))-Number(!b.id.startsWith('solo:'))||b.stake-a.stake):sort==='share'?b.share-a.share:b.stake-a.stake);$('list-count').textContent=fmtInt.format(list.length)+' adresses individuelles';for(const n of list){if(q&&!n.address.toLowerCase().includes(q))continue;const row=document.createElement('button');row.type='button';row.className='holder-row';row.dataset.address=n.address;const dot=document.createElement('i');dot.className='holder-dot';dot.style.background=n.fill;const main=document.createElement('span');main.className='holder-main';const a=document.createElement('span');a.className='holder-address';a.textContent=n.address;const m=document.createElement('span');m.className='holder-meta';m.textContent=n.id.startsWith('solo:')?'Aucun transfert direct identifié':'Groupe · '+(componentSizes.get(n.address)||1)+' adresses';const amount=document.createElement('span');amount.className='holder-amount';amount.textContent=n.stake>0?short(n.stake)+' α':'—';main.append(a,m);row.append(dot,main,amount);row.addEventListener('click',()=>{selectedDetails(n);const sx=n.x*transform.k+transform.x,sy=n.y*transform.k+transform.y;zoomAt(sx,sy,Math.max(1.7,transform.k));});root.append(row);}}
 function zoomAt(sx,sy,k){const next=Math.max(.35,Math.min(7,k)),wx=(sx-transform.x)/transform.k,wy=(sy-transform.y)/transform.k;transform.k=next;transform.x=sx-wx*next;transform.y=sy-wy*next;draw();}
@@ -167,8 +168,8 @@ async function showDetail(netuid,address=null){
   if(token!==requestId)return;
   const valid=clusterize(holders,td,s.netuid);
   const holderByAddress=new Map(holders.filter(h=>h.address).map(h=>[h.address,h]));
-  const alphaEdges=(td?.edges||[]).filter(e=>Array.isArray(e.assets)&&e.assets.includes('alpha')&&e.from&&e.to&&e.from!==e.to);
-  const endpoints=new Set(alphaEdges.flatMap(e=>[e.from,e.to]));
+  const visibleEdges=valid?(td.edges||[]).filter(e=>Array.isArray(e.assets)&&e.assets.some(a=>a==='alpha'||a==='tao')&&e.from&&e.to&&e.from!==e.to):[];
+  const endpoints=new Set(visibleEdges.flatMap(e=>[e.from,e.to]));
   const visibleSet=new Set(visible.map(h=>h.address));
   const connectedHidden=holders.filter(h=>h.address&&!visibleSet.has(h.address)&&endpoints.has(h.address)).map(h=>({...h,kind:'hidden_holder'}));
   const mapIntermediates=[...endpoints].filter(a=>!holderByAddress.has(a)).map(a=>({address:a,stake:0,share:0,kind:'unknown_counterparty'}));
@@ -178,7 +179,7 @@ async function showDetail(netuid,address=null){
   const coverage=td?.coverage?.tao?.scope==='cumulative_since_observed_start'?'cumulative depuis le début observé, pas depuis la genèse':'fenêtre de collecte disponible';
   $('map-count').textContent=fmtInt.format(nodes.length)+' nœuds affichés · '+fmtInt.format(edges.length)+' transferts reliés';
   $('info').innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+fmtInt.format(visible.length)+' portefeuilles affichés (Top '+limit+') · '+fmt.format(s.total_stake||0)+' Alpha<br>'+(valid?'Transferts chargés depuis '+source+' ('+coverage+').':'Relations non affichées : historique absent, incomplet ou non vérifié.')+'<br>Les liens indiquent des transferts observés, pas une preuve de contrôle commun.';
-  $('legend').innerHTML='<span><i class="dot" style="background:#38b9a7"></i>Détenteurs reliés par transfert</span><span><i class="dot" style="background:#4f8fe8"></i>Aucun lien direct identifié</span><span><i class="dot" style="background:#e3b777"></i>Adresse intermédiaire</span>';
+  $('legend').innerHTML='<span><i class="dot" style="background:#38b9a7"></i>Transfert Alpha · cluster</span><span><i class="dot" style="background:#e3a34d"></i>Transfert TAO · pointillé</span><span><i class="dot" style="background:#f2c36b"></i>Relation TAO + Alpha</span><span><i class="dot" style="background:#4f8fe8"></i>Aucun lien direct identifié</span><span><i class="dot" style="background:#e3b777"></i>Contrepartie externe</span>';
   if(address){const n=nodes.find(x=>x.address===address);if(n)selectedDetails(n);}
  }catch(e){if(token===requestId)$('info').textContent='Impossible de charger ce subnet : '+e.message;}
 }
