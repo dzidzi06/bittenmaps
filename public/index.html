@@ -205,7 +205,7 @@ function tickPhysics(dt){
         if(dist2<min*min){
           let dist=Math.sqrt(dist2);
           if(dist<.01){dx=.01;dy=.01;dist=.014;}
-          const push=(min-dist)/dist*.42;
+          const push=(min-dist)/dist*.24;
           if(!b.dragging){b.vx+=dx*push*.5;b.vy+=dy*push*.5;}
           a.vx-=dx*push*.5;a.vy-=dy*push*.5;
         }
@@ -231,11 +231,10 @@ function tickPhysics(dt){
   for(const n of mapNodes){
     if(n.dragging)continue;
     const cx=width/2,cy=height/2;
-    n.vx+=(cx-n.x)*.000035*step;n.vy+=(cy-n.y)*.000035*step;
-    n.vx+=Math.sin((lastFrame*.00025)+(n.phase||0))*.006*step;
-    n.vy+=Math.cos((lastFrame*.00023)+(n.phase||0))*.006*step;
-    const damping=Math.pow(.972,step);n.vx*=damping;n.vy*=damping;
-    const maxSpeed=1.15,speed=Math.hypot(n.vx,n.vy);
+    n.vx+=(cx-n.x)*.000018*step;n.vy+=(cy-n.y)*.000018*step;
+    // Remove perpetual idle wobble: wallets settle so they can be selected reliably.
+    const damping=Math.pow(.91,step);n.vx*=damping;n.vy*=damping;
+    const maxSpeed=.34,speed=Math.hypot(n.vx,n.vy);
     if(speed>maxSpeed){n.vx=n.vx/speed*maxSpeed;n.vy=n.vy/speed*maxSpeed;}
     n.x+=n.vx*step;n.y+=n.vy*step;
     const margin=n.r+3;
@@ -499,8 +498,8 @@ function handlePointerMove(event){
   const dx=p.x-mapGesture.last.x,dy=p.y-mapGesture.last.y;
   if(mapGesture.type==='bubble'){
     const n=mapGesture.node;n.x+=(dx/mapTransform.k);n.y+=(dy/mapTransform.k);
-    n.vx=dx/mapTransform.k*.22;n.vy=dy/mapTransform.k*.22;
-    mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>9;
+    n.vx=dx/mapTransform.k*.06;n.vy=dy/mapTransform.k*.06;
+    mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>12;
   }else if(mapGesture.type==='pan'){
     mapTransform.x+=dx;mapTransform.y+=dy;
     mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>9;
