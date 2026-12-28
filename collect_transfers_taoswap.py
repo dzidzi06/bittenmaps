@@ -48,7 +48,7 @@ def request_page(session, params, label):
 
 
 def fetch_range(session, start, end, rows_out, stats):
-    """Fetch a closed block interval; recursively split if API totals are capped/estimated."""
+    """Fetch a closed block interval; split only when the API offset cap is reached."""
     params = {
         "category": "transfers",
         "success": "true",
@@ -62,29 +62,38 @@ def fetch_range(session, start, end, rows_out, stats):
     first = request_page(session, params, label)
     pagination = first["pagination"]
     total = int(pagination.get("total_count", 0))
-    reachable = int(pagination.get("reachable_count", 0))
-    approximate = pagination.get("total_count_approximate") is True
-    if total > reachable or approximate or total > 10000:
+    reachable = int(pagination.get("reachable_count", total))
+    has_next = pagination.get("has_next") is True
+
+    # TaoSwap may mark totals approximate even when the complete result set
+    # for this block interval is reachable. Approximation alone is not a
+    # reason to split: that caused an exponential number of tiny requests.
+    if total > 10000 or reachable < total or (has_next and reachable >= 10000):
         if start >= end:
-            raise RuntimeError(f"{label}: total remains capped/approximate at a single block")
+            raise RuntimeError(f"{label}: API offset cap reached at a single block")
         middle = (start + end) // 2
         fetch_range(session, start, middle, rows_out, stats)
         fetch_range(session, middle + 1, end, rows_out, stats)
         return
-    if reachable != total:
-        raise RuntimeError(f"{label}: incomplete pagination window ({reachable}/{total})")
-    pages = int(pagination.get("total_pages", 1))
-    if pages < 1:
-        pages = 1
+
     page_rows = list(first["results"])
-    for page in range(2, pages + 1):
+    page = 1
+    while pagination.get("has_next") is True:
+        page += 1
         next_params = dict(params, page=page)
         payload = request_page(session, next_params, label)
-        page_rows.extend(payload["results"])
-        if payload["pagination"].get("page") != page:
+        if int(payload["pagination"].get("page", page)) != page:
             raise RuntimeError(f"{label}: page number mismatch")
-    if len(page_rows) != total:
-        raise RuntimeError(f"{label}: received {len(page_rows)} rows, expected {total}")
+        page_rows.extend(payload["results"])
+        pagination = payload["pagination"]
+        if page > 10000:
+            raise RuntimeError(f"{label}: pagination safety limit exceeded")
+
+    if len(page_rows) != reachable:
+        raise RuntimeError(f"{label}: received {len(page_rows)} rows, API reports {reachable} reachable")
+    if total > reachable:
+        raise RuntimeError(f"{label}: incomplete pagination window ({reachable}/{total})")
+
     for row in page_rows:
         if not row.get("is_final") or row.get("success") is not True:
             continue
@@ -93,7 +102,6 @@ def fetch_range(session, start, end, rows_out, stats):
     stats["rows"] += len(page_rows)
     if stats["ranges"] % 20 == 0:
         print(f"Validated {stats['ranges']} block ranges; {stats['rows']} extrinsics scanned", flush=True)
-
 
 def transfer_legs(row):
     """Yield normalized transfer calls, including successful calls inside Utility batches."""
