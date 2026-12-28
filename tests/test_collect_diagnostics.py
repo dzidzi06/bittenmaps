@@ -133,10 +133,13 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("cumulative depuis le début observé, pas depuis la genèse", html)
         self.assertIn("Les liens indiquent des transferts observés, pas une preuve de contrôle commun.", html)
 
-    def test_alpha_map_ignores_tao_only_transfer_edges(self):
+    def test_map_displays_tao_and_alpha_edges_but_clusters_only_alpha(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
-        self.assertIn("!Array.isArray(e.assets)||!e.assets.includes('alpha')", html)
-        self.assertIn("edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets:e.assets})", html)
+        self.assertIn("e.assets.some(a=>a==='alpha'||a==='tao')", html)
+        self.assertIn("edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets})", html)
+        self.assertIn("if(assets.includes('alpha'))union(e.from,e.to)", html)
+        self.assertIn("Transfert TAO · pointillé", html)
+        self.assertIn("Transfert Alpha · cluster", html)
 
     def test_map_has_search_selection_pan_and_zoom(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
