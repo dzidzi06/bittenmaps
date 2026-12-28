@@ -143,6 +143,14 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("Transfert TAO · pointillé", html)
         self.assertIn("Transfert Alpha · cluster", html)
 
+    def test_transfer_data_uses_versioned_urls_and_fresh_index_headers(self):
+        html = Path("public/index.html").read_text(encoding="utf-8")
+        headers = Path("public/_headers").read_text(encoding="utf-8")
+        self.assertIn("json('/data/transfers/index.json')", html)
+        self.assertIn("encodeURIComponent(transferIndex.updated)", html)
+        self.assertIn("/data/transfers/index.json", headers)
+        self.assertIn("no-store, must-revalidate", headers)
+
     def test_map_keeps_alpha_clusters_readable_and_exposes_tao_as_a_separate_layer(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
         self.assertIn('id="toggle-tao"', html)
