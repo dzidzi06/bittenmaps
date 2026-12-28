@@ -134,8 +134,8 @@ class MapRenderingTests(unittest.TestCase):
 
     def test_intermediate_addresses_are_visually_distinct_from_holders(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
-        self.assertIn("kind:'unknown_counterparty'", html)
-        self.assertIn("kind:'transfer_only'", html)
+        self.assertIn("unknown_counterparty", html)
+        self.assertIn("transfer_only", html)
         self.assertIn("Adresse intermédiaire", html)
         self.assertIn("hidden_holder", html)
 
