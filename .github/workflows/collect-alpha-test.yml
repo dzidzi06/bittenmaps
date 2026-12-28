@@ -39,4 +39,6 @@ jobs:
             exit 0
           fi
           git commit -m "Backfill subnet Alpha transfer history for TEST"
+          git fetch origin bittenmaps-redesign
+          git rebase origin/bittenmaps-redesign
           git push origin HEAD:bittenmaps-redesign
