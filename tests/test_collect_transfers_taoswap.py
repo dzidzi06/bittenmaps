@@ -76,7 +76,7 @@ class TaoSwapNormalizationTests(unittest.TestCase):
             def get(self, url, params, timeout):
                 self.calls.append(dict(params))
                 rows = [{"block": 8, "idx": 1, "hash": "0xalpha", "module": "SubtensorModule",
-                         "call": "transfer_stake", "success": True, "signer": "A",
+                         "call": "transfer_stake", "success": True, "is_final": True, "signer": "A",
                          "params": {"from": "A", "to": "B", "origin_netuid": 64}}] if params["call"] == "transfer_stake" else []
                 return Response({"results": rows, "pagination": {"total_count": len(rows), "has_next": False}})
 
