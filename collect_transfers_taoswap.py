@@ -22,6 +22,7 @@ OUTPUT_ROOT = DATA_ROOT / "transfers"
 PAGE_SIZE = 1000
 MAX_RETRIES = 6
 REQUEST_DELAY = 0.21
+ALPHA_LOOKBACK_BLOCKS = 650_000  # approximately 90 days at Bittensor's block cadence
 MIN_SPLIT_WIDTH = 1
 
 
@@ -296,8 +297,9 @@ def main():
     fetch_recent(session, all_rows, stats)
     head = stats["to_block"]
     alpha_stats = {}
+    alpha_from_block = max(0, head - ALPHA_LOOKBACK_BLOCKS)
     for netuid in verified:
-        alpha_rows, alpha_stats[netuid] = fetch_alpha_history(session, netuid, 0, head)
+        alpha_rows, alpha_stats[netuid] = fetch_alpha_history(session, netuid, alpha_from_block, head)
         all_rows.extend(alpha_rows)
         print(f"Subnet {netuid}: {alpha_stats[netuid]['rows']} Alpha transfer extrinsics "
               f"from block {alpha_stats[netuid]['from_block'] or '—'} to {head}.", flush=True)
@@ -351,7 +353,7 @@ def main():
         history_start=min(int(x) for x in [oldcov.get("history_start_block",oldcov.get("from_block",stats["from_block"])), alpha_start, stats["from_block"]] if x)
         doc={"version":3,"netuid":netuid,"updated":updated,"complete":True,"source":"taoswap",
              "coverage":{"tao":{"complete":True,"scope":"cumulative_since_observed_start","window_limit":stats["window_limit"],"from_block":stats["from_block"],"to_block":head,"complete_from_genesis":False},
-                         "alpha_source_subnet":{"complete":True,"scope":"cumulative_since_observed_start","window_limit":10000,"from_block":alpha_start,"to_block":head,"ranges_scanned":alpha_window["ranges"],"rows_scanned":alpha_window["rows"],"available_rows":alpha_window["available_rows"],"complete_from_genesis":False},
+                         "alpha_source_subnet":{"complete":True,"scope":"cumulative_since_observed_start","window_limit":10000,"query_from_block":alpha_from_block,"from_block":alpha_start,"to_block":head,"ranges_scanned":alpha_window["ranges"],"rows_scanned":alpha_window["rows"],"available_rows":alpha_window["available_rows"],"lookback_blocks":ALPHA_LOOKBACK_BLOCKS,"complete_from_genesis":False},
                          "historical_start_verified":False,"history_start_block":history_start,
                          "continuity_verified":bool(oldcov.get("continuity_verified",not previous_heads[netuid])) and tao_continuity[netuid] and alpha_continuity[netuid]},
              "stats":{"extrinsics_scanned_latest_window":stats["rows"],"alpha_extrinsics_scanned":alpha_window["rows"],"cumulative_event_ids":len(event_ids[netuid]),"linked_pairs":len(records)},"edges":records}
@@ -363,7 +365,7 @@ def main():
     starts=[(previous[n].get("coverage") or {}).get("history_start_block",(previous[n].get("coverage") or {}).get("from_block",stats["from_block"])) for n in verified]
     manifest={"version":3,"updated":updated,"source":"taoswap","complete":True,"subnets":len(verified),"head_block":head,
       "coverage":{"scope":"cumulative_since_observed_start","window_limit":10000,"from_block":min(starts),"latest_window_from_block":stats["from_block"],"to_block":head,"historical_start_verified":False,"continuity_verified":all(bool((previous[n].get("coverage") or {}).get("continuity_verified",not previous_heads[n])) and tao_continuity[n] and alpha_continuity[n] for n in verified)},
-      "stats":{"extrinsics_scanned_latest_window":stats["rows"],"available_rows":stats["available_rows"],"unique_transfers_latest_window":len(seen_transfers),"alpha_extrinsics_scanned":sum(x["rows"] for x in alpha_stats.values()),"alpha_ranges_scanned":sum(x["ranges"] for x in alpha_stats.values()),"previous_head_block":oldmanifest.get("head_block")}}
+      "stats":{"extrinsics_scanned_latest_window":stats["rows"],"available_rows":stats["available_rows"],"unique_transfers_processed":len(seen_transfers),"alpha_extrinsics_scanned":sum(x["rows"] for x in alpha_stats.values()),"alpha_ranges_scanned":sum(x["ranges"] for x in alpha_stats.values()),"alpha_lookback_blocks":ALPHA_LOOKBACK_BLOCKS,"previous_head_block":oldmanifest.get("head_block")}}
     (OUTPUT_ROOT / "index.json").write_text(json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"TaoSwap: {stats['rows']} extrinsics scanned across {stats['ranges']} complete ranges; {len(seen_transfers)} unique transfer legs; {len(verified)} subnets.")
 
