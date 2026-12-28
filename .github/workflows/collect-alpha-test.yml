@@ -1,0 +1,42 @@
+name: Alpha transfer backfill TEST
+on:
+  push:
+    branches: ["bittenmaps-redesign"]
+    paths:
+      - "collect_transfers_taoswap.py"
+      - ".github/workflows/collect-alpha-test.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bittenmaps-alpha-backfill-test
+  cancel-in-progress: false
+jobs:
+  collect-alpha-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bittenmaps-redesign
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install collector dependency
+        run: pip install "requests>=2.31,<3"
+      - name: Collect subnet-scoped Alpha history from TaoSwap
+        run: python collect_transfers_taoswap.py
+      - name: Save transfer history to TEST branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/transfers
+          if git diff --cached --quiet; then
+            echo "No transfer data changes."
+            exit 0
+          fi
+          git commit -m "Backfill subnet Alpha transfer history for TEST"
+          git push origin HEAD:bittenmaps-redesign
