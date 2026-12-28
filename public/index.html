@@ -32,7 +32,7 @@ footer{padding:0 22px 22px;color:#7789a2;font-size:11px}
 <script>
 const $=id=>document.getElementById(id),select=$('subnet'),canvas=$('map'),ctx=canvas.getContext('2d'),info=$('info');
 const fmt=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}),fmtInt=new Intl.NumberFormat('fr-FR'),short=n=>new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2}).format(Number(n)||0);
-let indexData=null,subnets=new Map(),mode='global',requestId=0,nodes=[],edges=[],components=new Map(),componentSizes=new Map(),colors=new Map(),selected=null,transform={x:0,y:0,k:1},viewport={w:1000,h:760,dpr:1},gesture=null,pointers=new Map(),walletCache=new Map(),detailState=null,showTaoLinks=false;
+let indexData=null,subnets=new Map(),mode='global',requestId=0,nodes=[],edges=[],components=new Map(),componentSizes=new Map(),colors=new Map(),selected=null,transform={x:0,y:0,k:1},viewport={w:1000,h:760,dpr:1},gesture=null,pointers=new Map(),walletCache=new Map(),detailState=null,showTaoLinks=false,layoutGroups=[];
 const clusterColor=i=>'hsl('+((i*137.508+174)%360)+' 66% '+(58+(i%2)*4)+'%)';
 async function json(url){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);viewport={w:Math.max(320,r.width),h:Math.max(420,r.height),dpr};canvas.width=Math.round(viewport.w*dpr);canvas.height=Math.round(viewport.h*dpr);draw();}
@@ -85,78 +85,95 @@ function layout(){
  const cx=w/2,cy=height/2,R=Math.max(120,Math.min(w,height)*.455);
  const hash=s=>{let v=2166136261;for(let i=0;i<s.length;i++){v^=s.charCodeAt(i);v=Math.imul(v,16777619);}return v>>>0;};
  const grouped=new Map();
- for(const n of nodes){if(!n.id.startsWith('solo:')){if(!grouped.has(n.id))grouped.set(n.id,[]);grouped.get(n.id).push(n);}}
- const groups=[...grouped.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+ for(const n of nodes){n.group=null;n.groupKey=null;if(!n.id.startsWith('solo:')){if(!grouped.has(n.id))grouped.set(n.id,[]);grouped.get(n.id).push(n);}}
  const golden=Math.PI*(3-Math.sqrt(5));
- groups.forEach(([id,m],i)=>{
-  const t=(i+1)*golden,rad=groups.length>1?Math.sqrt((i+.5)/groups.length)*R*.68:0;
-  const gx=cx+Math.cos(t)*rad,gy=cy+Math.sin(t)*rad;
-  const spread=Math.min(R*.22,Math.max(15,Math.sqrt(m.length)*9));
-  m.forEach((n,j)=>{const h=hash(n.address||String(j)),ang=(h%100000)/100000*Math.PI*2+j*golden,rr=spread*Math.sqrt((j+.5)/m.length);n.x=gx+Math.cos(ang)*rr;n.y=gy+Math.sin(ang)*rr;n.homeX=gx;n.homeY=gy;});
+ const groups=[...grouped.entries()].map(([id,members])=>({id,members,area:members.reduce((v,n)=>v+n.r*n.r,0)})).sort((a,b)=>b.area-a.area);
+ const maxGroupRadius=Math.max(18,...groups.map(g=>Math.sqrt(g.area)*1.22+10));
+ const step=Math.max(28,Math.min(68,maxGroupRadius*.92+12));
+ layoutGroups=[];
+ groups.forEach((g,i)=>{
+  const angle=i*golden,ring=Math.sqrt(i)*step;
+  g.cx=cx+Math.cos(angle)*ring;g.cy=cy+Math.sin(angle)*ring;
+  g.radius=Math.sqrt(g.area)*1.22+10;
+  g.members.sort((a,b)=>b.r-a.r);
+  g.members.forEach((n,j)=>{
+   const h=hash(n.address||String(j)),a=(h%100000)/100000*Math.PI*2+j*golden;
+   const spread=Math.min(48,Math.max(7,g.radius*.68));
+   const rr=spread*Math.sqrt((j+.5)/g.members.length);
+   n.x=g.cx+Math.cos(a)*rr;n.y=g.cy+Math.sin(a)*rr;
+   n.homeX=g.cx;n.homeY=g.cy;n.group=g;n.groupKey=g.id;
+  });
+  layoutGroups.push(g);
  });
- const solo=nodes.filter(n=>n.id.startsWith('solo:'));
- solo.forEach((n,i)=>{const t=i*golden,h=hash(n.address||n.id),rad=R*.78*Math.sqrt((i+.5)/Math.max(1,solo.length));n.x=cx+Math.cos(t)*rad;n.y=cy+Math.sin(t)*rad;n.homeX=cx;n.homeY=cy;});
- // Résolution des chevauchements par grille spatiale : évite le coût quadratique
- // lorsque les nombreuses contreparties TAO sont ajoutées à la carte.
+ const solo=nodes.filter(n=>!n.group);
+ solo.forEach((n,i)=>{
+  const t=i*golden,h=hash(n.address||n.id),rad=R*.78*Math.sqrt((i+.5)/Math.max(1,solo.length));
+  n.x=cx+Math.cos(t)*rad;n.y=cy+Math.sin(t)*rad;n.homeX=cx;n.homeY=cy;
+ });
+ // Première séparation anti-chevauchement, sans disperser artificiellement les membres d'un même cluster.
  const cellSize=80;
- for(let pass=0;pass<70;pass++){
+ for(let pass=0;pass<72;pass++){
   const grid=new Map();
-  for(let i=0;i<nodes.length;i++){
-   const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+','+gy;
-   if(!grid.has(key))grid.set(key,[]);
-   grid.get(key).push(i);
-  }
-  for(let i=0;i<nodes.length;i++){
-   const a=nodes[i],gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
-   for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
-    const bucket=grid.get((gx+ox)+','+(gy+oy));if(!bucket)continue;
-    for(const j of bucket){
-     if(j<=i)continue;
-     const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,min=a.r+b.r+2;
-     if(d<min){const push=(min-d)*.52,ux=dx/d,uy=dy/d;a.x-=ux*push;a.y-=uy*push;b.x+=ux*push;b.y+=uy*push;}
-    }
-   }
-  }
-  for(const n of nodes){const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;if(d>limit){n.x=cx+dx/d*limit;n.y=cy+dy/d*limit;}}
- }
- resize();
- window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id}))});
-}
-let introFrame=0;
-function startIntroAnimation(){
- if(introFrame)cancelAnimationFrame(introFrame);
- if(nodes.length<2){draw();return;}
- const started=performance.now();let last=started;
- nodes.forEach((n,i)=>{const angle=((i*137.508)%360)*Math.PI/180;n.vx=Math.cos(angle)*(5+(i%7));n.vy=Math.sin(angle)*(5+(i%7));n.phase=i*.73;});
- function tick(now){
-  const dt=Math.min(.032,Math.max(.008,(now-last)/1000));last=now;
-  const cx=viewport.w/2,cy=canvas.clientHeight/2,R=Math.max(120,Math.min(viewport.w,canvas.clientHeight)*.455);
-  const cellSize=84,grid=new Map();
   for(let i=0;i<nodes.length;i++){const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);}
   for(let i=0;i<nodes.length;i++){
    const a=nodes[i],gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
    for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
     const bucket=grid.get((gx+ox)+','+(gy+oy));if(!bucket)continue;
-    for(const j of bucket){if(j<=i)continue;const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,min=a.r+b.r+1.5;if(d>=min)continue;
-     const ux=dx/d,uy=dy/d,shift=(min-d)*.5;a.x-=ux*shift;a.y-=uy*shift;b.x+=ux*shift;b.y+=uy*shift;
-     const rel=(b.vx-a.vx)*ux+(b.vy-a.vy)*uy;if(rel<0){const impulse=-1.72*rel*.5;a.vx-=impulse*ux;a.vy-=impulse*uy;b.vx+=impulse*ux;b.vy+=impulse*uy;}
-    }
+    for(const j of bucket){if(j<=i)continue;const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,min=a.r+b.r+2;if(d<min){const push=(min-d)*.52,ux=dx/d,uy=dy/d;a.x-=ux*push;a.y-=uy*push;b.x+=ux*push;b.y+=uy*push;}}
+   }
+  }
+  for(const n of nodes){const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;if(d>limit){n.x=cx+dx/d*limit;n.y=cy+dy/d*limit;}}
+ }
+ resize();
+ window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id,group:n.groupKey}))});
+}
+let introFrame=0;let introFrame=0;
+function startIntroAnimation(){
+ if(introFrame)cancelAnimationFrame(introFrame);
+ if(nodes.length<2){draw();return;}
+ const started=performance.now();let last=started;
+ nodes.forEach((n,i)=>{const a=((i*137.508)%360)*Math.PI/180;n.vx=Math.cos(a)*(4+(i%5));n.vy=Math.sin(a)*(4+(i%5));n.phase=i*.73;n.dragging=false;});
+ const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
+ const alphaLinks=edges.filter(e=>e.assets.includes('alpha')).map(e=>({a:lookup.get(e.from),b:lookup.get(e.to)})).filter(e=>e.a&&e.b);
+ function tick(now){
+  const dt=Math.min(.025,Math.max(.008,(now-last)/1000));last=now;
+  const cx=viewport.w/2,cy=canvas.clientHeight/2,R=Math.max(120,Math.min(viewport.w,canvas.clientHeight)*.455);
+  // Les transferts Alpha agissent comme des ressorts : les adresses liées restent voisines.
+  for(const e of alphaLinks){
+   const a=e.a,b=e.b,dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,ux=dx/d,uy=dy/d;
+   const target=a.r+b.r+7,force=Math.max(-28,Math.min(28,(d-target)*.72))*dt;
+   if(!a.dragging){a.vx+=ux*force;a.vy+=uy*force;}
+   if(!b.dragging){b.vx-=ux*force;b.vy-=uy*force;}
+  }
+  // Chaque cluster possède son propre centre de gravité : déplacer une bulle entraîne ses voisines.
+  for(const n of nodes){
+   if(n.dragging)continue;
+   if(n.group){n.vx+=(n.group.cx-n.x)*.82*dt;n.vy+=(n.group.cy-n.y)*.82*dt;}
+   else {n.vx+=(cx-n.x)*.035*dt;n.vy+=(cy-n.y)*.035*dt;}
+   const t=now*.00034+(n.phase||0);
+   n.vx+=Math.cos(t)*.48*dt;n.vy+=Math.sin(t*1.17)*.48*dt;
+   n.vx*=Math.pow(.965,dt*60);n.vy*=Math.pow(.965,dt*60);
+   n.x+=n.vx*dt*60;n.y+=n.vy*dt*60;
+  }
+  // Collision spatiale : empêche les bulles de se chevaucher sans coût quadratique.
+  const cellSize=80,grid=new Map();
+  for(let i=0;i<nodes.length;i++){const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);}
+  for(let i=0;i<nodes.length;i++){
+   const a=nodes[i],gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
+   for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
+    const bucket=grid.get((gx+ox)+','+(gy+oy));if(!bucket)continue;
+    for(const j of bucket){if(j<=i)continue;const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,min=a.r+b.r+2;if(d<min){const shift=(min-d)*.34,ux=dx/d,uy=dy/d;if(!a.dragging){a.x-=ux*shift;a.y-=uy*shift;}if(!b.dragging){b.x+=ux*shift;b.y+=uy*shift;}}}
    }
   }
   for(const n of nodes){
-   // Dérive légère et permanente : la carte ne s'immobilise pas après l'apparition.
-   const t=now*.00022+n.phase;n.vx+=(Math.cos(t)*2.1+(n.homeX-n.x)*.0012)*dt;n.vy+=(Math.sin(t*1.13)*2.1+(n.homeY-n.y)*.0012)*dt;
-   const damping=Math.pow(.992,dt*60);n.vx*=damping;n.vy*=damping;
-   const speed=Math.hypot(n.vx,n.vy);if(speed<2.2){n.vx+=Math.cos(t)*.18;n.vy+=Math.sin(t)*.18;}
-   n.x+=n.vx*dt;n.y+=n.vy*dt;
    const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;
-   if(d>limit){const ux=dx/d,uy=dy/d;n.x=cx+ux*limit;n.y=cy+uy*limit;const outward=n.vx*ux+n.vy*uy;if(outward>0){n.vx-=1.55*outward*ux;n.vy-=1.55*outward*uy;}}
+   if(d>limit){const ux=dx/d,uy=dy/d;n.x=cx+ux*limit;n.y=cy+uy*limit;const outward=n.vx*ux+n.vy*uy;if(outward>0){n.vx-=1.4*outward*ux;n.vy-=1.4*outward*uy;}}
   }
   draw();introFrame=requestAnimationFrame(tick);
  }
  introFrame=requestAnimationFrame(tick);
 }
-function drawBubble(n){
+function drawBubble(n){function drawBubble(n){
  const external=n.kind==='unknown_counterparty',secondary=n.kind==='hidden_holder'||n.kind==='transfer_only';
  ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=external?'#8795a8':n.fill;
  ctx.globalAlpha=external?.38:secondary?.72:.96;ctx.fill();ctx.globalAlpha=1;
@@ -237,11 +254,11 @@ async function showDetail(netuid,address=null){
 }
 function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
 function hit(x,y){const wx=(x-transform.x)/transform.k,wy=(y-transform.y)/transform.k;let best=null,d=Infinity;for(const n of nodes){const d2=(wx-n.x)**2+(wy-n.y)**2;if(d2<=(n.r+5)**2&&d2<d){best=n;d=d2;}}return best;}
-canvas.addEventListener('pointerdown',e=>{const p=point(e);pointers.set(e.pointerId,p);canvas.setPointerCapture(e.pointerId);if(pointers.size>1){const pts=[...pointers.values()],cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2;gesture={type:'pinch',startDistance:distance(),scale:transform.k,cx,cy,wx:(cx-transform.x)/transform.k,wy:(cy-transform.y)/transform.k};return;}const n=hit(p.x,p.y);gesture=n?{type:'node',node:n,start:p,last:p,moved:false}:{type:'pan',start:p,last:p,moved:false};canvas.classList.toggle('dragging',!n);});
+canvas.addEventListener('pointerdown',e=>{const p=point(e);pointers.set(e.pointerId,p);canvas.setPointerCapture(e.pointerId);if(pointers.size>1){const pts=[...pointers.values()],cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2;gesture={type:'pinch',startDistance:distance(),scale:transform.k,cx,cy,wx:(cx-transform.x)/transform.k,wy:(cy-transform.y)/transform.k};return;}const n=hit(p.x,p.y);if(n)n.dragging=true;gesture=n?{type:'node',node:n,start:p,last:p,moved:false}:{type:'pan',start:p,last:p,moved:false};canvas.classList.toggle('dragging',!n);});
 function distance(){const a=[...pointers.values()];return a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):1;}
-canvas.addEventListener('pointermove',e=>{const p=point(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,p);if(pointers.size>1&&gesture?.type==='pinch'){const a=[...pointers.values()],cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2,k=Math.max(.35,Math.min(7,gesture.scale*distance()/gesture.startDistance));transform.k=k;transform.x=cx-gesture.wx*k;transform.y=cy-gesture.wy*k;draw();return;}if(!gesture)return;const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;if(gesture.type==='pan'){transform.x+=dx;transform.y+=dy;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>6;}else if(gesture.type==='node'){gesture.node.x+=dx/transform.k;gesture.node.y+=dy/transform.k;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>8;}gesture.last=p;draw();});
+canvas.addEventListener('pointermove',e=>{const p=point(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,p);if(pointers.size>1&&gesture?.type==='pinch'){const a=[...pointers.values()],cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2,k=Math.max(.35,Math.min(7,gesture.scale*distance()/gesture.startDistance));transform.k=k;transform.x=cx-gesture.wx*k;transform.y=cy-gesture.wy*k;draw();return;}if(!gesture)return;const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;if(gesture.type==='pan'){transform.x+=dx;transform.y+=dy;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>6;}else if(gesture.type==='node'){gesture.node.x+=dx/transform.k;gesture.node.y+=dy/transform.k;if(gesture.node.group){gesture.node.group.cx+=dx/transform.k*.42;gesture.node.group.cy+=dy/transform.k*.42;}gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>8;}gesture.last=p;draw();});
 function activateNode(n){if(mode==='global'&&n.data?.netuid){select.value=String(n.data.netuid);setMode('detail');return;}selectedDetails(n);}
-function endPointer(e){const g=gesture,p=point(e);pointers.delete(e.pointerId);if(g?.type==='node'&&!g.moved)activateNode(g.node);else if(g?.type==='pan'&&!g.moved){const n=hit(p.x,p.y);if(n)activateNode(n);}if(pointers.size===1){const remaining=[...pointers.values()][0];gesture={type:'pan',start:remaining,last:remaining,moved:true};}else if(pointers.size===0){gesture=null;canvas.classList.remove('dragging');}}
+function endPointer(e){const g=gesture,p=point(e);pointers.delete(e.pointerId);if(g?.type==='node'){g.node.dragging=false;if(!g.moved)activateNode(g.node);else{g.node.vx=0;g.node.vy=0;}}else if(g?.type==='pan'&&!g.moved){const n=hit(p.x,p.y);if(n)activateNode(n);}if(pointers.size===1){const remaining=[...pointers.values()][0];gesture={type:'pan',start:remaining,last:remaining,moved:true};}else if(pointers.size===0){gesture=null;canvas.classList.remove('dragging');}}
 canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('wheel',e=>{e.preventDefault();const p=point(e);zoomAt(p.x,p.y,transform.k*Math.exp(-e.deltaY*.001));},{passive:false});
 $('zoom-in').onclick=()=>zoomAt(viewport.w/2,viewport.h/2,transform.k*1.25);$('zoom-out').onclick=()=>zoomAt(viewport.w/2,viewport.h/2,transform.k/1.25);$('zoom-reset').onclick=()=>{transform={x:0,y:0,k:1};draw();};$('toggle-tao').onclick=()=>{if(!detailState)return;showTaoLinks=!showTaoLinks;const previous=selected;rebuildDetail();if(previous){const n=nodes.find(x=>x.address===previous);if(n)selectedDetails(n);else{selected=null;$('selection').innerHTML='<span class="muted">Sélectionnez une adresse pour explorer ses relations.</span>';}}};
 $('tab-global').onclick=()=>setMode('global');$('tab-detail').onclick=()=>setMode('detail');select.onchange=()=>showDetail(Number(select.value));$('holder-filter').oninput=renderList;$('holder-sort').onchange=renderList;$('holder-limit').onchange=()=>{if(mode==='detail'&&select.value)showDetail(Number(select.value));};window.addEventListener('resize',()=>{if(nodes.length)layout();else resize();});
