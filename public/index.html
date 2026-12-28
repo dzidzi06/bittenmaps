@@ -288,12 +288,12 @@ function renderMapFrame(timestamp){
       cx/=group.nodes.length;cy/=group.nodes.length;
       let radius=0;
       for(const n of group.nodes)radius=Math.max(radius,Math.hypot(n.x-cx,n.y-cy)+n.r);
-      radius+=17;
+      radius=Math.max(42,radius+17);
       ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);
       ctx.fillStyle=group.color;ctx.globalAlpha=.075;ctx.fill();
       ctx.globalAlpha=.72;ctx.lineWidth=1.6;ctx.setLineDash([7,6]);
       ctx.strokeStyle=group.color;ctx.stroke();ctx.setLineDash([]);
-      if(radius>34){
+      if(group.nodes.length>=2){
         const label='CLUSTER · '+group.nodes.length;
         ctx.font='700 10px system-ui';const w=ctx.measureText(label).width+18;
         const lx=cx-w/2,ly=cy-radius-19;
