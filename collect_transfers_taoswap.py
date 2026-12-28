@@ -86,6 +86,74 @@ def fetch_recent(session, rows_out, stats):
     print(f"Validated recent window: {stats['rows']} unique extrinsics, blocks {stats['from_block']}-{stats['to_block']}.", flush=True)
 
 
+
+def fetch_alpha_history(session, netuid, from_block, to_block):
+    """Fetch subnet-scoped Alpha transfers across bounded block ranges.
+
+    The global transfer feed is capped at 10,000 rows. Querying each subnet
+    separately prevents busy TAO traffic on the network from crowding Alpha
+    transfer relationships out of that subnet's map.
+    """
+    collected = {}
+    stats = {"ranges": 0, "rows": 0, "from_block": None,
+             "to_block": None, "available_rows": 0}
+    calls = ("transfer_stake", "transfer_stake_limit")
+
+    def fetch_range(call, start, end, depth=0):
+        if depth > 32:
+            raise RuntimeError(f"Alpha transfer range split limit reached for subnet {netuid}")
+        base = {"category": "transfers", "success": "true", "netuid": netuid,
+                "call": call, "from_block": start, "to_block": end,
+                "page_size": PAGE_SIZE}
+        first = request_page(session, dict(base, page=1),
+                             f"Alpha subnet {netuid} {call} blocks {start}-{end} page 1")
+        pagination = first["pagination"]
+        total = int(pagination.get("total_count", 0) or 0)
+        has_next = bool(pagination.get("has_next"))
+        stats["available_rows"] += total
+
+        # TaoSwap's page-number index stops at 10,000 rows. Split the block
+        # range before paging whenever the API reports a deeper result set.
+        if total > 10000:
+            if start >= end:
+                raise RuntimeError(f"More than 10,000 Alpha transfers in one block for subnet {netuid}")
+            middle = (start + end) // 2
+            fetch_range(call, start, middle, depth + 1)
+            fetch_range(call, middle + 1, end, depth + 1)
+            return
+
+        rows = list(first["results"])
+        page = 1
+        while has_next and page < 10:
+            page += 1
+            payload = request_page(session, dict(base, page=page),
+                                   f"Alpha subnet {netuid} {call} blocks {start}-{end} page {page}")
+            rows.extend(payload["results"])
+            has_next = bool(payload["pagination"].get("has_next"))
+        if has_next:
+            if start >= end:
+                raise RuntimeError(f"Alpha transfer pagination is truncated for subnet {netuid}")
+            middle = (start + end) // 2
+            fetch_range(call, start, middle, depth + 1)
+            fetch_range(call, middle + 1, end, depth + 1)
+            return
+
+        for row in rows:
+            identity = f"{row.get('hash') or row.get('block')}:{row.get('idx')}"
+            collected[identity] = row
+        stats["ranges"] += 1
+
+    for call in calls:
+        fetch_range(call, int(from_block), int(to_block))
+
+    rows = sorted(collected.values(),
+                  key=lambda row: (int(row.get("block") or 0), int(row.get("idx") or 0)))
+    if rows:
+        stats["rows"] = len(rows)
+        stats["from_block"] = min(int(row.get("block") or 0) for row in rows)
+        stats["to_block"] = max(int(row.get("block") or 0) for row in rows)
+    return rows, stats
+
 def transfer_legs(row):
     """Yield normalized transfer calls, including successful calls inside Utility batches."""
     top_module = str(row.get("module") or "").lower()
@@ -219,15 +287,25 @@ def main():
         except (OSError,ValueError): event_ids[n]=set()
     previous_heads={n:int((previous[n].get("coverage") or {}).get("to_block") or 0) for n in verified}
     session = requests.Session()
-    # Bounded recent history avoids the API's expensive full-chain offset scan.
+    # Keep the global bounded feed for TAO transfers, then query Alpha
+    # transfer_stake calls separately for each subnet. The global 10k cap must
+    # not let network-wide TAO activity hide subnet-specific Alpha relations.
     all_rows = []
     stats = {"ranges": 0, "rows": 0}
     fetch_recent(session, all_rows, stats)
     head = stats["to_block"]
+    alpha_stats = {}
+    for netuid in verified:
+        alpha_rows, alpha_stats[netuid] = fetch_alpha_history(session, netuid, 0, head)
+        all_rows.extend(alpha_rows)
+        print(f"Subnet {netuid}: {alpha_stats[netuid]['rows']} Alpha transfer extrinsics "
+              f"from block {alpha_stats[netuid]['from_block'] or '—'} to {head}.", flush=True)
 
     edges = defaultdict(dict)
     seen_transfers = set()
-    continuity={n:(not previous_heads[n] or stats["from_block"]<=previous_heads[n]+1) for n in verified}
+    tao_continuity={n:(not previous_heads[n] or stats["from_block"]<=previous_heads[n]+1) for n in verified}
+    alpha_continuity={n:(not previous_heads[n] or not alpha_stats[n]["from_block"]
+                         or alpha_stats[n]["from_block"]<=previous_heads[n]+1) for n in verified}
     for row in all_rows:
         for leg, leg_index in transfer_legs(row):
             transfer = normalized_transfer(row, leg, leg_index)
@@ -241,7 +319,11 @@ def main():
             else:
                 candidates = transfer["netuids"]
             for netuid in candidates:
-                if netuid not in event_ids or transfer["block"]<=previous_heads[netuid] or transfer["identity"] in event_ids[netuid]: continue
+                if netuid not in event_ids or transfer["identity"] in event_ids[netuid]: continue
+                # TAO is collected from the rolling global feed. Alpha rows
+                # also arrive from the subnet-scoped historical backfill, so
+                # older unseen Alpha events must be accepted.
+                if transfer["asset"] == "tao" and transfer["block"]<=previous_heads[netuid]: continue
                 event_ids[netuid].add(transfer["identity"])
                 holders = holders_by_subnet.get(netuid, set())
                 if transfer["asset"] == "tao":
@@ -261,12 +343,15 @@ def main():
             edge.pop("_seen",None);edge["assets"]=sorted(edge["assets"]);delta.append(edge)
         oldcov=previous[netuid].get("coverage") or {}
         records=merge_edge_history(previous[netuid].get("edges",[]),delta)
+        alpha_window=alpha_stats[netuid]
+        alpha_start=alpha_window["from_block"] or oldcov.get("history_start_block",oldcov.get("from_block",stats["from_block"]))
+        history_start=min(int(x) for x in [oldcov.get("history_start_block",oldcov.get("from_block",stats["from_block"])), alpha_start, stats["from_block"]] if x)
         doc={"version":3,"netuid":netuid,"updated":updated,"complete":True,"source":"taoswap",
              "coverage":{"tao":{"complete":True,"scope":"cumulative_since_observed_start","window_limit":stats["window_limit"],"from_block":stats["from_block"],"to_block":head,"complete_from_genesis":False},
-                         "alpha_source_subnet":{"complete":True,"scope":"cumulative_since_observed_start","window_limit":stats["window_limit"],"from_block":stats["from_block"],"to_block":head,"complete_from_genesis":False},
-                         "historical_start_verified":False,"history_start_block":oldcov.get("history_start_block",oldcov.get("from_block",stats["from_block"])),
-                         "continuity_verified":bool(oldcov.get("continuity_verified",not previous_heads[netuid])) and continuity[netuid]},
-             "stats":{"extrinsics_scanned_latest_window":stats["rows"],"cumulative_event_ids":len(event_ids[netuid]),"linked_pairs":len(records)},"edges":records}
+                         "alpha_source_subnet":{"complete":True,"scope":"cumulative_since_observed_start","window_limit":10000,"from_block":alpha_start,"to_block":head,"ranges_scanned":alpha_window["ranges"],"rows_scanned":alpha_window["rows"],"available_rows":alpha_window["available_rows"],"complete_from_genesis":False},
+                         "historical_start_verified":False,"history_start_block":history_start,
+                         "continuity_verified":bool(oldcov.get("continuity_verified",not previous_heads[netuid])) and tao_continuity[netuid] and alpha_continuity[netuid]},
+             "stats":{"extrinsics_scanned_latest_window":stats["rows"],"alpha_extrinsics_scanned":alpha_window["rows"],"cumulative_event_ids":len(event_ids[netuid]),"linked_pairs":len(records)},"edges":records}
         (OUTPUT_ROOT/f"{netuid}.json").write_text(json.dumps(doc,separators=(",",":"),ensure_ascii=False),encoding="utf-8")
         (OUTPUT_ROOT/"events"/f"{netuid}.json").write_text(json.dumps(sorted(event_ids[netuid]),separators=(",",":")),encoding="utf-8")
     oldmanifest={}
@@ -274,8 +359,8 @@ def main():
     except (OSError,ValueError): pass
     starts=[(previous[n].get("coverage") or {}).get("history_start_block",(previous[n].get("coverage") or {}).get("from_block",stats["from_block"])) for n in verified]
     manifest={"version":3,"updated":updated,"source":"taoswap","complete":True,"subnets":len(verified),"head_block":head,
-      "coverage":{"scope":"cumulative_since_observed_start","window_limit":10000,"from_block":min(starts),"latest_window_from_block":stats["from_block"],"to_block":head,"historical_start_verified":False,"continuity_verified":all(bool((previous[n].get("coverage") or {}).get("continuity_verified",not previous_heads[n])) and continuity[n] for n in verified)},
-      "stats":{"extrinsics_scanned_latest_window":stats["rows"],"available_rows":stats["available_rows"],"unique_transfers_latest_window":len(seen_transfers),"previous_head_block":oldmanifest.get("head_block")}}
+      "coverage":{"scope":"cumulative_since_observed_start","window_limit":10000,"from_block":min(starts),"latest_window_from_block":stats["from_block"],"to_block":head,"historical_start_verified":False,"continuity_verified":all(bool((previous[n].get("coverage") or {}).get("continuity_verified",not previous_heads[n])) and tao_continuity[n] and alpha_continuity[n] for n in verified)},
+      "stats":{"extrinsics_scanned_latest_window":stats["rows"],"available_rows":stats["available_rows"],"unique_transfers_latest_window":len(seen_transfers),"alpha_extrinsics_scanned":sum(x["rows"] for x in alpha_stats.values()),"alpha_ranges_scanned":sum(x["ranges"] for x in alpha_stats.values()),"previous_head_block":oldmanifest.get("head_block")}}
     (OUTPUT_ROOT / "index.json").write_text(json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"TaoSwap: {stats['rows']} extrinsics scanned across {stats['ranges']} complete ranges; {len(seen_transfers)} unique transfer legs; {len(verified)} subnets.")
 
