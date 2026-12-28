@@ -181,7 +181,7 @@ function drawBubble(n){
  ctx.globalAlpha=external?.38:secondary?.72:.96;ctx.fill();ctx.globalAlpha=1;
  ctx.lineWidth=n.address===selected?3:external?.55:secondary?.85:1.2;
  ctx.strokeStyle=n.address===selected?'#fff':(external?'rgba(210,220,232,.5)':n.id.startsWith('solo:')?'#91a7c7':'rgba(255,255,255,.82)');ctx.stroke();
- if(secondary||external){ctx.beginPath();ctx.arc(n.x,n.y,n.r+(external?1.5:2.5),0,Math.PI*2);ctx.strokeStyle=external?'rgba(227,183,119,.45)':'#e3b777';ctx.lineWidth=external?.65:1;ctx.stroke();}
+ if(secondary||external){ctx.beginPath();ctx.arc(n.x,n.y,n.r+(external?1.5:2.5),0,Math.PI*2);ctx.strokeStyle=external?'rgba(190,202,218,.55)':'rgba(190,202,218,.62)';ctx.lineWidth=external?.65:1;ctx.stroke();}
  if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}
 }
 function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(transform.x,transform.y);ctx.scale(transform.k,transform.k);
@@ -196,7 +196,7 @@ function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0
   ctx.setLineDash(mixed?[4/transform.k,3/transform.k]:taoOnly?[6/transform.k,4/transform.k]:[]);
   ctx.lineWidth=(taoOnly?.65:mixed?1:1.35)/transform.k;
   ctx.globalAlpha=taoOnly?.12:mixed?.58:.9;
-  ctx.strokeStyle=mixed?'#f2c36b':taoOnly?'#e3a34d':(colors.get(a.address)||colors.get(b.address)||'#38b9a7');
+  ctx.strokeStyle=mixed?'#d779bd':taoOnly?'#36b8d5':(colors.get(a.address)||colors.get(b.address)||'#38b9a7');
   ctx.stroke();
  }
  ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
@@ -226,7 +226,7 @@ function rebuildDetail(){
  const coverage=td?.coverage?.tao?.scope==='cumulative_since_observed_start'?'cumulative depuis le début observé, pas depuis la genèse':'fenêtre de collecte disponible';
  $('map-count').textContent=fmtInt.format(nodes.length)+' nœuds affichés · '+fmtInt.format(edges.length)+' relations actives · '+clusterCount+' clusters Alpha';
  $('info').innerHTML='<strong>'+fmtInt.format(subnet.count)+' détenteurs recensés</strong> · '+fmtInt.format(visible.length)+' portefeuilles affichés (Top '+limit+') · '+fmt.format(subnet.total_stake||0)+' Alpha<br>'+(valid?'Transferts chargés depuis '+source+' ('+coverage+').':'Relations non affichées : historique absent, incomplet ou non vérifié.')+'<br><strong>'+clusterCount+' clusters Alpha</strong> · '+alphaEdges.length+' relations Alpha · '+taoEdges.length+' relations TAO disponibles'+(showTaoLinks?' (affichées)':' (masquées pour préserver la lisibilité)')+'.<br>Les liens indiquent des transferts observés, pas une preuve de contrôle commun.';
- $('legend').innerHTML='<span><i class="dot" style="background:#38b9a7"></i>Transfert Alpha · clusters</span><span><i class="dot" style="background:#e3a34d"></i>Transfert TAO · pointillé · '+(showTaoLinks?'affiché':'couche masquée')+'</span><span><i class="dot" style="background:#f2c36b"></i>Relation TAO + Alpha</span><span><i class="dot" style="background:#4f8fe8"></i>Aucun lien Alpha identifié</span><span><i class="dot" style="background:#e3b777"></i>Contrepartie externe</span>';
+ $('legend').innerHTML='<span><i class="dot" style="background:#38b9a7"></i>Transfert Alpha · clusters</span><span><i class="dot" style="background:#36b8d5"></i>Transfert TAO · pointillé · '+(showTaoLinks?'affiché':'couche masquée')+'</span><span><i class="dot" style="background:#d779bd"></i>Relation TAO + Alpha</span><span><i class="dot" style="background:#4f8fe8"></i>Aucun lien Alpha identifié</span><span><i class="dot" style="background:#aeb9c8"></i>Contrepartie externe</span>';
  const toggle=$('toggle-tao');toggle.disabled=!valid||taoEdges.length===0;toggle.textContent=showTaoLinks?'Masquer les relations TAO ('+taoEdges.length+')':'Afficher les relations TAO ('+taoEdges.length+')';toggle.setAttribute('aria-pressed',String(showTaoLinks));
 }
 
