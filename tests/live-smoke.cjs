@@ -25,19 +25,33 @@ const { chromium } = require('playwright');
       const taoCount = validEdges.filter(e => e.assets.includes('tao')).length;
       return { debug, edgeCount: validEdges.length, alphaCount, taoCount };
     }, netuid);
-    if (!result.debug || result.debug.edges !== result.edgeCount) {
-      throw new Error('Subnet '+netuid+' displays '+result.debug?.edges+' links, expected '+result.edgeCount+' Alpha + TAO links');
+    if (!result.debug || result.debug.edges !== result.alphaCount) {
+      throw new Error('Subnet '+netuid+' default map should show only '+result.alphaCount+' Alpha-linked relations; got '+result.debug?.edges);
     }
     const shownAlpha = result.debug.relations.filter(e => e.assets.includes('alpha')).length;
     const shownTao = result.debug.relations.filter(e => e.assets.includes('tao')).length;
-    if (shownAlpha !== result.alphaCount || shownTao !== result.taoCount) {
-      throw new Error('Subnet '+netuid+' relation assets mismatch: Alpha '+shownAlpha+'/'+result.alphaCount+', TAO '+shownTao+'/'+result.taoCount);
+    const mixedCount = validEdges.filter(e => e.assets.includes('alpha') && e.assets.includes('tao')).length;
+    if (shownAlpha !== result.alphaCount || shownTao !== mixedCount) {
+      throw new Error('Subnet '+netuid+' default Alpha layer mismatch: Alpha '+shownAlpha+'/'+result.alphaCount+', mixed TAO '+shownTao+'/'+mixedCount);
+    }
+    const alphaMaxNodes = 250 + result.alphaCount * 2 + 5;
+    if (result.debug.nodes.length > alphaMaxNodes) {
+      throw new Error('Subnet '+netuid+' Alpha map has unexpected counterparties: '+result.debug.nodes.length+' nodes (limit '+alphaMaxNodes+')');
+    }
+    await page.locator('#toggle-tao').click();
+    await page.waitForFunction(expected => window.__bittenMapsDebug?.().edges === expected,
+      result.edgeCount, { timeout: 15000 });
+    const expanded = await page.evaluate(() => window.__bittenMapsDebug?.());
+    const expandedTao = expanded.relations.filter(e => e.assets.includes('tao')).length;
+    if (expanded.edges !== result.edgeCount || expandedTao !== result.taoCount) {
+      throw new Error('Subnet '+netuid+' TAO layer mismatch: '+expandedTao+'/'+result.taoCount+' TAO relations');
     }
     const maxNodes = 250 + result.edgeCount * 2 + 5;
-    if (result.debug.nodes.length > maxNodes) {
-      throw new Error('Subnet '+netuid+' has unexpected transfer counterparties: '+result.debug.nodes.length+' nodes (limit '+maxNodes+')');
+    if (expanded.nodes.length > maxNodes) {
+      throw new Error('Subnet '+netuid+' expanded map has unexpected counterparties: '+expanded.nodes.length+' nodes (limit '+maxNodes+')');
     }
-    checked.push({ subnet: netuid, alphaEdges: result.alphaCount, taoEdges: result.taoCount, nodes: result.debug.nodes.length });
+    checked.push({ subnet: netuid, alphaEdges: result.alphaCount, taoEdges: result.taoCount,
+      alphaNodes: result.debug.nodes.length, expandedNodes: expanded.nodes.length });
   }
   await page.locator('#subnet').selectOption('1');
   await page.locator('.holder-row').first().click();
