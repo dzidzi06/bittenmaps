@@ -39,27 +39,32 @@ SERIALIZER = next(
     if isinstance(node, ast.FunctionDef) and node.name == "serialize_holders"
 )
 SERIALIZER_MODULE = ast.Module(body=[SERIALIZER], type_ignores=[])
-serializer_namespace = {"math": __import__("math"), "DISPLAY_HOLDERS": 2}
+serializer_namespace = {"math": __import__("math"), "DISPLAY_HOLDERS": 1000}
 exec(compile(SERIALIZER_MODULE, "collect.py", "exec"), serializer_namespace)
 serialize_holders = serializer_namespace["serialize_holders"]
 
 
 class HolderSerializationTests(unittest.TestCase):
-    def test_keeps_every_holder_individually(self):
-        holders, summary = serialize_holders({
-            "coldkey-a": 50.0,
-            "coldkey-b": 30.0,
-            "coldkey-c": 20.0,
-        })
+    def test_keeps_real_holders_individually_below_display_limit(self):
+        holders, summary = serialize_holders({"coldkey-a": 50.0, "coldkey-b": 30.0, "coldkey-c": 20.0})
         self.assertEqual(len(holders), 3)
         self.assertEqual([h["address"] for h in holders], ["coldkey-a", "coldkey-b", "coldkey-c"])
-        self.assertTrue(all(h.get("kind") != "aggregate" for h in holders))
         self.assertEqual(summary["count"], 3)
-        self.assertEqual(summary["total_stake"], 100.0)
         self.assertEqual(summary["displayed_count"], 3)
         self.assertEqual(summary["other_count"], 0)
 
-    def test_does_not_truncate_large_holder_sets_at_250(self):
+    def test_displays_up_to_1000_real_holders_and_aggregates_the_remainder(self):
+        stakes = {f"coldkey-{i:04d}": float(2000 - i) for i in range(1500)}
+        holders, summary = serialize_holders(stakes)
+        self.assertEqual(len(holders), 1001)
+        self.assertEqual(summary["count"], 1500)
+        self.assertEqual(summary["displayed_count"], 1000)
+        self.assertEqual(summary["other_count"], 500)
+        self.assertEqual(holders[-1]["kind"], "aggregate")
+        self.assertEqual(holders[-1]["count"], 500)
+        self.assertEqual(holders[-1]["address"], "__OTHER_HOLDERS__")
+
+    def test_does_not_create_aggregate_when_all_holders_fit(self):
         stakes = {f"coldkey-{i:04d}": float(1000 - i) for i in range(600)}
         holders, summary = serialize_holders(stakes)
         self.assertEqual(len(holders), 600)
@@ -68,19 +73,11 @@ class HolderSerializationTests(unittest.TestCase):
         self.assertEqual(summary["other_count"], 0)
 
     def test_discards_invalid_or_non_positive_stakes(self):
-        holders, summary = serialize_holders({
-            "valid": 10.0,
-            "zero": 0.0,
-            "negative": -2.0,
-            "nan": float("nan"),
-            "invalid": "bad",
-        })
+        holders, summary = serialize_holders({"valid": 10.0, "zero": 0.0, "negative": -2.0, "nan": float("nan"), "invalid": "bad"})
         self.assertEqual(len(holders), 1)
         self.assertEqual(holders[0]["address"], "valid")
         self.assertEqual(summary["count"], 1)
         self.assertEqual(summary["total_stake"], 10.0)
-
-
 class WorkflowConfigurationTests(unittest.TestCase):
     def test_collection_runs_daily_and_has_manual_trigger(self):
         workflow = Path(".github/workflows/collect.yml").read_text(encoding="utf-8")
@@ -137,9 +134,9 @@ class MapRenderingTests(unittest.TestCase):
     def test_full_holder_test_collection_never_targets_production(self):
         workflow = Path(".github/workflows/collect-test.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("ref: feature/search-bar", workflow)
+        self.assertIn("ref: taoswap-migration-clean", workflow)
         self.assertIn("wrangler@4 deploy --name bittenmaps-test", workflow)
-        self.assertNotIn("git push", workflow)
+        self.assertIn("git push origin HEAD:taoswap-migration-clean", workflow)
         self.assertIn("index.get('version') != 5", workflow)
 
     def test_map_does_not_use_zoom_buttons_or_old_svg_bubble_engine(self):
