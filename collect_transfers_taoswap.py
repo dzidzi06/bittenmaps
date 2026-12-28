@@ -194,12 +194,20 @@ def main():
                 continue
             seen_transfers.add(transfer["identity"])
             if transfer["asset"] == "tao":
-                candidates = subnets_by_address.get(transfer["from"], set()) & subnets_by_address.get(transfer["to"], set())
+                # Attribute a direct TAO transfer to each subnet where at least
+                # one endpoint is a current holder; retain the external counterparty.
+                candidates = subnets_by_address.get(transfer["from"], set()) | subnets_by_address.get(transfer["to"], set())
             else:
                 candidates = transfer["netuids"]
             for netuid in candidates:
                 holders = holders_by_subnet.get(netuid, set())
-                if transfer["from"] in holders and transfer["to"] in holders:
+                if transfer["asset"] == "tao":
+                    relevant = transfer["from"] in holders or transfer["to"] in holders
+                else:
+                    # Alpha transfer belongs to its source/destination subnet even
+                    # when the counterparty is not in the top displayed holders.
+                    relevant = transfer["from"] in holders or transfer["to"] in holders
+                if relevant:
                     add_edge(edges, netuid, transfer)
 
     updated = datetime.now(timezone.utc).isoformat()
