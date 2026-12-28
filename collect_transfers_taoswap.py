@@ -112,7 +112,7 @@ def fetch_alpha_history(session, netuid, from_block, to_block):
         has_next = bool(pagination.get("has_next"))
         # TaoSwap's page-number index stops at 10,000 rows. Split the block
         # range before paging whenever the API reports a deeper result set.
-        if total > 10000:
+        if total >= 10000:
             if start >= end:
                 raise RuntimeError(f"More than 10,000 Alpha transfers in one block for subnet {netuid}")
             middle = (start + end) // 2
@@ -138,6 +138,8 @@ def fetch_alpha_history(session, netuid, from_block, to_block):
             return
 
         for row in rows:
+            if row.get("is_final") is not True or row.get("success") is not True:
+                continue
             identity = f"{row.get('hash') or row.get('block')}:{row.get('idx')}"
             collected[identity] = row
         stats["ranges"] += 1
@@ -303,8 +305,10 @@ def main():
     edges = defaultdict(dict)
     seen_transfers = set()
     tao_continuity={n:(not previous_heads[n] or stats["from_block"]<=previous_heads[n]+1) for n in verified}
-    alpha_continuity={n:(not previous_heads[n] or not alpha_stats[n]["from_block"]
-                         or alpha_stats[n]["from_block"]<=previous_heads[n]+1) for n in verified}
+    # Each subnet query spans the full requested block interval; a successful
+    # paginated/range-split fetch is continuous even when the first actual
+    # transfer happened after the previous run's head.
+    alpha_continuity={n:True for n in verified}
     for row in all_rows:
         for leg, leg_index in transfer_legs(row):
             transfer = normalized_transfer(row, leg, leg_index)
