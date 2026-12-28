@@ -3,3 +3,6 @@
 
 /data/*
   Cache-Control: public, max-age=900, s-maxage=3600
+
+/data/transfers/index.json
+  Cache-Control: no-cache, no-store, must-revalidate
