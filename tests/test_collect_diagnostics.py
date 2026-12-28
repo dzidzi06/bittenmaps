@@ -143,6 +143,15 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("Transfert TAO · pointillé", html)
         self.assertIn("Transfert Alpha · cluster", html)
 
+    def test_map_keeps_alpha_clusters_readable_and_exposes_tao_as_a_separate_layer(self):
+        html = Path("public/index.html").read_text(encoding="utf-8")
+        self.assertIn('id="toggle-tao"', html)
+        self.assertIn("showTaoLinks=false", html)
+        self.assertIn("allEdges.filter(e=>e.assets.includes('alpha')||(showTaoLinks&&e.assets.includes('tao')))", html)
+        self.assertIn("function rebuildDetail()", html)
+        self.assertIn("clusters Alpha", html)
+        self.assertIn("Afficher les relations TAO", html)
+
     def test_map_has_search_selection_pan_and_zoom(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
         for feature in ("function selectedDetails(n)", "function renderList()", "function zoomAt(sx,sy,k)",
