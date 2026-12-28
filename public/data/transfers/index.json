@@ -1,0 +1,1 @@
+{"version":2,"updated":"2026-12-28T06:38:07.593464+00:00","source":"taoswap","complete":true,"subnets":139,"head_block":71522,"coverage":{"scope":"latest_transfers","window_limit":10000,"from_block":84,"to_block":71522,"historical_start_verified":false},"stats":{"extrinsics_scanned":10000,"available_rows":11000,"block_ranges_verified":1,"unique_transfers":8291}}
