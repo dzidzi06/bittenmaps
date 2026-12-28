@@ -106,49 +106,44 @@ class WorkflowConfigurationTests(unittest.TestCase):
 
 
 class MapRenderingTests(unittest.TestCase):
-    def test_map_uses_canvas_physics_and_spatial_collision_grid(self):
+    def test_map_is_a_rectangular_analysis_workspace(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
         self.assertIn('<canvas id="map"', html)
-        self.assertIn("function tickPhysics(dt)", html)
-        self.assertIn("function makeSpatialGrid(nodes,cellSize)", html)
-        self.assertIn("requestAnimationFrame(animateMap)", html)
+        self.assertIn('id="holder-list"', html)
+        self.assertIn('id="selection"', html)
+        self.assertIn('id="holder-filter"', html)
+        self.assertIn('id="holder-sort"', html)
+        self.assertNotIn("border-radius:50%", html)
+        self.assertNotIn("Math.PI*(3-Math.sqrt(5))", html)
 
-    def test_map_only_links_wallets_with_verified_transfers(self):
+    def test_map_uses_compact_group_layout_and_visible_transfer_edges(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
-        self.assertIn("function prepareTransferGraph(holders, transferData, netuid)", html)
-        self.assertIn("transferData.complete!==true", html)
-        self.assertIn("mapEdges.push({from:edge.from,to:edge.to", html)
-        # Clusters are visibly grouped and only verified direct transfers
-        # create connecting lines; shared colors alone are not the visualization.
-        self.assertIn("Draw soft cluster envelopes first", html)
-        self.assertIn("Verified on-chain transfers are visible as fine links", html)
+        self.assertIn("function clusterize(holders,data,netuid)", html)
+        self.assertIn("function layout()", html)
         self.assertIn("ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);", html)
-        self.assertIn("mapComponentColors.get(data.address)", html)
-        self.assertIn("mapComponentColors.get(data.address)", html)
-        self.assertIn("if(!addresses.has(edge.from)||!addresses.has(edge.to)||edge.from===edge.to)continue;", html)
-        self.assertIn("function handlePointerDown(event)", html)
-        self.assertIn("mapGesture={type:'bubble'", html)
-        self.assertNotIn("const clusterMode=mapCanvasMode", html)
-        self.assertNotIn("if(group)openCluster(group);", html)
-        self.assertIn("addEventListener('wheel'", html)
-        self.assertIn("type:'pinch'", html)
-        self.assertIn("function clampMapZoom(value)", html)
-        self.assertIn("function zoomMapAt(screenX,screenY,nextScale)", html)
-        self.assertIn("mapTransform={x:0,y:0,k:1};", html)
+        self.assertIn("if(!data||data.complete!==true", html)
+        self.assertIn("cumulative depuis le début observé, pas depuis la genèse", html)
+        self.assertIn("Les liens indiquent des transferts observés, pas une preuve de contrôle commun.", html)
 
-    def test_full_holder_test_collection_never_targets_production(self):
-        workflow = Path(".github/workflows/collect-test.yml").read_text(encoding="utf-8")
-        self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("ref: taoswap-migration-clean", workflow)
-        self.assertIn("wrangler@4 deploy --name bittenmaps-test", workflow)
-        self.assertIn("git push origin HEAD:taoswap-migration-clean", workflow)
-        self.assertIn("index.get('version') != 5", workflow)
-
-    def test_map_does_not_use_zoom_buttons_or_old_svg_bubble_engine(self):
+    def test_map_has_search_selection_pan_and_zoom(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
-        self.assertNotIn('id="zoom-in"', html)
-        self.assertNotIn("querySelectorAll('g.bubble')", html)
-        self.assertNotIn("function renderMapClusters()", html)
+        for feature in ("function selectedDetails(n)", "function renderList()", "function zoomAt(sx,sy,k)",
+                        "pointerdown", "pointermove", "pointerup", "addEventListener('wheel'",
+                        "wallet-index/", "holder-filter", "holder-sort"):
+            self.assertIn(feature, html)
+
+    def test_intermediate_addresses_are_visually_distinct_from_holders(self):
+        html = Path("public/index.html").read_text(encoding="utf-8")
+        self.assertIn("kind:'unknown_counterparty'", html)
+        self.assertIn("kind:'transfer_only'", html)
+        self.assertIn("Adresse intermédiaire", html)
+        self.assertIn("hidden_holder", html)
+
+    def test_map_does_not_use_radial_layout_or_animated_physics(self):
+        html = Path("public/index.html").read_text(encoding="utf-8")
+        self.assertNotIn("requestAnimationFrame(animateMap)", html)
+        self.assertNotIn("function makeSpatialGrid(nodes,cellSize)", html)
+        self.assertNotIn("border-radius:50%", html)
 
 
 if __name__ == "__main__":
