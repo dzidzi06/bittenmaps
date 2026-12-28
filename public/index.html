@@ -225,7 +225,7 @@ function tickPhysics(dt){
     const c=clusterCenters.get(n.clusterId);
     if(!c||c.count<2||n.dragging)continue;
     const dx=c.x/c.count-n.x,dy=c.y/c.count-n.y;
-    n.vx+=dx*.00072*step;n.vy+=dy*.00072*step;
+    n.vx+=dx*.0022*step;n.vy+=dy*.0022*step;
   }
   const {width,height}=mapViewport;
   for(const n of mapNodes){
@@ -408,20 +408,32 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
     return Number(bCluster)-Number(aCluster)||b[1].length-a[1].length||b[1][0].stake-a[1][0].stake;
   });
   const golden=Math.PI*(3-Math.sqrt(5));
-  let cursor=0;
-  for(let gi=0;gi<packed.length;gi++){
-    const [id,members]=packed[gi];
-    const centerRadius=gi===0?0:Math.min(Math.max(width,height)*.43,Math.sqrt(gi)*Math.min(34,Math.max(18,baseRadius*.72)));
-    const angle=gi*golden;
-    const cx=width/2+Math.cos(angle)*centerRadius,cy=height/2+Math.sin(angle)*centerRadius;
+  const clustered=packed.filter(([id])=>!id.startsWith('solo:'));
+  const isolated=packed.filter(([id])=>id.startsWith('solo:'));
+  const placeGroup=(entry,gi,total,regionX,regionY,phase)=>{
+    const [id,members]=entry;
     members.sort((a,b)=>b.stake-a.stake);
+    const isCluster=!id.startsWith('solo:');
+    const maxMemberRadius=Math.max(2,...members.map(n=>n.r));
+    const localSpacing=Math.max(9,maxMemberRadius*1.72+4);
+    const footprint=isCluster?Math.sqrt(members.length)*localSpacing:members[0].r;
+    const progress=total<=1?.12:Math.sqrt((gi+.5)/total);
+    const angle=phase+gi*golden;
+    const cx=width/2+Math.cos(angle)*regionX*progress;
+    const cy=height/2+Math.sin(angle)*regionY*progress;
     for(let j=0;j<members.length;j++){
-      const n=members[j],localRadius=j===0?0:Math.sqrt(j)*Math.max(8,n.r*.82+5),localAngle=j*golden;
-      n.x=cx+Math.cos(localAngle)*localRadius;
-      n.y=cy+Math.sin(localAngle)*localRadius;
+      const n=members[j];
+      const ring=Math.sqrt(j)*localSpacing;
+      const localAngle=j*golden+phase;
+      n.x=cx+Math.cos(localAngle)*ring;
+      n.y=cy+Math.sin(localAngle)*ring;
     }
-    cursor+=members.length;
-  }
+    return footprint;
+  };
+  // Keep all group centres inside the viewport. Clusters get compact local
+  // arrangements; isolated wallets are spread over the remaining map area.
+  clustered.forEach((entry,i)=>placeGroup(entry,i,clustered.length,width*.27,height*.27,.15));
+  isolated.forEach((entry,i)=>placeGroup(entry,i,isolated.length,width*.43,height*.43,1.1));
   mapNodes=nodes;
   mapTransform={x:0,y:0,k:1};
   renderMapFrame(0);startMapAnimation();
