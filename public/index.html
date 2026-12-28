@@ -158,6 +158,7 @@ let mapNodes=[];
 let mapTransform={x:0,y:0,k:1};
 let mapViewport={width:1000,height:760,dpr:1};
 let mapAnimation=0;
+let mapNeedsPhysics=false;
 let lastFrame=0;
 let mapPointers=new Map();
 let mapGesture=null;
@@ -172,7 +173,7 @@ let mapComponentIds=new Map();
 let mapComponentSizes=new Map();
 function clearMap(){
   if(mapAnimation) cancelAnimationFrame(mapAnimation);
-  mapAnimation=0;mapNodes=[];mapPointers.clear();mapGesture=null;
+  mapAnimation=0;mapNeedsPhysics=false;mapNodes=[];mapPointers.clear();mapGesture=null;
   mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];mapClusterReturn=null;
   mapEdges=[];mapComponentColors.clear();mapComponentIds.clear();mapComponentSizes.clear();
   $('cluster-back').classList.remove('visible');$('map-context').textContent='';
@@ -195,7 +196,8 @@ function makeSpatialGrid(nodes,cellSize){
   return grid;
 }
 function tickPhysics(dt){
-  if(mapNodes.length<2)return;
+  if(mapNodes.length<2){mapNeedsPhysics=false;return;}
+  let hasOverlap=false;
   const step=Math.min(1.5,dt/16.67||1),cellSize=64;
   const grid=makeSpatialGrid(mapNodes,cellSize);
   // Gentle separation only: no spring-like impulses or perpetual bouncing.
@@ -209,6 +211,7 @@ function tickPhysics(dt){
         const b=mapNodes[j];let dx=b.x-a.x,dy=b.y-a.y;
         const min=a.r+b.r+2,dist2=dx*dx+dy*dy;
         if(dist2>=min*min)continue;
+        hasOverlap=true;
         let dist=Math.sqrt(dist2);
         if(dist<.01){dx=.01;dy=0;dist=.01;}
         const overlap=min-dist,nx=dx/dist,ny=dy/dist;
@@ -235,6 +238,7 @@ function tickPhysics(dt){
     if(n.y<margin){n.y=margin;n.vy=0;}
     if(n.y>height-margin){n.y=height-margin;n.vy=0;}
   }
+  mapNeedsPhysics=hasOverlap;
 }
 function drawBubble(ctx,n,highlight=false){
   ctx.save();
@@ -285,7 +289,7 @@ function renderMapFrame(timestamp){
   ctx.restore();
   if(mapNodes.length>0){
     const active=mapNodes.some(n=>Math.abs(n.vx)+Math.abs(n.vy)>.004);
-    if(active||mapPointers.size)mapAnimation=requestAnimationFrame(animateMap);
+    if(active||mapNeedsPhysics||mapPointers.size)mapAnimation=requestAnimationFrame(animateMap);
   }
 }
 function animateMap(timestamp){
@@ -374,7 +378,8 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
     if(data.kind==='transfer_only'||data.kind==='unknown_counterparty')r=6.5;
     if(data.kind==='aggregate')r=Math.max(5,r);
     const clusterId=mapComponentIds.get(data.address)||('solo:'+i);
-    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x:0,y:0,clusterId,vx:0,vy:0,phase:Math.random()*Math.PI*2,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':(clusterId.startsWith('solo:')?'#263247':(mapComponentColors.get(data.address)||'#4f8fe8'))):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
+    const phase=Math.random()*Math.PI*2;
+    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x:0,y:0,clusterId,vx:Math.cos(phase)*.24,vy:Math.sin(phase)*.24,phase,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':(clusterId.startsWith('solo:')?'#263247':(mapComponentColors.get(data.address)||'#4f8fe8'))):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
     node.click=()=>clickValue(data,node);
     return node;
   });
