@@ -157,7 +157,7 @@ function startIntroAnimation(){
    n.vx*=Math.pow(.965,dt*60);n.vy*=Math.pow(.965,dt*60);
    n.x+=n.vx*dt;n.y+=n.vy*dt;
   }
-  // Grille spatiale de collision : empêche les bulles de se chevaucher sans coût quadratique.
+  // grille spatiale de collision : empêche les bulles de se chevaucher sans coût quadratique.
   const cellSize=80,grid=new Map();
   for(let i=0;i<nodes.length;i++){const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);}
   for(let i=0;i<nodes.length;i++){
