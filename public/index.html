@@ -35,7 +35,7 @@ select{min-width:min(100%,290px);max-width:100%}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 .muted{color:var(--muted);font-size:13px}
-#map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,rgba(43,65,101,.18),transparent 72%);border-radius:12px}
+#map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,rgba(43,65,101,.18),transparent 72%);border-radius:12px;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filter .18s}
 #map.is-dragging{cursor:grabbing}
 #cluster-back{display:none;margin:0 0 8px;padding:8px 12px;font-size:13px}#cluster-back.visible{display:inline-flex}#info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
@@ -205,9 +205,21 @@ function tickPhysics(dt){
         if(dist2<min*min){
           let dist=Math.sqrt(dist2);
           if(dist<.01){dx=.01;dy=.01;dist=.014;}
-          const push=(min-dist)/dist*.24;
-          if(!b.dragging){b.vx+=dx*push*.5;b.vy+=dy*push*.5;}
-          a.vx-=dx*push*.5;a.vy-=dy*push*.5;
+          const nx=dx/dist,ny=dy/dist,overlap=min-dist;
+          // Correct overlap without injecting perpetual acceleration.
+          const movableA=a.dragging?0:1,movableB=b.dragging?0:1,total=movableA+movableB;
+          if(total>0){
+            const correction=overlap*.42/total;
+            if(movableA){a.x-=nx*correction;a.y-=ny*correction;}
+            if(movableB){b.x+=nx*correction;b.y+=ny*correction;}
+          }
+          // A light elastic impulse only when the bubbles are moving together.
+          const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+          if(relative<0 && total>0){
+            const impulse=-(1.28*relative)/total;
+            if(movableA){a.vx-=impulse*nx;a.vy-=impulse*ny;}
+            if(movableB){b.vx+=impulse*nx;b.vy+=impulse*ny;}
+          }
         }
       }
     }
@@ -233,9 +245,14 @@ function tickPhysics(dt){
     const cx=width/2,cy=height/2;
     n.vx+=(cx-n.x)*.000018*step;n.vy+=(cy-n.y)*.000018*step;
     // Remove perpetual idle wobble: wallets settle so they can be selected reliably.
-    const damping=Math.pow(.91,step);n.vx*=damping;n.vy*=damping;
-    const maxSpeed=.34,speed=Math.hypot(n.vx,n.vy);
+    const speedBefore=Math.hypot(n.vx,n.vy);
+    // BubbleMaps-like easing: fast motion is allowed briefly, then friction
+    // increases as the bubble slows so the map settles and remains tappable.
+    const dampingBase=speedBefore>.22?.965:speedBefore>.10?.92:speedBefore>.035?.84:.70;
+    const damping=Math.pow(dampingBase,step);n.vx*=damping;n.vy*=damping;
+    const maxSpeed=.48,speed=Math.hypot(n.vx,n.vy);
     if(speed>maxSpeed){n.vx=n.vx/speed*maxSpeed;n.vy=n.vy/speed*maxSpeed;}
+    if(Math.hypot(n.vx,n.vy)<.006){n.vx=0;n.vy=0;}
     n.x+=n.vx*step;n.y+=n.vy*step;
     const margin=n.r+3;
     if(n.x<margin){n.x=margin;n.vx=Math.abs(n.vx)*.72;}
@@ -329,8 +346,9 @@ function screenPoint(event){
   const rect=svg.getBoundingClientRect();return {x:event.clientX-rect.left,y:event.clientY-rect.top};
 }
 function hitBubble(x,y){
-  const wx=(x-mapTransform.x)/mapTransform.k,wy=(y-mapTransform.y)/mapTransform.k,tolerance=4/mapTransform.k;let found=null;
-  let best=Infinity;for(let i=mapNodes.length-1;i>=0;i--){const n=mapNodes[i],dx=wx-n.x,dy=wy-n.y,hitRadius=Math.max(n.r,12)+tolerance,d2=dx*dx+dy*dy;if(d2<=hitRadius*hitRadius&&d2<best){best=d2;found=n;}}
+  const wx=(x-mapTransform.x)/mapTransform.k,wy=(y-mapTransform.y)/mapTransform.k,tolerance=9/mapTransform.k;let found=null;
+  // Prefer the nearest bubble, with a generous invisible touch target.
+  let best=Infinity;for(let i=0;i<mapNodes.length;i++){const n=mapNodes[i],dx=wx-n.x,dy=wy-n.y,hitRadius=Math.max(n.r+5,17)+tolerance,d2=dx*dx+dy*dy;if(d2<=hitRadius*hitRadius&&d2<best){best=d2;found=n;}}
   return found;
 }
 function prepareTransferGraph(holders, transferData, netuid){
@@ -503,7 +521,9 @@ function handlePointerMove(event){
   const dx=p.x-mapGesture.last.x,dy=p.y-mapGesture.last.y;
   if(mapGesture.type==='bubble'){
     const n=mapGesture.node;n.x+=(dx/mapTransform.k);n.y+=(dy/mapTransform.k);
-    n.vx=dx/mapTransform.k*.06;n.vy=dy/mapTransform.k*.06;
+    // Release with a restrained throw; physics friction eases it to rest.
+    n.vx=Math.max(-.34,Math.min(.34,dx/mapTransform.k*.035));
+    n.vy=Math.max(-.34,Math.min(.34,dy/mapTransform.k*.035));
     mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>12;
   }else if(mapGesture.type==='pan'){
     mapTransform.x+=dx;mapTransform.y+=dy;
