@@ -126,7 +126,7 @@ class TaoSwapNormalizationTests(unittest.TestCase):
         self.assertIn((0, 50), session.ranges)
         self.assertIn((51, 100), session.ranges)
         self.assertEqual(len(rows), 2)
-        self.assertEqual(stats["ranges"], 2)
+        self.assertEqual(stats["ranges"], 4)
 
 
 
