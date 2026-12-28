@@ -1,7 +1,7 @@
 name: Deploy BittenMaps TEST
 on:
   push:
-    branches: ["feature/search-bar"]
+    branches: ["feature/search-bar", "taoswap-migration-clean"]
     paths:
       - "public/**"
       - "wrangler.jsonc"
@@ -29,7 +29,7 @@ jobs:
           python -m py_compile collect.py
           python -m unittest discover -s tests -v
       - name: Collect and validate complete transfer history when requested
-        if: ${{ hashFiles('.github/trigger-transfer-collection') != '' }}
+        if: ${{ github.ref_name == 'feature/search-bar' && hashFiles('.github/trigger-transfer-collection') != '' }}
         env:
           BTAI_API_KEY: ${{ secrets.BTAI_API_KEY }}
         run: |
@@ -64,7 +64,7 @@ jobs:
           print(f"Verified complete history from genesis for {checked} subnets.")
           PY
       - name: Commit collected transfer history to TEST branch
-        if: ${{ hashFiles('.github/trigger-transfer-collection') != '' }}
+        if: ${{ github.ref_name == 'feature/search-bar' && hashFiles('.github/trigger-transfer-collection') != '' }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
