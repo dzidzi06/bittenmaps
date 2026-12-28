@@ -1,7 +1,7 @@
 name: Collect TaoSwap transfers and deploy BittenMaps TEST
 on:
   push:
-    branches: ["taoswap-migration"]
+    branches: ["taoswap-migration-clean"]
     paths:
       - "collect_transfers_taoswap.py"
       - "tests/**"
@@ -25,18 +25,18 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           python -m py_compile collect_transfers_taoswap.py collect_transfers.py
-      - name: Collect transfers with TaoSwap (primary)
-        id: taoswap
-        continue-on-error: true
-        run: python collect_transfers_taoswap.py
-      - name: Use Bittensor.ai only if TaoSwap collection fails
-        if: steps.taoswap.outcome == 'failure'
+      - name: Collect transfers (TaoSwap primary, Bittensor.ai fallback)
         env:
           BTAI_API_KEY: ${{ secrets.BTAI_API_KEY }}
         run: |
-          test -n "$BTAI_API_KEY" || { echo "::error::TaoSwap failed and BTAI_API_KEY fallback secret is missing"; exit 1; }
-          echo "::warning::TaoSwap failed; using Bittensor.ai fallback for this collection."
-          python collect_transfers.py
+          set -euo pipefail
+          if python collect_transfers_taoswap.py; then
+            echo "TaoSwap collection completed; Bittensor.ai was not used."
+          else
+            echo "::warning::TaoSwap collection failed; checking Bittensor.ai fallback."
+            test -n "$BTAI_API_KEY" || { echo "::error::TaoSwap failed and BTAI_API_KEY fallback secret is missing"; exit 1; }
+            python collect_transfers.py
+          fi
       - name: Validate transfer files
         run: |
           python - <<'PY'
