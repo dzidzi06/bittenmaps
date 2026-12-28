@@ -106,22 +106,26 @@ class WorkflowConfigurationTests(unittest.TestCase):
 
 
 class MapRenderingTests(unittest.TestCase):
-    def test_map_is_a_rectangular_analysis_workspace(self):
+    def test_map_uses_an_organic_circular_field(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
         self.assertIn('<canvas id="map"', html)
         self.assertIn('id="holder-list"', html)
         self.assertIn('id="selection"', html)
         self.assertIn('id="holder-filter"', html)
         self.assertIn('id="holder-sort"', html)
-        self.assertNotRegex(html, r"#map\s*\{[^}]*border-radius:50%")
-        self.assertNotIn("Math.PI*(3-Math.sqrt(5))", html)
+        self.assertIn("const golden=Math.PI*(3-Math.sqrt(5))", html)
+        self.assertIn("const cx=w/2,cy=height/2,R=", html)
+        self.assertIn("window.__bittenMapsDebug", html)
+        self.assertNotRegex(html, r"#map\\s*\\{[^}]*border-radius:50%")
 
-    def test_map_uses_compact_group_layout_and_visible_transfer_edges(self):
+    def test_map_uses_physics_layout_and_visible_transfer_edges(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
         self.assertIn("function clusterize(holders,data,netuid)", html)
         self.assertIn("function layout()", html)
-        self.assertIn("const cell=72,iterations=nodes.length>600?10:nodes.length>300?14:22", html)
-        self.assertIn("const height=Math.max(680,Math.min(900,Math.round(w*.84)))", html)
+        self.assertIn("pass<150", html)
+        self.assertIn("function startIntroAnimation()", html)
+        self.assertIn("introFrame=requestAnimationFrame(tick)", html)
+        self.assertIn("Dérive légère et permanente", html)
         self.assertIn("Carte affichée ; chargement des relations de transfert en arrière-plan", html)
         self.assertNotIn("ctx.roundRect", html)
         self.assertIn("ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);", html)
