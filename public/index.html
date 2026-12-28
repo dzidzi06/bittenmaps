@@ -89,7 +89,7 @@ function layout(){
  const golden=Math.PI*(3-Math.sqrt(5));
  const groups=[...grouped.entries()].map(([id,members])=>({id,members,area:members.reduce((v,n)=>v+n.r*n.r,0)})).sort((a,b)=>b.area-a.area);
  const maxGroupRadius=Math.max(18,...groups.map(g=>Math.sqrt(g.area)*1.22+10));
- const step=Math.max(28,Math.min(68,maxGroupRadius*.92+12));
+ const step=Math.max(110,maxGroupRadius*2.1+24);
  layoutGroups=[];
  groups.forEach((g,i)=>{
   const angle=i*golden,ring=Math.sqrt(i)*step;
@@ -98,7 +98,7 @@ function layout(){
   g.members.sort((a,b)=>b.r-a.r);
   g.members.forEach((n,j)=>{
    const h=hash(n.address||String(j)),a=(h%100000)/100000*Math.PI*2+j*golden;
-   const spread=Math.min(48,Math.max(7,g.radius*.68));
+   const spread=Math.min(42,Math.max(8,Math.sqrt(g.members.length)*3.5));
    const rr=spread*Math.sqrt((j+.5)/g.members.length);
    n.x=g.cx+Math.cos(a)*rr;n.y=g.cy+Math.sin(a)*rr;
    n.homeX=g.cx;n.homeY=g.cy;n.group=g;n.groupKey=g.id;
@@ -142,14 +142,14 @@ function startIntroAnimation(){
   // Les transferts Alpha agissent comme des ressorts : les adresses liées restent voisines.
   for(const e of alphaLinks){
    const a=e.a,b=e.b,dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,ux=dx/d,uy=dy/d;
-   const target=a.r+b.r+7,force=Math.max(-28,Math.min(28,(d-target)*.72))*dt;
+   const target=a.r+b.r+3,force=Math.max(-34,Math.min(34,(d-target)*.95))*dt;
    if(!a.dragging){a.vx+=ux*force;a.vy+=uy*force;}
    if(!b.dragging){b.vx-=ux*force;b.vy-=uy*force;}
   }
   // Chaque cluster possède son propre centre de gravité : déplacer une bulle entraîne ses voisines.
   for(const n of nodes){
    if(n.dragging)continue;
-   if(n.group){n.vx+=(n.group.cx-n.x)*.82*dt;n.vy+=(n.group.cy-n.y)*.82*dt;}
+   if(n.group){n.vx+=(n.group.cx-n.x)*1.8*dt;n.vy+=(n.group.cy-n.y)*1.8*dt;}
    else {n.vx+=(n.homeX-n.x)*.82*dt;n.vy+=(n.homeY-n.y)*.82*dt;}
    // Dérive légère et permanente : conserve une animation discrète après le placement initial.
    const t=now*.00034+(n.phase||0);
@@ -185,13 +185,16 @@ function drawBubble(n){
  if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}
 }
 function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(transform.x,transform.y);ctx.scale(transform.k,transform.k);
- // Les clusters sont identifiés par la couleur des détenteurs et les transferts observés ; aucun cadre artificiel n'est dessiné.
+ // Les liens Alpha sont dessinés uniquement à l'intérieur de leur cluster. Les longues relations TAO inter-groupes sont masquées pour préserver la lecture.
  const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
  // Les liens TAO restent tous présents, mais très discrets pour laisser les clusters Alpha lisibles.
  for(const e of edges){
   const a=lookup.get(e.from),b=lookup.get(e.to);if(!a||!b)continue;
   const hasAlpha=e.assets.includes('alpha'),hasTao=e.assets.includes('tao');
   const mixed=hasAlpha&&hasTao,taoOnly=hasTao&&!hasAlpha;
+  const sameCluster=!!a.groupKey&&a.groupKey===b.groupKey;
+  const linkDistance=Math.hypot(a.x-b.x,a.y-b.y);
+  if((hasAlpha&&!sameCluster)||(taoOnly&&(!sameCluster||linkDistance>190)))continue;
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
   ctx.setLineDash(mixed?[4/transform.k,3/transform.k]:taoOnly?[6/transform.k,4/transform.k]:[]);
   ctx.lineWidth=(taoOnly?.65:mixed?1:1.35)/transform.k;
