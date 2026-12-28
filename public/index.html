@@ -76,36 +76,42 @@ function makeNodes(items,isDetail){
  });
 }
 function layout(){
- const w=Math.max(320,viewport.w),pad=28,cols=Math.max(12,Math.floor(w/26));
- const rows=Math.ceil(nodes.length/cols),height=Math.max(760,rows*54+90);
+ const w=Math.max(320,viewport.w),pad=30;
+ // A compact, near-square canvas keeps the map readable on phones and desktop.
+ const height=Math.max(680,Math.min(900,Math.round(w*.84)));
  canvas.style.height=height+'px';canvas.style.maxHeight='none';
  const hash=s=>{let v=2166136261;for(let i=0;i<s.length;i++){v^=s.charCodeAt(i);v=Math.imul(v,16777619);}return v>>>0;};
  const groups=new Map();
  for(const n of nodes)if(!n.id.startsWith('solo:')){if(!groups.has(n.id))groups.set(n.id,[]);groups.get(n.id).push(n);}
- const centers=new Map();
- for(const [id,m] of groups){
-  const seed=hash(id),cx=pad+((seed%10000)/10000)*(w-pad*2),cy=pad+(((seed>>>8)%10000)/10000)*(height-pad*2);
+ const centers=new Map(),groupList=[...groups.entries()];
+ const cols=Math.max(1,Math.ceil(Math.sqrt(groupList.length*w/height)));
+ const cellW=(w-pad*2)/cols,rows=Math.max(1,Math.ceil(groupList.length/cols)),cellH=(height-pad*2)/rows;
+ groupList.forEach(([id,m],i)=>{
+  const gx=i%cols,gy=Math.floor(i/cols),seed=hash(id);
+  const cx=pad+cellW*(gx+.5)+(((seed%1000)/1000)-.5)*cellW*.18;
+  const cy=pad+cellH*(gy+.5)+((((seed>>>8)%1000)/1000)-.5)*cellH*.18;
   centers.set(id,{x:cx,y:cy});
-  m.forEach(n=>{const s=hash(n.address||String(seed)),angle=(s%6283)/1000,radius=8+((s>>>8)%1000)/1000*Math.max(18,Math.sqrt(m.length)*24);n.x=cx+Math.cos(angle)*radius;n.y=cy+Math.sin(angle)*radius;});
- }
- for(const n of nodes)if(n.id.startsWith('solo:')){const s=hash(n.address||n.id);n.x=pad+((s%100000)/100000)*(w-pad*2);n.y=pad+(((s>>>7)%100000)/100000)*(height-pad*2);}
+  m.forEach(n=>{const h=hash(n.address||String(seed)),angle=(h%6283)/1000,radius=5+((h>>>8)%1000)/1000*Math.max(12,Math.sqrt(m.length)*15);n.x=cx+Math.cos(angle)*radius;n.y=cy+Math.sin(angle)*radius;});
+ });
+ for(const n of nodes)if(n.id.startsWith('solo:')){const h=hash(n.address||n.id),angle=(h%6283)/1000,rad=Math.sqrt((h>>>8)/4294967295);n.x=w/2+Math.cos(angle)*rad*(w*.43);n.y=height/2+Math.sin(angle)*rad*(height*.43);}
  const nodeIndex=new Map(nodes.map((n,i)=>[n,i]));
  const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
  const links=edges.map(e=>[lookup.get(e.from),lookup.get(e.to)]).filter(pair=>pair[0]&&pair[1]);
- const iterations=nodes.length>600?18:nodes.length>300?32:58;
+ const cell=72,iterations=nodes.length>600?10:nodes.length>300?14:22;
  for(let step=0;step<iterations;step++){
-  const force=nodes.map(()=>({x:0,y:0}));
-  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
-   const a=nodes[i],b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,min=a.r+b.r+3;
-   if(d<min+12){const push=(min+12-d)*.16,ux=dx/d,uy=dy/d;force[i].x-=ux*push;force[i].y-=uy*push;force[j].x+=ux*push;force[j].y+=uy*push;}
+  const force=nodes.map(()=>({x:0,y:0})),grid=new Map();
+  for(let i=0;i<nodes.length;i++){const n=nodes[i],gx=Math.floor(n.x/cell),gy=Math.floor(n.y/cell),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);}
+  for(let i=0;i<nodes.length;i++){
+   const n=nodes[i],gx=Math.floor(n.x/cell),gy=Math.floor(n.y/cell);
+   for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
+    const bucket=grid.get((gx+ox)+','+(gy+oy));if(!bucket)continue;
+    for(const j of bucket){if(j<=i)continue;const q=nodes[j],dx=q.x-n.x,dy=q.y-n.y,d=Math.hypot(dx,dy)||.01,min=n.r+q.r+2;if(d<min+10){const push=(min+10-d)*.19,ux=dx/d,uy=dy/d;force[i].x-=ux*push;force[i].y-=uy*push;force[j].x+=ux*push;force[j].y+=uy*push;}}
+   }
   }
-  for(const n of nodes)if(!n.id.startsWith('solo:')){const c=centers.get(n.id),f=force[nodeIndex.get(n)];f.x+=(c.x-n.x)*.035;f.y+=(c.y-n.y)*.035;}
-  for(const [a,b] of links){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,target=a.r+b.r+18,pull=(d-target)*.012,fx=dx/d*pull,fy=dy/d*pull;force[nodeIndex.get(a)].x+=fx;force[nodeIndex.get(a)].y+=fy;force[nodeIndex.get(b)].x-=fx;force[nodeIndex.get(b)].y-=fy;}
+  for(const n of nodes)if(!n.id.startsWith('solo:')){const c=centers.get(n.id),f=force[nodeIndex.get(n)];f.x+=(c.x-n.x)*.045;f.y+=(c.y-n.y)*.045;}
+  for(const [a,b] of links){const ia=nodeIndex.get(a),ib=nodeIndex.get(b);if(ia===undefined||ib===undefined)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,target=a.r+b.r+14,pull=(d-target)*.009,fx=dx/d*pull,fy=dy/d*pull;force[ia].x+=fx;force[ia].y+=fy;force[ib].x-=fx;force[ib].y-=fy;}
   for(let i=0;i<nodes.length;i++){const n=nodes[i],f=force[i];n.x=Math.max(pad+n.r,Math.min(w-pad-n.r,n.x+f.x));n.y=Math.max(pad+n.r,Math.min(height-pad-n.r,n.y+f.y));}
  }
- // Keep the map content in view after the collision solver.
- const minX=Math.min(...nodes.map(n=>n.x-n.r),pad),minY=Math.min(...nodes.map(n=>n.y-n.r),pad);
- if(minX<pad||minY<pad)for(const n of nodes){n.x+=pad-minX;n.y+=pad-minY;}
  resize();
 }
 let introFrame=0;
