@@ -128,8 +128,10 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("mapGesture={type:'bubble'", html)
         self.assertNotIn("const clusterMode=mapCanvasMode", html)
         self.assertNotIn("if(group)openCluster(group);", html)
-        self.assertNotIn("addEventListener('wheel'", html)
-        self.assertNotIn("mapGesture={type:'pinch'", html)
+        self.assertIn("addEventListener('wheel'", html)
+        self.assertIn("type:'pinch'", html)
+        self.assertIn("function clampMapZoom(value)", html)
+        self.assertIn("function zoomMapAt(screenX,screenY,nextScale)", html)
         self.assertIn("mapTransform={x:0,y:0,k:1};", html)
 
     def test_full_holder_test_collection_never_targets_production(self):
