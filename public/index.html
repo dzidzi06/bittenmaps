@@ -50,7 +50,7 @@ function clusterize(holders,data,netuid){
  for(const e of data.edges)if(e.from&&e.to&&e.from!==e.to){parent.set(e.from,e.from);parent.set(e.to,e.to);}
  const find=a=>{let p=a;while(parent.get(p)!==p)p=parent.get(p);while(parent.get(a)!==a){const n=parent.get(a);parent.set(a,p);a=n;}return p;};
  const union=(a,b)=>{const x=find(a),y=find(b);if(x!==y)parent.set(y,x);};
- for(const e of data.edges){if(!e.from||!e.to||e.from===e.to)continue;edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1});union(e.from,e.to);}
+ for(const e of data.edges){if(!Array.isArray(e.assets)||!e.assets.includes('alpha'))continue;if(!e.from||!e.to||e.from===e.to)continue;edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets:e.assets});union(e.from,e.to);}
  const groups=new Map();for(const a of parent.keys()){const root=find(a);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(a);}
  let ci=0;for(const [root,members] of groups){if(members.length<2)continue;const color=palette[ci++%palette.length];for(const a of members){components.set(a,root);colors.set(a,color);componentSizes.set(a,members.length);}}
  return true;
@@ -104,7 +104,7 @@ function layout(){
   for(const n of nodes){const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;if(d>limit){n.x=cx+dx/d*limit;n.y=cy+dy/d*limit;}}
  }
  resize();
- window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address}))});
+ window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address}))});
 }
 let introFrame=0;
 function startIntroAnimation(){
