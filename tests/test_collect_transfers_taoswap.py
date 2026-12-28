@@ -111,7 +111,7 @@ class TaoSwapNormalizationTests(unittest.TestCase):
                 else:
                     total, more = 1, False
                     rows = [{"block": lo, "idx": 0, "hash": f"0x{lo}", "module": "SubtensorModule",
-                             "call": "transfer_stake", "success": True, "signer": "A",
+                             "call": "transfer_stake", "success": True, "is_final": True, "signer": "A",
                              "params": {"from": "A", "to": f"B{lo}", "origin_netuid": 64}}] if params["call"] == "transfer_stake" else []
                 return Response({"results": rows, "pagination": {"total_count": total, "has_next": more}})
 
