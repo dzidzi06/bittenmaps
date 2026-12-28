@@ -341,7 +341,12 @@ function prepareTransferGraph(holders, transferData, netuid){
   const validTaoSwapCoverage=isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete===true&&alphaCoverage.complete===true&&taoCoverage.scope==='latest_transfers'&&alphaCoverage.scope==='latest_transfers'&&Number(taoCoverage.from_block)>0&&Number(alphaCoverage.from_block)>0;
   const validBittensorCoverage=!isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete_from_genesis===true&&alphaCoverage.complete_from_genesis===true&&Number(taoCoverage.from_height)===0&&Number(alphaCoverage.from_height)===0;
   if(!transferData || transferData.complete!==true || Number(transferData.netuid)!==Number(netuid) || !Array.isArray(transferData.edges) || (!validTaoSwapCoverage&&!validBittensorCoverage))return false;
-  const addresses=new Set(holders.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
+  const holderAddresses=new Set(holders.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
+  const transferAddresses=new Set();
+  for(const edge of transferData.edges){
+    if(edge.from && edge.to && edge.from!==edge.to){transferAddresses.add(edge.from);transferAddresses.add(edge.to);}
+  }
+  const addresses=new Set([...holderAddresses,...transferAddresses]);
   const parent=new Map([...addresses].map(address=>[address,address]));
   const find=address=>{
     let root=address;
@@ -562,11 +567,14 @@ async function showDetail(netuid, targetAddress=null) {
   info.textContent='Chargement des détenteurs…';
   $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Portefeuille individuel</span><span>Les couleurs et traits signalent uniquement des transferts on-chain entre détenteurs.</span>';
   try {
-    const holders=await getJson('data/'+s.netuid+'.json');
+    const holderRows=await getJson('data/'+s.netuid+'.json');
     let transferData=null;
     try{transferData=await getJson('data/transfers/'+s.netuid+'.json');}catch{}
     if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
-    const hasCompleteTransfers=prepareTransferGraph(holders,transferData,s.netuid);
+    const hasCompleteTransfers=prepareTransferGraph(holderRows,transferData,s.netuid);
+    const holderAddresses=new Set(holderRows.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
+    const transferOnly=[...new Set((transferData&&Array.isArray(transferData.edges)?transferData.edges:[]).flatMap(e=>[e.from,e.to]).filter(a=>a&&!holderAddresses.has(a)))].map(address=>({address,stake:0,share:0,kind:'transfer_only'}));
+    const holders=[...holderRows.filter(h=>h.kind!=='aggregate'),...transferOnly,...holderRows.filter(h=>h.kind==='aggregate')];
     const taoswapHistory=transferData&&transferData.source==='taoswap';
     $('legend').innerHTML='<span><i class="dot" style="background:#31a6a0"></i>Contour coloré : cluster de wallets reliés</span><span><i class="dot" style="background:#4f8fe8"></i>Bulle isolée : aucun lien direct trouvé</span><span>Traits : transferts directs observés</span>'+(hasCompleteTransfers?(taoswapHistory?'<span>Fenêtre TaoSwap vérifiée ; pré-Finney non certifié.</span>':'<span>Historique vérifié depuis la genèse.</span>'):'<span>Historique des transferts non disponible ou incomplet.</span>');
     if (!holders.length) {
@@ -583,6 +591,9 @@ async function showDetail(netuid, targetAddress=null) {
       (h,node)=>{
         if (h.kind==='aggregate') {
           info.innerHTML='<strong>Autres détenteurs</strong><br>'+fmtInt.format(h.count)+' portefeuilles non affichés individuellement<br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
+        } else if(h.kind==='transfer_only') {
+          info.innerHTML='<strong>Adresse observée dans un transfert</strong><br><code>'+h.address+'</code><br>Cette adresse ne figure pas parmi les détenteurs affichés de ce subnet. Aucun montant Alpha ne lui est attribué.';
+          mapHighlight=h.address;renderMapFrame(0);
         } else {
           info.innerHTML='<strong>'+(h.name||'Identité non renseignée')+'</strong><br><code>'+h.address+'</code><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
           mapHighlight=h.address;renderMapFrame(0);
@@ -590,6 +601,7 @@ async function showDetail(netuid, targetAddress=null) {
       },
       h=>h.kind==='aggregate'
         ? 'Autres détenteurs · '+fmtInt.format(h.count)+' portefeuilles · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %'
+        : h.kind==='transfer_only' ? 'Adresse observée dans un transfert direct · hors détenteurs affichés'
         : (h.name||h.address)+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %',true);
     const aggregate=holders.find(h=>h.kind==='aggregate');
     const displayed=holders.filter(h=>h.kind!=='aggregate').length;
