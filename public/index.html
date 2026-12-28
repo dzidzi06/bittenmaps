@@ -175,7 +175,7 @@ function startIntroAnimation(){
  }
  introFrame=requestAnimationFrame(tick);
 }
-function drawBubble(n){function drawBubble(n){
+function drawBubble(n){
  const external=n.kind==='unknown_counterparty',secondary=n.kind==='hidden_holder'||n.kind==='transfer_only';
  ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=external?'#8795a8':n.fill;
  ctx.globalAlpha=external?.38:secondary?.72:.96;ctx.fill();ctx.globalAlpha=1;
