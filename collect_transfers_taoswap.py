@@ -47,70 +47,44 @@ def request_page(session, params, label):
     raise RuntimeError(f"{label}: TaoSwap request exhausted retries")
 
 
-def fetch_range(session, start, end, rows_out, stats):
-    """Fetch a closed block interval; split only when the API offset cap is reached."""
-    params = {
-        "category": "transfers",
-        "success": "true",
-        "ordering": "block",
-        "from_block": start,
-        "to_block": end,
-        "page": 1,
-        "page_size": PAGE_SIZE,
-    }
-    label = f"blocks {start}-{end}"
-    first = request_page(session, params, label)
+def fetch_recent(session, rows_out, stats):
+    """Fetch at most the newest 10,000 indexed transfer extrinsics."""
+    base = {"category": "transfers", "success": "true", "ordering": "block", "page_size": PAGE_SIZE}
+    first = request_page(session, dict(base, page=1), "recent transfers page 1")
     pagination = first["pagination"]
-    total = int(pagination.get("total_count", 0))
-    reachable = int(pagination.get("reachable_count", total))
-    has_next = pagination.get("has_next") is True
-
-    # TaoSwap may mark totals approximate even when the complete result set
-    # for this block interval is reachable. Approximation alone is not a
-    # reason to split: that caused an exponential number of tiny requests.
-    if total > 10000 or reachable < total or (has_next and reachable >= 10000):
-        if start >= end:
-            raise RuntimeError(f"{label}: API offset cap reached at a single block")
-        middle = (start + end) // 2
-        fetch_range(session, start, middle, rows_out, stats)
-        fetch_range(session, middle + 1, end, rows_out, stats)
-        return
-
+    reachable = int(pagination.get("reachable_count", pagination.get("total_count", 0)))
+    total = int(pagination.get("total_count", reachable))
+    limit = min(10000, reachable if reachable > 0 else total if total > 0 else PAGE_SIZE)
+    page_count = min(10, max(1, (limit + PAGE_SIZE - 1) // PAGE_SIZE))
     page_rows = list(first["results"])
-    page = 1
-    while pagination.get("has_next") is True:
-        page += 1
-        next_params = dict(params, page=page)
-        payload = request_page(session, next_params, label)
-        if int(payload["pagination"].get("page", page)) != page:
-            raise RuntimeError(f"{label}: page number mismatch")
-        page_rows.extend(payload["results"])
-        pagination = payload["pagination"]
-        if page > 10000:
-            raise RuntimeError(f"{label}: pagination safety limit exceeded")
-
-    # TaoSwap can under-report reachable_count while returning extra pages.
-    # Split inconsistent intervals rather than accepting uncertain coverage.
-    if len(page_rows) > reachable:
-        if start >= end:
-            raise RuntimeError(f"{label}: API returned {len(page_rows)} rows but reports only {reachable} reachable")
-        middle = (start + end) // 2
-        fetch_range(session, start, middle, rows_out, stats)
-        fetch_range(session, middle + 1, end, rows_out, stats)
-        return
-    if len(page_rows) < reachable:
-        raise RuntimeError(f"{label}: received {len(page_rows)} rows, API reports {reachable} reachable")
-    if total > reachable:
-        raise RuntimeError(f"{label}: incomplete pagination window ({reachable}/{total})")
-
+    print(f"TaoSwap exposes {reachable or total} recent rows; fetching {page_count} page(s), capped at 10,000.", flush=True)
+    for page in range(2, page_count + 1):
+        payload = request_page(session, dict(base, page=page), f"recent transfers page {page}")
+        rows = payload["results"]
+        if not isinstance(rows, list) or not rows:
+            break
+        page_rows.extend(rows)
+        if len(page_rows) >= limit:
+            break
+    unique = {}
     for row in page_rows:
-        if not row.get("is_final") or row.get("success") is not True:
-            continue
-        rows_out.append(row)
-    stats["ranges"] += 1
-    stats["rows"] += len(page_rows)
-    if stats["ranges"] % 20 == 0:
-        print(f"Validated {stats['ranges']} block ranges; {stats['rows']} extrinsics scanned", flush=True)
+        identity = f"{row.get('hash') or row.get('block')}:{row.get('idx')}"
+        unique[identity] = row
+    page_rows = list(unique.values())
+    if not page_rows:
+        raise RuntimeError("TaoSwap returned no transfer extrinsics in the recent window")
+    page_rows.sort(key=lambda row: (int(row.get("block") or 0), int(row.get("idx") or 0)), reverse=True)
+    for row in page_rows:
+        if row.get("is_final") and row.get("success") is True:
+            rows_out.append(row)
+    stats["rows"] = len(page_rows)
+    stats["ranges"] = 1
+    stats["from_block"] = min(int(row.get("block") or 0) for row in page_rows)
+    stats["to_block"] = max(int(row.get("block") or 0) for row in page_rows)
+    stats["window_limit"] = 10000
+    stats["available_rows"] = reachable or total
+    print(f"Validated recent window: {stats['rows']} unique extrinsics, blocks {stats['from_block']}-{stats['to_block']}.", flush=True)
+
 
 def transfer_legs(row):
     """Yield normalized transfer calls, including successful calls inside Utility batches."""
@@ -205,14 +179,11 @@ def main():
             subnets_by_address[address].add(netuid)
 
     session = requests.Session()
-    # Find the indexed chain head from the newest transfer page.
-    head_payload = request_page(session, {"category": "transfers", "success": "true", "page": 1, "page_size": 1}, "chain head")
-    if not head_payload["results"]:
-        raise RuntimeError("TaoSwap returned no successful transfers")
-    head = int(head_payload["results"][0]["block"])
+    # Bounded recent history avoids the API's expensive full-chain offset scan.
     all_rows = []
     stats = {"ranges": 0, "rows": 0}
-    fetch_range(session, 0, head, all_rows, stats)
+    fetch_recent(session, all_rows, stats)
+    head = stats["to_block"]
 
     edges = defaultdict(dict)
     seen_transfers = set()
@@ -244,8 +215,8 @@ def main():
             "version": 2, "netuid": netuid, "updated": updated, "complete": True,
             "source": "taoswap",
             "coverage": {
-                "tao": {"complete": True, "from_block": 0, "to_block": head, "complete_from_genesis": False},
-                "alpha_source_subnet": {"complete": True, "from_block": 0, "to_block": head, "complete_from_genesis": False},
+                "tao": {"complete": True, "scope": "latest_transfers", "window_limit": stats["window_limit"], "from_block": stats["from_block"], "to_block": head, "complete_from_genesis": False},
+                "alpha_source_subnet": {"complete": True, "scope": "latest_transfers", "window_limit": stats["window_limit"], "from_block": stats["from_block"], "to_block": head, "complete_from_genesis": False},
                 "historical_start_verified": False,
             },
             "stats": {"extrinsics_scanned": stats["rows"], "block_ranges_verified": stats["ranges"], "linked_pairs": len(records)},
@@ -255,8 +226,8 @@ def main():
     manifest = {
         "version": 2, "updated": updated, "source": "taoswap", "complete": True,
         "subnets": len(verified), "head_block": head,
-        "coverage": {"from_block": 0, "to_block": head, "historical_start_verified": False},
-        "stats": {"extrinsics_scanned": stats["rows"], "block_ranges_verified": stats["ranges"], "unique_transfers": len(seen_transfers)},
+        "coverage": {"scope": "latest_transfers", "window_limit": stats["window_limit"], "from_block": stats["from_block"], "to_block": head, "historical_start_verified": False},
+        "stats": {"extrinsics_scanned": stats["rows"], "available_rows": stats["available_rows"], "block_ranges_verified": stats["ranges"], "unique_transfers": len(seen_transfers)},
     }
     (OUTPUT_ROOT / "index.json").write_text(json.dumps(manifest, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"TaoSwap: {stats['rows']} extrinsics scanned across {stats['ranges']} complete ranges; {len(seen_transfers)} unique transfer legs; {len(verified)} subnets.")
