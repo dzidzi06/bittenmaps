@@ -198,6 +198,21 @@ function tickPhysics(dt){
       }
     }
   }
+  // Gently pull verified transfer-cluster members toward their shared center.
+  // Isolated wallets use unique cluster IDs and are never attracted to other wallets.
+  const clusterCenters=new Map();
+  for(const n of mapNodes){
+    if(!n.clusterId||n.clusterId.startsWith('solo:'))continue;
+    let c=clusterCenters.get(n.clusterId);
+    if(!c){c={x:0,y:0,count:0};clusterCenters.set(n.clusterId,c);}
+    c.x+=n.x;c.y+=n.y;c.count++;
+  }
+  for(const n of mapNodes){
+    const c=clusterCenters.get(n.clusterId);
+    if(!c||c.count<2||n.dragging)continue;
+    const dx=c.x/c.count-n.x,dy=c.y/c.count-n.y;
+    n.vx+=dx*.00012*step;n.vy+=dy*.00012*step;
+  }
   const {width,height}=mapViewport;
   for(const n of mapNodes){
     if(n.dragging)continue;
