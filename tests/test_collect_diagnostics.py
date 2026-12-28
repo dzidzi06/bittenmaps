@@ -143,7 +143,7 @@ class MapRenderingTests(unittest.TestCase):
         html = Path("public/index.html").read_text(encoding="utf-8")
         self.assertNotIn("requestAnimationFrame(animateMap)", html)
         self.assertNotIn("function makeSpatialGrid(nodes,cellSize)", html)
-        self.assertNotRegex(html, r"#map\\s*\\{[^}]*border-radius:50%")
+        self.assertNotRegex(html, r"#map\s*\{[^}]*border-radius:50%")
 
 
 if __name__ == "__main__":
