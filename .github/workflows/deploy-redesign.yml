@@ -37,14 +37,14 @@ jobs:
           if len(scripts) != 1:
               raise SystemExit(f"Expected one inline script, got {len(scripts)}")
           Path("/tmp/bittenmaps.js").write_text(scripts[0], encoding="utf-8")
-          if re.search(r"#map\\s*\\{[^}]*border-radius\\s*:\\s*50%", html):
+          if re.search(r"#map\s*\{[^}]*border-radius\s*:\s*50%", html):
               raise SystemExit("Circular map styling is forbidden")
           for required in ("holder-list", "selection", "zoom-in", "zoom-reset", "clusterize"):
               if required not in html:
                   raise SystemExit(f"Missing UI feature: {required}")
           PY
           node --check /tmp/bittenmaps.js
-      - name: Validate holder and transfer manifests
+      - name: Run real browser interaction test\n        run: |\n          npm install --no-save playwright\n          npx playwright install --with-deps chromium\n          python -m http.server 8765 --directory public >/tmp/bittenmaps-server.log 2>&1 &\n          SERVER_PID=$!\n          trap 'kill $SERVER_PID' EXIT\n          node tests/browser-smoke.cjs\n      - name: Validate holder and transfer manifests
         run: |
           python - <<'PY'
           import json
