@@ -124,6 +124,7 @@ function layout(){
   }
   for(const n of nodes){const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;if(d>limit){n.x=cx+dx/d*limit;n.y=cy+dy/d*limit;}}
  }
+ for(const n of nodes)if(!n.group){n.homeX=n.x;n.homeY=n.y;}
  resize();
  window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id,group:n.groupKey}))});
 }
@@ -149,11 +150,11 @@ function startIntroAnimation(){
   for(const n of nodes){
    if(n.dragging)continue;
    if(n.group){n.vx+=(n.group.cx-n.x)*.82*dt;n.vy+=(n.group.cy-n.y)*.82*dt;}
-   else {n.vx+=(cx-n.x)*.035*dt;n.vy+=(cy-n.y)*.035*dt;}
+   else {n.vx+=(n.homeX-n.x)*.82*dt;n.vy+=(n.homeY-n.y)*.82*dt;}
    const t=now*.00034+(n.phase||0);
    n.vx+=Math.cos(t)*.48*dt;n.vy+=Math.sin(t*1.17)*.48*dt;
    n.vx*=Math.pow(.965,dt*60);n.vy*=Math.pow(.965,dt*60);
-   n.x+=n.vx*dt*60;n.y+=n.vy*dt*60;
+   n.x+=n.vx*dt;n.y+=n.vy*dt;
   }
   // Collision spatiale : empêche les bulles de se chevaucher sans coût quadratique.
   const cellSize=80,grid=new Map();
