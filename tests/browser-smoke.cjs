@@ -43,6 +43,21 @@ const { chromium } = require('playwright');
   await page.getByText('5 détenteurs recensés').waitFor();
   await page.locator('.holder-row').first().waitFor();
   if (await page.locator('.holder-row').count() !== 5) throw new Error('Expected 5 holder rows');
+  await page.waitForTimeout(180);
+  const initialMap = await page.evaluate(() => window.__bittenMapsDebug?.());
+  if (!initialMap || initialMap.nodes.length !== 5) throw new Error('Physics map debug state is missing');
+  const maxRadius = Math.max(...initialMap.nodes.map(n => Math.hypot(n.x-initialMap.cx,n.y-initialMap.cy)+n.r));
+  if (maxRadius > initialMap.R + 2) throw new Error('Bubbles escaped the organic circular field');
+  let closestGap = Infinity;
+  for (let i=0;i<initialMap.nodes.length;i++) for (let j=i+1;j<initialMap.nodes.length;j++) {
+    const a=initialMap.nodes[i],b=initialMap.nodes[j];
+    closestGap=Math.min(closestGap,Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r);
+  }
+  if (closestGap < -1.5) throw new Error('Initial bubbles overlap: '+closestGap);
+  await page.waitForTimeout(1200);
+  const movingMap = await page.evaluate(() => window.__bittenMapsDebug?.());
+  const movement = Math.max(...initialMap.nodes.map((n,i)=>Math.hypot(n.x-movingMap.nodes[i].x,n.y-movingMap.nodes[i].y)));
+  if (movement < 1) throw new Error('Bubbles stopped moving after the intro: '+movement);
   await page.locator('.holder-row').first().click();
   await page.getByText('Détenteur actuel').waitFor();
   await page.locator('#holder-filter').fill(addresses[1].slice(0, 8));
