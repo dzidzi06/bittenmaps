@@ -47,7 +47,7 @@ function clusterize(holders,data,netuid){
  const legacyOK=!isTao&&tc?.complete_from_genesis===true&&ac?.complete_from_genesis===true&&Number(tc.from_height)===0&&Number(ac.from_height)===0;
  if(!data||data.complete!==true||Number(data.netuid)!==Number(netuid)||!Array.isArray(data.edges)||(!taoOK&&!legacyOK))return false;
  const addresses=new Set(holders.filter(h=>h.kind!=='aggregate'&&h.address).map(h=>h.address)),parent=new Map();
- for(const e of data.edges)if(e.from&&e.to&&e.from!==e.to){parent.set(e.from,e.from);parent.set(e.to,e.to);}
+ for(const e of data.edges){if(!Array.isArray(e.assets)||!e.assets.includes('alpha')||!e.from||!e.to||e.from===e.to)continue;parent.set(e.from,e.from);parent.set(e.to,e.to);}
  const find=a=>{let p=a;while(parent.get(p)!==p)p=parent.get(p);while(parent.get(a)!==a){const n=parent.get(a);parent.set(a,p);a=n;}return p;};
  const union=(a,b)=>{const x=find(a),y=find(b);if(x!==y)parent.set(y,x);};
  for(const e of data.edges){if(!Array.isArray(e.assets)||!e.assets.includes('alpha'))continue;if(!e.from||!e.to||e.from===e.to)continue;edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets:e.assets});union(e.from,e.to);}
@@ -104,7 +104,7 @@ function layout(){
   for(const n of nodes){const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;if(d>limit){n.x=cx+dx/d*limit;n.y=cy+dy/d*limit;}}
  }
  resize();
- window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address}))});
+ window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id}))});
 }
 let introFrame=0;
 function startIntroAnimation(){
@@ -167,7 +167,8 @@ async function showDetail(netuid,address=null){
   if(token!==requestId)return;
   const valid=clusterize(holders,td,s.netuid);
   const holderByAddress=new Map(holders.filter(h=>h.address).map(h=>[h.address,h]));
-  const endpoints=new Set((td?.edges||[]).flatMap(e=>[e.from,e.to]).filter(Boolean));
+  const alphaEdges=(td?.edges||[]).filter(e=>Array.isArray(e.assets)&&e.assets.includes('alpha')&&e.from&&e.to&&e.from!==e.to);
+  const endpoints=new Set(alphaEdges.flatMap(e=>[e.from,e.to]));
   const visibleSet=new Set(visible.map(h=>h.address));
   const connectedHidden=holders.filter(h=>h.address&&!visibleSet.has(h.address)&&endpoints.has(h.address)).map(h=>({...h,kind:'hidden_holder'}));
   const mapIntermediates=[...endpoints].filter(a=>!holderByAddress.has(a)).map(a=>({address:a,stake:0,share:0,kind:'unknown_counterparty'}));
