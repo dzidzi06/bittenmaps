@@ -89,7 +89,16 @@ def fetch_range(session, start, end, rows_out, stats):
         if page > 10000:
             raise RuntimeError(f"{label}: pagination safety limit exceeded")
 
-    if len(page_rows) != reachable:
+    # TaoSwap can under-report reachable_count while returning extra pages.
+    # Split inconsistent intervals rather than accepting uncertain coverage.
+    if len(page_rows) > reachable:
+        if start >= end:
+            raise RuntimeError(f"{label}: API returned {len(page_rows)} rows but reports only {reachable} reachable")
+        middle = (start + end) // 2
+        fetch_range(session, start, middle, rows_out, stats)
+        fetch_range(session, middle + 1, end, rows_out, stats)
+        return
+    if len(page_rows) < reachable:
         raise RuntimeError(f"{label}: received {len(page_rows)} rows, API reports {reachable} reachable")
     if total > reachable:
         raise RuntimeError(f"{label}: incomplete pagination window ({reachable}/{total})")
