@@ -1,751 +1,93 @@
 <!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1020">
-<title>BittenMaps — Bittensor holder maps</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09111e"><title>BittenMaps — Bittensor</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--line:#24324a;--muted:#91a0b8;--text:#eef3ff;--blue:#6b9cff;--blue2:#3e73d8;--green:#4fd1a1}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b2b4a 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-header{max-width:1280px;margin:auto;padding:28px 22px 18px}
-.brand{display:flex;align-items:center;gap:12px}
-.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#82adff,#3567c5);display:grid;place-items:center;font-weight:900;color:#071225}
-h1{font-size:clamp(25px,4vw,36px);line-height:1.1;margin:0;letter-spacing:-.04em}
-.subtitle{color:var(--muted);margin:7px 0 0}
-main{max-width:1280px;margin:auto;padding:0 22px 36px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 18px}
-.stat,.panel{background:linear-gradient(180deg,rgba(20,31,53,.96),rgba(14,23,41,.96));border:1px solid var(--line);border-radius:16px}
-.stat{padding:15px 17px;min-width:0}
-.stat-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.stat-value{font-size:clamp(20px,3vw,27px);font-weight:750;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-button,select{font:inherit;color:var(--text);background:#17243c;border:1px solid #30415f;border-radius:10px;padding:10px 14px}
-button{cursor:pointer;font-weight:650}
-button.active{background:#2857a7;border-color:#5287e5}
-button:hover{border-color:#7ba5ed}
-select{min-width:min(100%,290px);max-width:100%}
-.subnet-picker{display:grid;grid-template-columns:minmax(220px,1fr);gap:7px;min-width:min(100%,320px)}
-#subnet-search{width:100%;min-width:0;font:inherit;color:var(--text);background:#0a1324;border:1px solid #30415f;border-radius:10px;padding:10px 12px}
-#subnet-search::placeholder{color:#91a0b8}
-#subnet-search:focus{outline:2px solid #5287e5;outline-offset:1px}
-.panel{padding:16px;min-height:220px}
-.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
-h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
-.muted{color:var(--muted);font-size:13px}
-#map{width:min(100%,900px);height:auto;aspect-ratio:1/1;max-height:min(84vh,900px);min-height:0;margin:8px auto 0;display:block;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 46%,rgba(55,83,132,.34) 0,rgba(24,39,66,.22) 56%,rgba(8,14,27,.96) 76%);border:1px solid rgba(133,166,224,.22);border-radius:50%;box-shadow:inset 0 0 70px rgba(67,103,166,.12),0 18px 55px rgba(0,0,0,.24);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filter .18s}
-#map.is-dragging{cursor:grabbing}
-#cluster-back{display:none;margin:0 0 8px;padding:8px 12px;font-size:13px}#cluster-back.visible{display:inline-flex}#info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
-#info strong{color:#fff}
-.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
-footer{max-width:1280px;margin:auto;padding:0 22px 26px;color:#77869f;font-size:12px}
-
-/* Refined visual system */
-:root{--accent:#79aaff;--glass:rgba(15,25,44,.82)}
-body{background:radial-gradient(ellipse at 12% 0%,rgba(55,103,181,.22),transparent 38%),radial-gradient(ellipse at 88% 12%,rgba(83,62,151,.16),transparent 34%),#080e1b}
-header{padding-top:34px;padding-bottom:22px}
-.mark{box-shadow:0 8px 28px rgba(66,124,224,.28);border:1px solid rgba(255,255,255,.28)}
-h1{letter-spacing:-.055em}
-.subtitle{font-size:14px}
-.stat,.panel{background:linear-gradient(145deg,rgba(21,34,58,.96),rgba(11,20,36,.96));border-color:rgba(127,158,207,.18);box-shadow:0 14px 40px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.035)}
-.stat{transition:transform .18s,border-color .18s}
-.stat:hover{transform:translateY(-2px);border-color:rgba(121,170,255,.42)}
-button,select,#subnet-search{border-radius:12px;transition:background .18s,border-color .18s,transform .18s}
-button{background:linear-gradient(180deg,#1c2d4b,#14233b);border-color:rgba(125,158,211,.28);box-shadow:0 4px 14px rgba(0,0,0,.12)}
-button.active{background:linear-gradient(135deg,#3675d3,#2853a0);border-color:#79aaff;box-shadow:0 6px 20px rgba(48,108,205,.25)}
-button:active{transform:translateY(1px)}
-.panel{padding:20px}
-#map{background:radial-gradient(circle at 50% 46%,rgba(55,83,132,.34) 0,rgba(24,39,66,.22) 56%,rgba(8,14,27,.96) 76%);border:1px solid rgba(133,166,224,.22);border-radius:50%;box-shadow:inset 0 0 70px rgba(67,103,166,.12),0 18px 55px rgba(0,0,0,.24)}
-#info{background:linear-gradient(135deg,rgba(9,19,36,.96),rgba(13,25,45,.96));border-color:rgba(125,158,211,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
-.legend{gap:10px 18px;padding:4px 2px}
-.legend span{display:inline-flex;align-items:center}
-.dot{box-shadow:0 0 10px currentColor}
-footer{padding-top:6px}
-.hidden{display:none!important}
-@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.subnet-picker{width:100%;min-width:0}.panel{padding:12px}#map{width:min(100%,620px);height:auto;aspect-ratio:1/1;max-height:76vh;min-height:0;margin:8px auto 0}.panel-head{display:block}}
-</style>
-</head>
+:root{color-scheme:dark;--bg:#09111e;--panel:#111d30;--panel2:#0c1728;--line:#263951;--muted:#91a2ba;--text:#edf3ff;--blue:#77aaff;--teal:#4cc6ad}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0d192b,#080e18 60%);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header,main,footer{width:min(1600px,100%);margin:auto}header{padding:22px 22px 12px}.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#83b5ff,#315fae);display:grid;place-items:center;color:#071426;font-weight:900}h1{font-size:29px;line-height:1;margin:0;letter-spacing:-.05em}.subtitle{color:var(--muted);margin:7px 0 0;font-size:13px}
+main{padding:0 22px 28px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.stat,.panel{background:linear-gradient(145deg,#142239,#0d192b);border:1px solid var(--line);border-radius:12px}.stat{padding:11px 14px;min-width:0}.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.stat-value{font-size:23px;font-weight:760;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}.tabs,.actions{display:flex;gap:7px;flex-wrap:wrap}.picker{display:grid;gap:7px;min-width:min(100%,360px)}button,select,input{font:inherit;color:var(--text);background:#172841;border:1px solid #344a67;border-radius:8px;padding:8px 11px}button{cursor:pointer;font-weight:650}button:hover{border-color:#85b3ff}button.active{background:#285aa5;border-color:#80afff}input:focus,select:focus,button:focus-visible{outline:2px solid #77aaff;outline-offset:2px}#subnet-search{background:#0b1728;width:100%}.hidden{display:none!important}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:11px;align-items:stretch}.map-panel{min-width:0;padding:13px}.panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}h2{font-size:17px;margin:0 0 3px}.muted{color:var(--muted);font-size:12px}.map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:9px 0 7px}.actions button{padding:6px 10px;font-size:12px}
+#map{display:block;width:100%;height:760px;min-height:520px;max-height:82vh;background-color:#081321;background-image:radial-gradient(rgba(139,166,205,.14) .7px,transparent .7px);background-size:18px 18px;border:1px solid #263a54;border-radius:9px;touch-action:none;cursor:grab;user-select:none}#map.dragging{cursor:grabbing}
+#info{margin-top:9px;padding:10px 12px;background:#0b1728;border:1px solid #263951;border-radius:8px;min-height:48px;font-size:12px;overflow-wrap:anywhere}#info strong{color:#fff}#info code{word-break:break-all;color:#c5d9fa}
+.legend{display:flex;gap:8px 15px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:11px}.legend span{display:inline-flex;align-items:center}.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.side{padding:13px;display:flex;flex-direction:column;min-height:0;max-height:calc(82vh + 90px)}.side-head{padding-bottom:10px;border-bottom:1px solid var(--line);font-weight:750}.side-head small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+#selection{padding:11px 0;border-bottom:1px solid var(--line);min-height:120px;font-size:12px;overflow-wrap:anywhere}.address{font:11px ui-monospace,monospace;color:#c5d9fa;word-break:break-all}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}.detail-stat{background:#0b1728;border:1px solid #263951;border-radius:7px;padding:7px}.detail-stat small{display:block;color:var(--muted);font-size:10px}.detail-stat b{font-size:13px}
+.list-tools{display:flex;gap:6px;margin:9px 0}.list-tools input{min-width:0;width:100%;font-size:11px;padding:7px}.list-tools select{width:auto;min-width:100px;font-size:11px;padding:7px}
+#holder-list{overflow:auto;flex:1;min-height:140px;padding-right:2px}.holder-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #24354a;border-radius:5px;padding:7px 5px;font-weight:400}.holder-row:hover,.holder-row.selected{background:#1b304d}.holder-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}.holder-main{min-width:0;flex:1}.holder-address{display:block;font:11px ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.holder-meta{display:block;color:var(--muted);font-size:10px}.holder-amount{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+footer{padding:0 22px 22px;color:#7789a2;font-size:11px}
+@media(max-width:1050px){.workspace{grid-template-columns:minmax(0,1fr) 290px}}
+@media(max-width:760px){header{padding:18px 13px 10px}main{padding:0 13px 20px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.stat{padding:9px}.stat-value{font-size:19px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1}.picker{width:100%;min-width:0}.workspace{grid-template-columns:1fr}.side{max-height:none;min-height:380px}.map-panel{padding:10px}#map{height:62vh;min-height:410px;max-height:680px}footer{padding:0 13px 18px}}
+</style></head>
 <body>
-<header>
-  <div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Visualisation des détenteurs Alpha sur Bittensor</p></div></div>
-</header>
+<header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
 <main>
-  <section class="stats" aria-label="Statistiques globales">
-    <div class="stat"><div class="stat-label">Subnets suivis</div><div class="stat-value" id="stat-subnets">—</div></div>
-    <div class="stat"><div class="stat-label">Positions détenteurs</div><div class="stat-value" id="stat-holders">—</div></div>
-    <div class="stat"><div class="stat-label">Bloc analysé</div><div class="stat-value" id="stat-block">—</div></div>
-    <div class="stat"><div class="stat-label">Dernière collecte</div><div class="stat-value" id="stat-updated">—</div></div>
-  </section>
-
-  <div class="toolbar">
-    <nav class="tabs" aria-label="Type de carte">
-      <button id="tab-global" class="active" type="button">Carte générale</button>
-      <button id="tab-detail" type="button">Carte détaillée</button>
-    </nav>
-    <div class="subnet-picker">
-      <input id="subnet-search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey" aria-label="Rechercher un subnet par nom ou numéro" autocomplete="off">
-      <select id="subnet" aria-label="Choisir un subnet"></select>
-    </div>
-  </div>
-
-  <section class="panel">
-    <div class="panel-head">
-      <div>
-        <h2 id="map-title">Tous les subnets</h2>
-        <div class="muted" id="map-subtitle">Chaque bulle représente un subnet. Sa taille correspond au nombre de détenteurs.</div>
-      </div>
-      <div><button id="cluster-back" type="button">← Tous les clusters</button><div class="muted" id="map-context"></div></div>
-    </div>
-    <canvas id="map" role="img" aria-label="Carte interactive en bulles animées"></canvas>
-    <div id="info" aria-live="polite">Chargement des données…</div>
-    <div class="legend" id="legend">
-      <span><i class="dot" style="background:#5b91f5"></i>Subnet</span>
-      <span><i class="dot" style="background:#9aa8bd"></i>Autres détenteurs agrégés</span>
-      <span>Cliquer sur une bulle pour afficher les détails.</span>
-    </div>
-  </section>
-</main>
-<footer id="footnote">Les données sont collectées quotidiennement. Les détenteurs sont regroupés par coldkey ; un même portefeuille peut apparaître dans plusieurs subnets.</footer>
-
+<section class="stats"><div class="stat"><div class="stat-label">Subnets suivis</div><div class="stat-value" id="stat-subnets">—</div></div><div class="stat"><div class="stat-label">Détenteurs recensés</div><div class="stat-value" id="stat-holders">—</div></div><div class="stat"><div class="stat-label">Bloc analysé</div><div class="stat-value" id="stat-block">—</div></div><div class="stat"><div class="stat-label">Dernière collecte</div><div class="stat-value" id="stat-updated">—</div></div></section>
+<div class="toolbar"><nav class="tabs"><button id="tab-global" class="active" type="button">Vue générale</button><button id="tab-detail" type="button">Analyse d’un subnet</button></nav><div class="picker"><input id="subnet-search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey" autocomplete="off"><select id="subnet"></select></div></div>
+<div class="workspace">
+<section class="panel map-panel"><div class="panel-head"><div><h2 id="map-title">Tous les subnets</h2><div class="muted" id="map-subtitle">Vue d’ensemble des subnets Bittensor.</div></div><div><button id="cluster-back" class="hidden" type="button">← Retour</button><div class="muted" id="map-context"></div></div></div>
+<div class="map-toolbar"><span class="muted" id="map-count">Carte interactive</span><div class="actions"><button id="zoom-out" type="button">−</button><button id="zoom-reset" type="button">Recentrer</button><button id="zoom-in" type="button">+</button></div></div>
+<canvas id="map" aria-label="Carte interactive des détenteurs et transferts on-chain"></canvas><div id="info" aria-live="polite">Chargement des données…</div><div id="legend" class="legend"></div></section>
+<aside class="panel side"><div class="side-head">Explorateur de portefeuilles<small id="list-count">Sélectionne une bulle pour afficher ses détails.</small></div><div id="selection"><span class="muted">Aucun portefeuille sélectionné.</span></div><div class="list-tools"><input id="holder-filter" type="search" placeholder="Filtrer les adresses…"><select id="holder-sort"><option value="stake">Stake ↓</option><option value="share">Part ↓</option><option value="address">Adresse A–Z</option><option value="cluster">Clusters</option></select></div><div id="holder-list"><div class="muted">Ouvre un subnet pour afficher ses détenteurs.</div></div></aside>
+</div></main><footer id="footnote">Les relations affichées reposent exclusivement sur les transferts disponibles. Une relation observée ne prouve pas une propriété commune.</footer>
 <script>
-const $ = id => document.getElementById(id);
-const select = $('subnet');
-const subnetSearch = $('subnet-search');
-const svg = $('map');
-const ctx = svg.getContext('2d');
-const info = $('info');
-let indexData = null;
-let subnets = new Map();
-let currentMode = 'global';
-let requestId = 0;
-let walletIndexPromise = null;
-let walletSearchMatches = [];
-
-const fmt = new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
-const fmtInt = new Intl.NumberFormat('fr-FR');
-const short = n => {
-  if (!Number.isFinite(n)) return '—';
-  return new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2}).format(n);
-};
-async function getJson(url) {
-  const response = await fetch(url,{cache:'no-cache'});
-  if (!response.ok) throw new Error('HTTP '+response.status);
-  return response.json();
+const $=id=>document.getElementById(id),select=$('subnet'),canvas=$('map'),ctx=canvas.getContext('2d'),info=$('info');
+const fmt=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}),fmtInt=new Intl.NumberFormat('fr-FR'),short=n=>new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2}).format(Number(n)||0);
+let indexData=null,subnets=new Map(),mode='global',requestId=0,nodes=[],edges=[],components=new Map(),componentSizes=new Map(),colors=new Map(),selected=null,transform={x:0,y:0,k:1},viewport={w:1000,h:760,dpr:1},gesture=null,pointers=new Map(),walletCache=new Map();
+const palette=['#38b9a7','#9a83df','#d39a55','#5c9bda','#ce789d','#8caf61','#bf7957','#648cc4'];
+async function json(url){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);viewport={w:Math.max(320,r.width),h:Math.max(420,r.height),dpr};canvas.width=Math.round(viewport.w*dpr);canvas.height=Math.round(viewport.h*dpr);draw();}
+function heading(t,s,c=''){$('map-title').textContent=t;$('map-subtitle').textContent=s;$('map-context').textContent=c;}
+function clear(){nodes=[];edges=[];components.clear();componentSizes.clear();colors.clear();selected=null;transform={x:0,y:0,k:1};$('selection').innerHTML='<span class="muted">Aucun portefeuille sélectionné.</span>';$('holder-list').replaceChildren();$('list-count').textContent='';draw();}
+function setMode(v){mode=v;$('tab-global').classList.toggle('active',v==='global');$('tab-detail').classList.toggle('active',v==='detail');select.classList.toggle('hidden',v==='global');if(v==='global'){history.replaceState(null,'',location.pathname+location.search);showGlobal();}else if(select.value){history.replaceState(null,'','#subnet='+select.value);showDetail(Number(select.value));}}
+function clusterize(holders,data,netuid){
+ edges=[];components.clear();componentSizes.clear();colors.clear();
+ const tc=data?.coverage?.tao,ac=data?.coverage?.alpha_source_subnet,isTao=data?.source==='taoswap';
+ const accepted=new Set(['latest_transfers','cumulative_since_observed_start']);
+ const taoOK=isTao&&tc?.complete===true&&ac?.complete===true&&accepted.has(tc.scope)&&accepted.has(ac.scope)&&Number(tc.from_block)>0&&Number(ac.from_block)>0;
+ const legacyOK=!isTao&&tc?.complete_from_genesis===true&&ac?.complete_from_genesis===true&&Number(tc.from_height)===0&&Number(ac.from_height)===0;
+ if(!data||data.complete!==true||Number(data.netuid)!==Number(netuid)||!Array.isArray(data.edges)||(!taoOK&&!legacyOK))return false;
+ const addresses=new Set(holders.filter(h=>h.kind!=='aggregate'&&h.address).map(h=>h.address)),parent=new Map();
+ for(const e of data.edges)if(e.from&&e.to&&e.from!==e.to){parent.set(e.from,e.from);parent.set(e.to,e.to);}
+ const find=a=>{let p=a;while(parent.get(p)!==p)p=parent.get(p);while(parent.get(a)!==a){const n=parent.get(a);parent.set(a,p);a=n;}return p;};
+ const union=(a,b)=>{const x=find(a),y=find(b);if(x!==y)parent.set(y,x);};
+ for(const e of data.edges){if(!e.from||!e.to||e.from===e.to)continue;edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1});union(e.from,e.to);}
+ const groups=new Map();for(const a of parent.keys()){const root=find(a);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(a);}
+ let ci=0;for(const [root,members] of groups){if(members.length<2)continue;const color=palette[ci++%palette.length];for(const a of members){components.set(a,root);colors.set(a,color);componentSizes.set(a,members.length);}}
+ return true;
 }
-function setMode(mode) {
-  currentMode = mode;
-  $('tab-global').classList.toggle('active',mode==='global');
-  $('tab-detail').classList.toggle('active',mode==='detail');
-  select.classList.toggle('hidden',mode==='global');
-  if (mode==='global') {
-    if (location.hash) history.replaceState(null,'',location.pathname+location.search);
-    showGlobal();
-  } else if (select.value) {
-    history.replaceState(null,'','#subnet='+encodeURIComponent(select.value));
-    showDetail(select.value);
-  }
+function makeNodes(items,isDetail){
+ const vals=items.map(d=>Math.max(0,Number(isDetail?d.stake:d.count)||0)),max=Math.max(1,...vals),min=Math.min(...vals);
+ return items.map((data,i)=>{const amount=Math.max(0,Number(isDetail?data.stake:data.count)||0);let r=isDetail?Math.max(4.5,Math.sqrt(24*24*amount/max)):Math.max(8,Math.min(34,9+Math.sqrt(amount/max)*24));const id=components.get(data.address)||'solo:'+i;if(data.kind==='aggregate')r=Math.max(8,r);if(data.kind==='transfer_only'||data.kind==='unknown_counterparty')r=6;return {data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r,x:0,y:0,id,fill:isDetail?(data.kind==='aggregate'?'#8997ad':(id.startsWith('solo:')?'#31435c':(colors.get(data.address)||'#4f8fe8')):(Number(data.top_holder_share||0)>=20?'#c18557':Number(data.top_holder_share||0)>=10?'#8a83d7':'#4f8fe8'),label:isDetail?'':String(data.netuid||''),kind:data.kind||'holder'};});
 }
-function setMapHeading(title,subtitle,context='') {
-  $('map-title').textContent=title;
-  $('map-subtitle').textContent=subtitle;
-  $('map-context').textContent=context;
+function layout(){
+ const {w,h}=viewport,pad=24,gap=24,groups=new Map(),isolated=[];
+ for(const n of nodes){if(n.id.startsWith('solo:'))isolated.push(n);else{if(!groups.has(n.id))groups.set(n.id,[]);groups.get(n.id).push(n);}}
+ let x=pad,y=pad,rowH=0;
+ const ordered=[...groups.entries()].sort((a,b)=>b[1].length-a[1].length);
+ for(const [id,m] of ordered){m.sort((a,b)=>b.stake-a.stake);const cols=Math.max(2,Math.ceil(Math.sqrt(m.length*1.25))),rows=Math.ceil(m.length/cols),cell=Math.max(17,Math.max(...m.map(n=>n.r))*2+6),bw=cols*cell+22,bh=rows*cell+34;if(x+bw>w-pad){x=pad;y+=rowH+gap;rowH=0;}m.forEach((n,i)=>{n.x=x+11+(i%cols+.5)*cell;n.y=y+22+(Math.floor(i/cols)+.5)*cell;});const c=colors.get(m[0].address)||'#6fa4ff';m.box={x,y,w:bw,h:bh,c,count:m.length};x+=bw+gap;rowH=Math.max(rowH,bh);}
+ const cols=Math.max(1,Math.floor((w-2*pad)/22)),startY=y+rowH+gap;isolated.sort((a,b)=>b.stake-a.stake).forEach((n,i)=>{n.x=pad+10+(i%cols)*((w-2*pad)/cols);n.y=startY+12+Math.floor(i/cols)*23;});
+ const need=startY+Math.ceil(isolated.length/cols)*23+20;if(need>h){canvas.style.height=Math.min(1900,need)+'px';}else if(mode==='global'){canvas.style.height='760px';}
 }
-let mapNodes=[];
-let mapTransform={x:0,y:0,k:1};
-let mapViewport={width:1000,height:760,dpr:1};
-let mapAnimation=0;
-let lastFrame=0;
-let mapPointers=new Map();
-let mapGesture=null;
-let mapHighlight=null;
-let mapClickHandler=null;
-let mapClusterBuckets=[];
-let mapClusterReturn=null;
-let mapCanvasMode='global';
-let mapEdges=[];
-let mapComponentColors=new Map();
-let mapComponentIds=new Map();
-let mapComponentSizes=new Map();
-function clearMap(){
-  if(mapAnimation) cancelAnimationFrame(mapAnimation);
-  mapAnimation=0;mapNodes=[];mapPointers.clear();mapGesture=null;
-  mapTransform={x:0,y:0,k:1};mapHighlight=null;mapClusterBuckets=[];mapClusterReturn=null;
-  mapEdges=[];mapComponentColors.clear();mapComponentIds.clear();mapComponentSizes.clear();
-  $('cluster-back').classList.remove('visible');$('map-context').textContent='';
-  ctx.clearRect(0,0,svg.width,svg.height);
-  svg.classList.remove('is-dragging');
-}
-function resizeMap(){
-  const rect=svg.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
-  const width=Math.max(320,rect.width),height=Math.max(560,rect.height);
-  mapViewport={width,height,dpr};
-  svg.width=Math.round(width*dpr);svg.height=Math.round(height*dpr);
-  if(mapNodes.length) renderMapFrame(0);
-}
-function makeSpatialGrid(nodes,cellSize){
-  const grid=new Map();
-  for(let i=0;i<nodes.length;i++){
-    const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+':'+gy;
-    let bucket=grid.get(key);if(!bucket){bucket=[];grid.set(key,bucket);}bucket.push(i);
-  }
-  return grid;
-}
-function tickPhysics(dt){
-  if(mapNodes.length<2)return;
-  const step=Math.min(1.5,dt/16.67||1),cellSize=64;
-  const grid=makeSpatialGrid(mapNodes,cellSize);
-  // Gentle separation only: no spring-like impulses or perpetual bouncing.
-  for(let i=0;i<mapNodes.length;i++){
-    const a=mapNodes[i];if(a.dragging)continue;
-    const gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
-    for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
-      const bucket=grid.get((gx+ox)+':'+(gy+oy));if(!bucket)continue;
-      for(const j of bucket){
-        if(j<=i)continue;
-        const b=mapNodes[j];let dx=b.x-a.x,dy=b.y-a.y;
-        const min=a.r+b.r+2,dist2=dx*dx+dy*dy;
-        if(dist2>=min*min)continue;
-        let dist=Math.sqrt(dist2);
-        if(dist<.01){dx=.01;dy=0;dist=.01;}
-        const overlap=min-dist,nx=dx/dist,ny=dy/dist;
-        const movableA=a.dragging?0:1,movableB=b.dragging?0:1,total=movableA+movableB;
-        if(!total)continue;
-        const correction=overlap*.16/total;
-        if(movableA){a.x-=nx*correction;a.y-=ny*correction;}
-        if(movableB){b.x+=nx*correction;b.y+=ny*correction;}
-      }
-    }
-  }
-  const {width,height}=mapViewport;
-  for(const n of mapNodes){
-    if(n.dragging)continue;
-    // Strong damping makes released bubbles settle almost immediately.
-    n.vx*=Math.pow(.72,step);n.vy*=Math.pow(.72,step);
-    if(Math.hypot(n.vx,n.vy)<.012){n.vx=0;n.vy=0;}
-    const speed=Math.hypot(n.vx,n.vy),maxSpeed=.20;
-    if(speed>maxSpeed){n.vx=n.vx/speed*maxSpeed;n.vy=n.vy/speed*maxSpeed;}
-    n.x+=n.vx*step;n.y+=n.vy*step;
-    const margin=n.r+2;
-    if(n.x<margin){n.x=margin;n.vx=0;}
-    if(n.x>width-margin){n.x=width-margin;n.vx=0;}
-    if(n.y<margin){n.y=margin;n.vy=0;}
-    if(n.y>height-margin){n.y=height-margin;n.vy=0;}
-  }
-}
-function drawBubble(ctx,n,highlight=false){
-  ctx.save();
-  ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
-  ctx.shadowColor=n.fill;ctx.shadowBlur=highlight?22:(n.clusterId&&!n.clusterId.startsWith('solo:')?12:5);
-  ctx.fillStyle=n.fill;ctx.globalAlpha=.97;ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;
-  ctx.lineWidth=highlight?3.5:(n.clusterId&&!n.clusterId.startsWith('solo:')?2.1:1.15);
-  ctx.strokeStyle=highlight?'#fff':(n.clusterId&&!n.clusterId.startsWith('solo:')?'rgba(255,255,255,.78)':'rgba(255,255,255,.30)');ctx.stroke();
-  ctx.restore();
-  if(n.data&&n.data.is_owner===true){ctx.save();ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd76a';ctx.strokeStyle='#5b4310';ctx.lineWidth=2;ctx.strokeText('♛',n.x,n.y-n.r-8);ctx.fillText('♛',n.x,n.y-n.r-8);ctx.restore();}
-  if(n.label && n.r>10){
-    ctx.fillStyle='#fff';ctx.font='650 '+Math.max(8,Math.min(15,n.r*.55))+'px system-ui';
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);
-  }
-}
-function renderMapFrame(timestamp){
-  const {width,height,dpr}=mapViewport;
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-  ctx.save();ctx.translate(mapTransform.x,mapTransform.y);ctx.scale(mapTransform.k,mapTransform.k);
-  mapClusterBuckets=[];
-  // Draw soft cluster envelopes first so groups read as connected islands.
-  const clusterMembers=new Map();
-  for(const n of mapNodes){
-    if(!n.clusterId||n.clusterId.startsWith('solo:'))continue;
-    let group=clusterMembers.get(n.clusterId);if(!group){group=[];clusterMembers.set(n.clusterId,group);}group.push(n);
-  }
-  for(const [clusterId,members] of clusterMembers){
-    if(members.length<2)continue;
-    let cx=0,cy=0;for(const n of members){cx+=n.x;cy+=n.y;}cx/=members.length;cy/=members.length;
-    let radius=0;for(const n of members)radius=Math.max(radius,Math.hypot(n.x-cx,n.y-cy)+n.r);
-    const color=mapComponentColors.get(members[0].address)||'#6b9cff';
-    ctx.beginPath();ctx.arc(cx,cy,Math.min(radius+12,Math.max(34,Math.min(mapViewport.width,mapViewport.height)*.46)),0,Math.PI*2);
-    ctx.fillStyle=color+'18';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=color+'88';ctx.stroke();
-  }
-  // Verified on-chain transfers are visible as fine links, never inferred links.
-  if(mapEdges.length){
-    const byAddress=new Map(mapNodes.filter(n=>n.address).map(n=>[n.address,n]));
-    ctx.lineWidth=Math.max(.7,1.15/mapTransform.k);ctx.globalAlpha=.62;
-    for(const edge of mapEdges){
-      const a=byAddress.get(edge.from),b=byAddress.get(edge.to);
-      if(!a||!b||a.clusterId!==b.clusterId)continue;
-      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
-      ctx.strokeStyle=mapComponentColors.get(a.address)||'#8eb5ff';ctx.stroke();
-    }
-    ctx.globalAlpha=1;
-  }
-  for(const n of mapNodes)drawBubble(ctx,n,n.address===mapHighlight);
-  ctx.restore();
-  if(mapNodes.length>0){
-    const active=mapNodes.some(n=>Math.abs(n.vx)+Math.abs(n.vy)>.004);
-    if(active||mapPointers.size)mapAnimation=requestAnimationFrame(animateMap);
-  }
-}
-function animateMap(timestamp){
-  const dt=lastFrame?Math.min(40,timestamp-lastFrame):16.67;lastFrame=timestamp;
-  tickPhysics(dt);renderMapFrame(timestamp);
-}
-function startMapAnimation(){
-  if(mapAnimation)cancelAnimationFrame(mapAnimation);
-  lastFrame=0;mapAnimation=requestAnimationFrame(animateMap);
-}
-function screenPoint(event){
-  const rect=svg.getBoundingClientRect();return {x:event.clientX-rect.left,y:event.clientY-rect.top};
-}
-function hitBubble(x,y){
-  const wx=(x-mapTransform.x)/mapTransform.k,wy=(y-mapTransform.y)/mapTransform.k,tolerance=4/mapTransform.k;let found=null;
-  let best=Infinity;
-  for(let i=0;i<mapNodes.length;i++){
-    const n=mapNodes[i],dx=wx-n.x,dy=wy-n.y;
-    const hitRadius=Math.max(n.r+2,8)+tolerance,d2=dx*dx+dy*dy;
-    if(d2<=hitRadius*hitRadius&&d2<best){best=d2;found=n;}
-  }
-  return found;
-}
-function prepareTransferGraph(holders, transferData, netuid){
-  mapEdges=[];mapComponentColors.clear();mapComponentIds.clear();mapComponentSizes.clear();
-  const taoCoverage=transferData&&transferData.coverage&&transferData.coverage.tao;
-  const alphaCoverage=transferData&&transferData.coverage&&transferData.coverage.alpha_source_subnet;
-  const isTaoSwap=transferData&&transferData.source==='taoswap';
-  const acceptedTaoScopes=new Set(['latest_transfers','cumulative_since_observed_start']);
-  const validTaoSwapCoverage=isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete===true&&alphaCoverage.complete===true&&acceptedTaoScopes.has(taoCoverage.scope)&&acceptedTaoScopes.has(alphaCoverage.scope)&&Number(taoCoverage.from_block)>0&&Number(alphaCoverage.from_block)>0;
-  const validBittensorCoverage=!isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete_from_genesis===true&&alphaCoverage.complete_from_genesis===true&&Number(taoCoverage.from_height)===0&&Number(alphaCoverage.from_height)===0;
-  if(!transferData || transferData.complete!==true || Number(transferData.netuid)!==Number(netuid) || !Array.isArray(transferData.edges) || (!validTaoSwapCoverage&&!validBittensorCoverage))return false;
-  const holderAddresses=new Set(holders.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
-  const transferAddresses=new Set();
-  for(const edge of transferData.edges){
-    if(edge.from && edge.to && edge.from!==edge.to){transferAddresses.add(edge.from);transferAddresses.add(edge.to);}
-  }
-  const addresses=new Set([...holderAddresses,...transferAddresses]);
-  const parent=new Map([...addresses].map(address=>[address,address]));
-  const find=address=>{
-    let root=address;
-    while(parent.get(root)!==root)root=parent.get(root);
-    while(parent.get(address)!==address){const next=parent.get(address);parent.set(address,root);address=next;}
-    return root;
-  };
-  const union=(a,b)=>{const ra=find(a),rb=find(b);if(ra!==rb)parent.set(rb,ra);};
-  for(const edge of transferData.edges){
-    if(!addresses.has(edge.from)||!addresses.has(edge.to)||edge.from===edge.to)continue;
-    mapEdges.push({from:edge.from,to:edge.to,transfer_count:Number(edge.transfer_count)||1});
-    union(edge.from,edge.to);
-  }
-  const groups=new Map();
-  for(const address of addresses){
-    const root=find(address);
-    if(!groups.has(root))groups.set(root,[]);
-    groups.get(root).push(address);
-  }
-  const palette=['#31a6a0','#8c78d8','#d18b45','#4d91c9','#bd6b91','#789b55','#b66f4c','#5e83b8'];
-  let colorIndex=0;
-  for(const [root,members] of groups){
-    if(members.length<2)continue;
-    const color=palette[colorIndex++%palette.length];
-    for(const address of members){
-      mapComponentIds.set(address,root);
-      mapComponentColors.set(address,color);
-      mapComponentSizes.set(address,members.length);
-    }
-  }
-  return true;
-}
-function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,tooltipValue,sizeByRank=false,showAllLabels=false){
-  resizeMap();mapCanvasMode=sizeByRank?'detail':'global';mapClickHandler=clickValue;
-  const {width,height}=mapViewport,pad=8;
-  if(!items.length)return;
-  const ordered=sizeByRank?items.filter(d=>d.kind!=='aggregate').slice().sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0)).concat(items.filter(d=>d.kind==='aggregate')):items.slice();
-  const values=ordered.map(d=>Math.max(0,Number(radiusValue(d))||0)),minV=Math.min(...values),maxV=Math.max(...values);
-  const baseRadius=Math.sqrt(width*height/Math.max(1,ordered.length)/Math.PI)*.78;
-  const maxRadius=sizeByRank?Math.min(26,Math.max(16,baseRadius*1.12)):Math.min(32,Math.max(16,baseRadius*1.1));
-  const minRadius=sizeByRank?6.5:Math.max(7,Math.min(12,baseRadius*.34));
-  const minR=sizeByRank?6.5:Math.max(9,baseRadius*.38),maxR=maxRadius;
-  const count=ordered.length;
-  const nodes=ordered.map((data,i)=>{
-    const progress=count<=1?0:i/(count-1);
-    const amount=Math.max(0,Number(radiusValue(data))||0);
-    let r=sizeByRank?Math.sqrt(maxRadius*maxRadius*(amount/(maxV||1))):minR+(maxR-minR)*(Math.sqrt(amount)-Math.sqrt(minV))/(Math.sqrt(maxV)-Math.sqrt(minV)||1);
-    if(data.kind==='transfer_only'||data.kind==='unknown_counterparty')r=6.5;
-    if(data.kind==='aggregate')r=Math.max(5,r);
-    const clusterId=mapComponentIds.get(data.address)||('solo:'+i);
-    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x:0,y:0,clusterId,vx:0,vy:0,phase:Math.random()*Math.PI*2,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':(clusterId.startsWith('solo:')?'#263247':(mapComponentColors.get(data.address)||'#4f8fe8'))):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
-    node.click=()=>clickValue(data,node);
-    return node;
-  });
-  // BubbleMaps-style starting layout: verified wallet groups are placed together;
-  // isolated wallets occupy the surrounding field. Collision physics then packs them naturally.
-  const groups=new Map();
-  for(const node of nodes){
-    let group=groups.get(node.clusterId);
-    if(!group){group=[];groups.set(node.clusterId,group);}
-    group.push(node);
-  }
-  const packed=[...groups.entries()].sort((a,b)=>{
-    const aCluster=!a[0].startsWith('solo:'),bCluster=!b[0].startsWith('solo:');
-    return Number(bCluster)-Number(aCluster)||b[1].length-a[1].length||b[1][0].stake-a[1][0].stake;
-  });
-  const golden=Math.PI*(3-Math.sqrt(5));
-  const clustered=packed.filter(([id])=>!id.startsWith('solo:'));
-  const isolated=packed.filter(([id])=>id.startsWith('solo:'));
-  const placeGroup=(entry,gi,total,regionX,regionY,phase)=>{
-    const [id,members]=entry;
-    members.sort((a,b)=>b.stake-a.stake);
-    const isCluster=!id.startsWith('solo:');
-    const maxMemberRadius=Math.max(2,...members.map(n=>n.r));
-    const localSpacing=Math.max(9,maxMemberRadius*1.72+4);
-    const footprint=isCluster?Math.sqrt(members.length)*localSpacing:members[0].r;
-    const progress=total<=1?.12:Math.sqrt((gi+.5)/total);
-    const angle=phase+gi*golden;
-    const cx=width/2+Math.cos(angle)*regionX*progress;
-    const cy=height/2+Math.sin(angle)*regionY*progress;
-    for(let j=0;j<members.length;j++){
-      const n=members[j];
-      const ring=Math.sqrt(j)*localSpacing;
-      const localAngle=j*golden+phase;
-      n.x=cx+Math.cos(localAngle)*ring;
-      n.y=cy+Math.sin(localAngle)*ring;
-    }
-    return footprint;
-  };
-  // Keep all group centres inside the viewport. Clusters get compact local
-  // arrangements; isolated wallets are spread over the remaining map area.
-  clustered.forEach((entry,i)=>placeGroup(entry,i,clustered.length,width*.27,height*.27,.15));
-  isolated.forEach((entry,i)=>placeGroup(entry,i,isolated.length,width*.43,height*.43,1.1));
-  mapNodes=nodes;
-  mapTransform={x:0,y:0,k:1};
-  renderMapFrame(0);startMapAnimation();
-}
-function clampMapZoom(value){return Math.max(.55,Math.min(5,value));}
-function zoomMapAt(screenX,screenY,nextScale){
-  const oldScale=mapTransform.k;
-  const newScale=clampMapZoom(nextScale);
-  if(Math.abs(newScale-oldScale)<.0001)return;
-  const worldX=(screenX-mapTransform.x)/oldScale;
-  const worldY=(screenY-mapTransform.y)/oldScale;
-  mapTransform.k=newScale;
-  mapTransform.x=screenX-worldX*newScale;
-  mapTransform.y=screenY-worldY*newScale;
-  renderMapFrame(0);
-}
-function getPointerCenter(points){
-  return {x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
-}
-function getPointerDistance(points){
-  return Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y));
-}
-function beginPinchGesture(){
-  const points=[...mapPointers.values()].slice(0,2);
-  if(points.length<2)return;
-  if(mapGesture&&mapGesture.type==='bubble')mapGesture.node.dragging=false;
-  const center=getPointerCenter(points);
-  mapGesture={
-    type:'pinch',
-    startDistance:getPointerDistance(points),
-    startScale:mapTransform.k,
-    worldX:(center.x-mapTransform.x)/mapTransform.k,
-    worldY:(center.y-mapTransform.y)/mapTransform.k
-  };
-  svg.classList.remove('is-dragging');
-}
-function handlePointerDown(event){
-  const p=screenPoint(event);
-  mapPointers.set(event.pointerId,p);
-  try{svg.setPointerCapture(event.pointerId);}catch{}
-  if(mapPointers.size>=2){beginPinchGesture();return;}
-  const node=hitBubble(p.x,p.y);
-  if(node){mapGesture={type:'bubble',node,start:p,last:p,moved:false};node.dragging=true;node.vx=0;node.vy=0;}
-  else{mapGesture={type:'pan',start:p,last:p,moved:false};svg.classList.add('is-dragging');}
-}
-function handlePointerMove(event){
-  const p=screenPoint(event);
-  if(mapPointers.has(event.pointerId))mapPointers.set(event.pointerId,p);
-  if(mapPointers.size>=2){
-    if(!mapGesture||mapGesture.type!=='pinch')beginPinchGesture();
-    if(mapGesture&&mapGesture.type==='pinch'){
-      const points=[...mapPointers.values()].slice(0,2);
-      const center=getPointerCenter(points);
-      const nextScale=clampMapZoom(mapGesture.startScale*getPointerDistance(points)/mapGesture.startDistance);
-      mapTransform.k=nextScale;
-      mapTransform.x=center.x-mapGesture.worldX*nextScale;
-      mapTransform.y=center.y-mapGesture.worldY*nextScale;
-      renderMapFrame(0);
-    }
-    return;
-  }
-  if(!mapGesture)return;
-  const dx=p.x-mapGesture.last.x,dy=p.y-mapGesture.last.y;
-  if(mapGesture.type==='bubble'){
-    const n=mapGesture.node;n.x+=(dx/mapTransform.k);n.y+=(dy/mapTransform.k);
-    // Release in place: the map should remain calm and immediately tappable.
-    n.vx=0;n.vy=0;
-    mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>12;
-  }else if(mapGesture.type==='pan'){
-    mapTransform.x+=dx;mapTransform.y+=dy;
-    mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>9;
-  }
-  mapGesture.last=p;renderMapFrame(0);
-}
-function handlePointerUp(event){
-  const gesture=mapGesture;
-  const p=screenPoint(event);
-  mapPointers.delete(event.pointerId);
-  if(gesture&&gesture.type==='bubble'){
-    gesture.node.dragging=false;
-    if(!gesture.moved&&gesture.node.click)gesture.node.click();
-  }else if(gesture&&gesture.type==='pan'&&!gesture.moved){
-    const hit=hitBubble(p.x,p.y);if(hit&&hit.click)hit.click();
-  }
-  if(mapPointers.size>=2){beginPinchGesture();return;}
-  if(mapPointers.size===1){
-    const [id,remaining]=[...mapPointers.entries()][0];
-    mapGesture={type:'pan',start:{...remaining},last:{...remaining},moved:true};
-    svg.classList.add('is-dragging');
-  }else{
-    mapGesture=null;svg.classList.remove('is-dragging');renderMapFrame(0);
-  }
-}
-svg.addEventListener('pointerdown',handlePointerDown);
-svg.addEventListener('pointermove',handlePointerMove);
-svg.addEventListener('pointerup',handlePointerUp);
-svg.addEventListener('pointercancel',handlePointerUp);
-svg.addEventListener('wheel',event=>{
-  event.preventDefault();
-  const p=screenPoint(event);
-  zoomMapAt(p.x,p.y, mapTransform.k*Math.exp(-event.deltaY*.0012));
-},{passive:false});
-svg.addEventListener('dblclick',event=>{
-  const p=screenPoint(event);
-  zoomMapAt(p.x,p.y,mapTransform.k*1.35);
-});
-window.addEventListener('resize',()=>{if(mapNodes.length)resizeMap();});
-function showGlobal() {
-  const nodes=indexData.subnets.filter(s=>s.quality!=='rejected' && s.count>0);
-  clearMap();
-  setMapHeading('Carte générale','Chaque bulle représente un subnet. La taille correspond au nombre de détenteurs.',nodes.length+' subnets avec positions');
-  info.textContent='Sélectionne une bulle pour ouvrir la carte détaillée du subnet.';
-  $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Concentration du premier portefeuille : moins de 10 %</span><span><i class="dot" style="background:#8a83d7"></i>10 à 20 %</span><span><i class="dot" style="background:#bd8154"></i>Plus de 20 %</span><span>Taille des bulles : nombre de détenteurs. Les volumes Alpha ne sont pas comparés entre subnets.</span>';
-  drawLivingBubbles(nodes,s=>s.count,s=>{
-    const concentration=Number(s.top_holder_share||0);
-    return concentration>=20?'#bd8154':concentration>=10?'#8a83d7':'#4f8fe8';
-  },s=>String(s.netuid),s=>{
-    select.value=String(s.netuid);
-    setMode('detail');
-  },s=>s.netuid+' · '+s.name+' · '+fmtInt.format(s.count)+' détenteurs'+(s.total_stake!=null?' · '+fmt.format(s.total_stake)+' Alpha':''),false,true);
-}
-async function showDetail(netuid, targetAddress=null) {
-  const token=++requestId;
-  const s=subnets.get(Number(netuid));
-  if (!s) return;
-  clearMap();
-  setMapHeading('Subnet '+s.netuid+' — '+s.name,'Tous les détenteurs disponibles, affichés directement et classés par montant Alpha.');
-  info.textContent='Chargement des détenteurs…';
-  $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Portefeuille individuel</span><span>Les couleurs et traits signalent uniquement des transferts on-chain entre détenteurs.</span>';
-  try {
-    const holderRows=await getJson('data/'+s.netuid+'.json');
-    let transferData=null;
-    try{transferData=await getJson('data/transfers/'+s.netuid+'.json');}catch{}
-    if (token!==requestId || currentMode!=='detail' || select.value!==String(netuid)) return;
-    const hasCompleteTransfers=prepareTransferGraph(holderRows,transferData,s.netuid);
-    const holderAddresses=new Set(holderRows.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
-    let fullHolderAddresses=null;
-    try{fullHolderAddresses=new Set(await getJson('data/holder-addresses/'+s.netuid+'.json'));}catch{}
-    const transferOnly=[...new Set((transferData&&Array.isArray(transferData.edges)?transferData.edges:[]).flatMap(e=>[e.from,e.to]).filter(a=>a&&!holderAddresses.has(a)))].map(address=>({address,stake:0,share:0,kind:fullHolderAddresses?(fullHolderAddresses.has(address)?'hidden_holder':'transfer_only'):'unknown_counterparty'}));
-    const mapCounterparties=transferOnly;
-    const holders=[...holderRows.filter(h=>h.kind!=='aggregate'),...mapCounterparties,...holderRows.filter(h=>h.kind==='aggregate')];
-    const taoswapHistory=transferData&&transferData.source==='taoswap';
-    const transferDegrees=new Map();for(const edge of (transferData&&transferData.edges)||[]){transferDegrees.set(edge.from,(transferDegrees.get(edge.from)||0)+1);transferDegrees.set(edge.to,(transferDegrees.get(edge.to)||0)+1);}const highDegreeHubs=[...transferDegrees].filter(([,degree])=>degree>=100).length;
-    $('legend').innerHTML='<span><i class="dot" style="background:#31a6a0"></i>Contour coloré : cluster de wallets reliés</span><span><i class="dot" style="background:#4f8fe8"></i>Bulle isolée : aucun lien direct trouvé</span><span>Les couleurs identifient les groupes reliés par transferts directs vérifiés ; les traits sont masqués pour préserver la lisibilité.</span>'+(hasCompleteTransfers?(taoswapHistory?'<span>Fenêtre TaoSwap vérifiée ; pré-Finney non certifié.</span>':'<span>Historique vérifié depuis la genèse.</span>'):'<span>Historique des transferts non disponible ou incomplet.</span>');
-    if (!holders.length) {
-      const diagnostic=s.diagnostic||{};
-      const message=diagnostic.message||'Aucune donnée de détenteur enregistrée dans le dernier snapshot. Cela ne permet pas de confirmer l’absence de stake.';
-      const expected=Number.isFinite(Number(diagnostic.expected_alpha))?'<br>Alpha attendu dans les pools : '+fmt.format(diagnostic.expected_alpha):'';
-      const observed=Number.isFinite(Number(diagnostic.observed_alpha))?'<br>Alpha observé chez les détenteurs : '+fmt.format(diagnostic.observed_alpha):'';
-      const coverage=Number.isFinite(Number(diagnostic.coverage_percent))?'<br>Couverture contrôlée : '+fmt.format(diagnostic.coverage_percent)+' %':'';
-      info.innerHTML='<strong>Aucun détenteur individuel affichable</strong><br>'+message+expected+observed+coverage;
-      return;
-    }
-    drawLivingBubbles(holders,h=>h.stake,h=>h.kind==='aggregate'?'#8997ad':'#4f8fe8',
-      (h,r)=>h.kind==='aggregate'?'Autres':(r>25?short(h.stake):''),
-      (h,node)=>{
-        if (h.kind==='aggregate') {
-          info.innerHTML='<strong>Autres détenteurs</strong><br>'+fmtInt.format(h.count)+' portefeuilles non affichés individuellement<br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
-        } else if(h.kind==='hidden_holder') {
-          info.innerHTML='<strong>Détenteur actuel hors classement affiché</strong><br><code>'+h.address+'</code><br>La liste complète confirme que cette adresse détient de l’Alpha dans ce subnet, mais son montant exact n’est pas chargé dans cette carte.';
-          mapHighlight=h.address;renderMapFrame(0);
-        } else if(h.kind==='transfer_only'||h.kind==='unknown_counterparty') {
-          info.innerHTML='<strong>'+ (h.kind==='transfer_only'?'Contrepartie hors détenteurs':'Statut du détenteur inconnu') +'</strong><br><code>'+h.address+'</code><br>'+(h.kind==='transfer_only'?'La liste complète des détenteurs confirme son absence de ce subnet.':'Aucun solde ne peut être déduit : la snapshot ne contient pas la liste complète des détenteurs.');
-          mapHighlight=h.address;renderMapFrame(0);
-        } else {
-          info.innerHTML='<strong>'+(h.name||'Identité non renseignée')+'</strong><br><code>'+h.address+'</code><br>'+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' % du subnet';
-          mapHighlight=h.address;renderMapFrame(0);
-        }
-      },
-      h=>h.kind==='aggregate'
-        ? 'Autres détenteurs · '+fmtInt.format(h.count)+' portefeuilles · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %'
-        : h.kind==='transfer_only' ? 'Adresse observée dans un transfert direct · absente de la liste complète des détenteurs'
-        : h.kind==='hidden_holder' ? 'Détenteur actuel hors des 1 000 bulles détaillées · montant non chargé'
-        : h.kind==='unknown_counterparty' ? 'Contrepartie de transfert · statut détenteur inconnu (snapshot sans liste complète)'
-        : (h.name||h.address)+' · '+fmt.format(h.stake)+' Alpha · '+fmt.format(h.share)+' %',true);
-    const aggregate=holders.find(h=>h.kind==='aggregate');
-    const displayed=holders.filter(h=>h.kind!=='aggregate').length;
-    const total=s.total_stake;
-    info.innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+displayed+' portefeuilles affichés individuellement'+(aggregate?' · '+fmtInt.format(aggregate.count)+' dans la bulle « Autres »':'')+(total!=null?'<br>Total : '+fmt.format(total)+' Alpha':'')+'<br>Les liens affichés correspondent uniquement à des transferts on-chain identifiés.'+(hasCompleteTransfers?(taoswapHistory?'<br>Plages de blocs indexées par TaoSwap vérifiées ; historique pré-Finney non certifié.':'<br>Historique des transferts vérifié depuis la genèse.'):'<br>Historique des transferts non encore vérifié.')+(highDegreeHubs?'<br>⚠ '+highDegreeHubs+' adresse(s) à très haut degré de transfert : hubs potentiels (liens vérifiés, pas une preuve de propriété commune).':'');
-     if(targetAddress){
-       const holder=holders.find(h=>h.kind!=='aggregate' && h.address===targetAddress);
-       if(holder){
-         const linkedCount=mapComponentSizes.get(targetAddress)||1;
-         info.innerHTML='<strong>'+holder.address+'</strong><br>'+fmt.format(holder.stake)+' Alpha · '+fmt.format(holder.share)+' % du subnet<br><strong>'+(linkedCount>1?'Cluster vérifié : '+linkedCount+' adresses reliées':'Aucun autre détenteur relié par transfert identifié')+'</strong>';
-         mapHighlight=targetAddress;renderMapFrame(0);
-       }
-     }
-  } catch(error) {
-    if (token===requestId) info.textContent='Impossible de charger les données de ce subnet. '+error.message;
-  }
-}
-window.addEventListener('popstate',()=>{
-  const match=location.hash.match(/^#subnet=(\d+)$/);
-  if(match&&subnets.has(Number(match[1]))){select.value=match[1];currentMode='detail';$('tab-global').classList.remove('active');$('tab-detail').classList.add('active');select.classList.remove('hidden');showDetail(match[1]);}
-  else {currentMode='global';$('tab-global').classList.add('active');$('tab-detail').classList.remove('active');select.classList.add('hidden');showGlobal();}
-});
-$('tab-global').addEventListener('click',()=>setMode('global'));
-$('tab-detail').addEventListener('click',()=>setMode('detail'));
-select.addEventListener('change',()=>{if(currentMode==='detail')showDetail(select.value);});
-subnetSearch.addEventListener('input',async()=>{
-  const raw=subnetSearch.value.trim();
-  const query=raw.toLocaleLowerCase('fr');
-  walletSearchMatches=[];
-  const isWalletQuery=raw.length>=8 && raw.startsWith('5');
-
-  for(const option of select.options){
-    const subnet=subnets.get(Number(option.value));
-    if(subnet) option.textContent=subnet.netuid+' — '+subnet.name;
-    option.hidden=isWalletQuery;
-  }
-
-  if(!isWalletQuery){
-    const matches=[];
-    for(const option of select.options){
-      const subnet=subnets.get(Number(option.value));
-      const found=!query || (subnet && (String(subnet.netuid).includes(query) || subnet.name.toLocaleLowerCase('fr').includes(query)));
-      option.hidden=!found;
-      if(found && !option.disabled) matches.push(option);
-    }
-    if(!raw){
-      $('map-context').textContent='';
-    }else if(raw.startsWith('5') && raw.length>0){
-      $('map-context').textContent='Adresse incomplète : saisis au moins 8 caractères pour lancer la recherche.';
-    }else if(matches.length){
-      $('map-context').textContent=matches.length+' subnet(s) trouvé(s). Appuie sur Entrée pour ouvrir le premier.';
-    }else{
-      $('map-context').textContent='Aucun subnet ne correspond à cette recherche.';
-    }
-    return;
-  }
-
-  $('map-context').textContent='Recherche de cette adresse dans les coldkeys indexées…';
-  info.textContent='Recherche de l’adresse coldkey en cours…';
-  try{
-    const shard=raw.slice(0,2);
-    walletIndexPromise ||= new Map();
-    if(!walletIndexPromise.has(shard)) walletIndexPromise.set(shard,getJson('/data/wallet-index/'+shard+'.json'));
-    const walletIndex=await walletIndexPromise.get(shard);
-    if(subnetSearch.value.trim()!==raw) return;
-
-    const exact=walletIndex[raw];
-    // Une adresse longue est considérée comme complète : aucune recherche par préfixe
-    // n'est autorisée, afin d'éviter d'ouvrir silencieusement une autre coldkey.
-    const isCompleteAddress=raw.length>=40;
-    const matches=exact
-      ? [[raw,exact]]
-      : (isCompleteAddress ? [] : Object.entries(walletIndex).filter(([address])=>address.startsWith(raw)));
-    const uniqueAddresses=matches.map(([address])=>address);
-    const results=matches.flatMap(([address,entries])=>entries.map(entry=>({...entry,address})));
-
-    if(!exact && !isCompleteAddress && uniqueAddresses.length>1){
-      $('map-context').textContent=uniqueAddresses.length+' adresses commencent par ce préfixe. Saisis l’adresse complète pour éviter toute confusion.';
-      info.textContent='Plusieurs coldkeys correspondent à ce début d’adresse. Aucune navigation automatique ne sera effectuée.';
-      return;
-    }
-
-    const bySubnet=new Map();
-    for(const result of results){
-      if(!bySubnet.has(result.netuid)) bySubnet.set(result.netuid,[]);
-      bySubnet.get(result.netuid).push(result);
-    }
-    walletSearchMatches=[...bySubnet.entries()];
-
-    for(const option of select.options){
-      const subnet=subnets.get(Number(option.value));
-      const found=bySubnet.has(Number(option.value));
-      option.hidden=!found;
-      if(subnet) option.textContent=subnet.netuid+' — '+subnet.name+(found?' · '+bySubnet.get(Number(option.value)).length+' correspondance(s)':'');
-    }
-
-    const first=walletSearchMatches[0];
-    if(first){
-      select.value=String(first[0]);
-      currentMode='detail';
-      $('tab-global').classList.remove('active');
-      $('tab-detail').classList.add('active');
-      select.classList.remove('hidden');
-      const address=results.find(result=>result.netuid===first[0])?.address;
-      $('map-context').textContent=(exact?'Adresse exacte trouvée. ':'Préfixe unique trouvé. ')+results.length+' position(s) dans '+walletSearchMatches.length+' subnet(s).';
-      await showDetail(first[0],address);
-    }else{
-      $('map-context').textContent=isCompleteAddress
-        ? 'Cette adresse complète ne correspond à aucune coldkey indexée. Vérifie chaque caractère et respecte les majuscules/minuscules.'
-        : 'Aucune correspondance trouvée pour ce début d’adresse.';
-      info.textContent='Aucun portefeuille correspondant. Seuls les détenteurs présents dans le dernier snapshot sont indexés individuellement. Une adresse complète doit correspondre exactement.';
-    }
-  }catch(error){
-    walletIndexPromise=null;
-    if(subnetSearch.value.trim()===raw){
-      $('map-context').textContent='La recherche d’adresse a échoué.';
-      info.textContent='Impossible de charger l’index coldkey : '+error.message+'. Réessaie dans quelques instants.';
-    }
-  }
-});
-subnetSearch.addEventListener('keydown',event=>{
-  if(event.key!=='Enter') return;
-  const raw=subnetSearch.value.trim();
-  if(!raw || (raw.length>=8 && raw.startsWith('5'))) return;
-  const first=[...select.options].find(option=>!option.hidden && !option.disabled);
-  if(!first){
-    $('map-context').textContent='Aucun subnet à ouvrir pour cette recherche.';
-    return;
-  }
-  event.preventDefault();
-  select.value=first.value;
-  setMode('detail');
-  $('map-context').textContent='Subnet '+first.value+' sélectionné.';
-});
-getJson('data/index.json').then(data=>{
-  indexData=data;
-  for (const s of data.subnets) {
-    subnets.set(Number(s.netuid),s);
-    const option=new Option(s.netuid+' — '+s.name,s.netuid);
-    if (s.quality==='rejected') option.disabled=true;
-    select.add(option);
-  }
-  const usable=data.subnets.filter(s=>s.quality!=='rejected');
-  $('stat-subnets').textContent=fmtInt.format(usable.length);
-  $('stat-holders').textContent=fmtInt.format(usable.reduce((sum,s)=>sum+(Number(s.count)||0),0));
-  $('stat-block').textContent=data.block?fmtInt.format(data.block):'—';
-  $('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';
-  $('footnote').textContent='Collecte : '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+'. Bloc '+(data.block||'—')+'. '+(data.version>=4?'Jusqu’à 1 000 portefeuilles par subnet sont détaillés individuellement ; les autres sont agrégés afin de limiter le volume de données.':'Ce snapshot ancien ne contient que les 1 000 plus gros portefeuilles par subnet ; le regroupement des autres sera disponible après la prochaine collecte.')+' Les détenteurs sont regroupés par coldkey et un portefeuille peut apparaître dans plusieurs subnets.';
-  const requested=location.hash.match(/^#subnet=(\d+)$/);
-  const initial=(requested&&subnets.get(Number(requested[1]))&&subnets.get(Number(requested[1])).quality!=='rejected'&&subnets.get(Number(requested[1])))||usable.slice().sort((a,b)=>(Number(b.count)||0)-(Number(a.count)||0))[0];
-  if(initial){select.value=String(initial.netuid);currentMode='detail';$('tab-global').classList.remove('active');$('tab-detail').classList.add('active');select.classList.remove('hidden');history.replaceState(null,'','#subnet='+encodeURIComponent(initial.netuid));showDetail(initial.netuid);}
-  else setMode('global');
-}).catch(error=>{
-  info.textContent='Données indisponibles pour le moment. '+error.message;
-});
-</script>
-</body>
-</html>
+function drawBubble(n){ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=n.fill;ctx.globalAlpha=n.kind==='unknown_counterparty'?.65:.96;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=n.address===selected?3:1.2;ctx.strokeStyle=n.address===selected?'#fff':(n.id.startsWith('solo:')?'#91a7c7':'rgba(255,255,255,.82)');ctx.stroke();if(n.kind==='transfer_only'){ctx.beginPath();ctx.arc(n.x,n.y,n.r+3,0,Math.PI*2);ctx.strokeStyle='#e3b777';ctx.lineWidth=1.5;ctx.stroke();}}
+function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(transform.x,transform.y);ctx.scale(transform.k,transform.k);
+ const groups=new Map();for(const n of nodes)if(!n.id.startsWith('solo:')){if(!groups.has(n.id))groups.set(n.id,[]);groups.get(n.id).push(n);}
+ for(const [id,m] of groups){if(m.length<2)continue;const minX=Math.min(...m.map(n=>n.x-n.r)),maxX=Math.max(...m.map(n=>n.x+n.r),),minY=Math.min(...m.map(n=>n.y-n.r)),maxY=Math.max(...m.map(n=>n.y+n.r)),c=colors.get(m[0].address)||'#6fa4ff';ctx.fillStyle=c+'12';ctx.strokeStyle=c+'66';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(minX-12,minY-15,maxX-minX+24,maxY-minY+30,12);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.font='600 10px system-ui';ctx.fillText('GROUPE · '+m.length,minX-4,minY-19);}
+ const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));ctx.globalAlpha=.78;ctx.lineWidth=Math.max(.65,1/transform.k);for(const e of edges){const a=lookup.get(e.from),b=lookup.get(e.to);if(!a||!b)continue;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=colors.get(a.address)||'#759dd7';ctx.stroke();}ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
+function selectedDetails(n){selected=n.address;const h=n.data,kind=h.kind==='transfer_only'?'Adresse intermédiaire observée':h.kind==='unknown_counterparty'?'Contrepartie non qualifiée':h.kind==='aggregate'?'Détenteurs agrégés':'Détenteur actuel',links=edges.filter(e=>e.from===n.address||e.to===n.address).length,cluster=componentSizes.get(n.address)||1;$('selection').innerHTML='<b>'+kind+'</b><div class="address">'+(h.address||'')+'</div><div class="detail-grid"><div class="detail-stat"><small>Stake Alpha</small><b>'+(h.stake>0?fmt.format(h.stake):'Non disponible')+'</b></div><div class="detail-stat"><small>Part du subnet</small><b>'+(h.share>0?fmt.format(h.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Adresses du groupe</small><b>'+cluster+'</b></div><div class="detail-stat"><small>Transferts observés</small><b>'+links+'</b></div></div>';draw();document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));}
+function renderList(){const root=$('holder-list');root.replaceChildren();let list=nodes.filter(n=>n.address&&n.kind!=='aggregate');const sort=$('holder-sort').value,q=$('holder-filter').value.trim().toLowerCase();list.sort((a,b)=>sort==='address'?a.address.localeCompare(b.address):sort==='cluster'?(Number(!a.id.startsWith('solo:'))-Number(!b.id.startsWith('solo:'))||b.stake-a.stake):sort==='share'?b.share-a.share:b.stake-a.stake);$('list-count').textContent=fmtInt.format(list.length)+' adresses individuelles';for(const n of list){if(q&&!n.address.toLowerCase().includes(q))continue;const row=document.createElement('button');row.type='button';row.className='holder-row';row.dataset.address=n.address;const dot=document.createElement('i');dot.className='holder-dot';dot.style.background=n.fill;const main=document.createElement('span');main.className='holder-main';const a=document.createElement('span');a.className='holder-address';a.textContent=n.address;const m=document.createElement('span');m.className='holder-meta';m.textContent=n.id.startsWith('solo:')?'Aucun transfert direct identifié':'Groupe · '+(componentSizes.get(n.address)||1)+' adresses';const amount=document.createElement('span');amount.className='holder-amount';amount.textContent=n.stake>0?short(n.stake)+' α':'—';main.append(a,m);row.append(dot,main,amount);row.addEventListener('click',()=>{selectedDetails(n);const sx=n.x*transform.k+transform.x,sy=n.y*transform.k+transform.y;zoomAt(sx,sy,Math.max(1.7,transform.k));});root.append(row);}}
+function zoomAt(sx,sy,k){const next=Math.max(.35,Math.min(7,k)),wx=(sx-transform.x)/transform.k,wy=(sy-transform.y)/transform.k;transform.k=next;transform.x=sx-wx*next;transform.y=sy-wy*next;draw();}
+function showGlobal(){if(!indexData)return;mode='global';clear();const list=indexData.subnets.filter(s=>s.quality!=='rejected'&&s.count>0);heading('Carte générale','Chaque bulle représente un subnet ; la taille dépend du nombre de détenteurs.',list.length+' subnets');nodes=makeNodes(list,false);layout();draw();renderList();$('info').textContent='Sélectionne un subnet pour ouvrir sa carte détaillée.';$('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Subnets</span><span>La couleur indique la concentration du premier détenteur. Les montants Alpha ne sont pas comparés entre subnets.';$('map-count').textContent=list.length+' subnets affichés';}
+async function showDetail(netuid,address=null){const token=++requestId,s=subnets.get(Number(netuid));if(!s)return;mode='detail';clear();heading('Subnet '+s.netuid+' — '+s.name,'Détenteurs classés par montant Alpha. Les groupes sont fondés sur des transferts observés.');$('info').textContent='Chargement des détenteurs et transferts…';try{const holders=await json('/data/'+s.netuid+'.json');let td=null;try{td=await json('/data/transfers/'+s.netuid+'.json');}catch{}if(token!==requestId)return;const valid=clusterize(holders,td,s.netuid),holderSet=new Set(holders.filter(h=>h.kind!=='aggregate').map(h=>h.address));let full=null;try{full=new Set(await json('/data/holder-addresses/'+s.netuid+'.json'));}catch{}const intermediates=[...new Set((td?.edges||[]).flatMap(e=>[e.from,e.to]).filter(a=>a&&!holderSet.has(a)))].map(a=>({address:a,stake:0,share:0,kind:full?(full.has(a)?'hidden_holder':'transfer_only'):'unknown_counterparty'}));const combined=[...holders.filter(h=>h.kind!=='aggregate'),...intermediates,...holders.filter(h=>h.kind==='aggregate')];nodes=makeNodes(combined,true);layout();draw();renderList();const source=td?.source==='taoswap'?'TaoSwap':'source de secours';const coverage=td?.coverage?.tao?.scope==='cumulative_since_observed_start'?'cumulative depuis le début observé, pas depuis la genèse':'fenêtre de collecte disponible';$('info').innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+fmtInt.format(holders.filter(h=>h.kind!=='aggregate').length)+' positions détaillées · '+fmt.format(s.total_stake||0)+' Alpha<br>'+(valid?'Transferts chargés depuis '+source+' ('+coverage+').':'Relations non affichées : historique absent, incomplet ou non vérifié.')+'<br>Les liens indiquent des transferts observés, pas une preuve de contrôle commun.';$('legend').innerHTML='<span><i class="dot" style="background:#38b9a7"></i>Détenteurs reliés par transfert</span><span><i class="dot" style="background:#4f8fe8"></i>Aucun lien direct identifié</span><span><i class="dot" style="background:#e3b777"></i>Adresse intermédiaire</span>';if(address){const n=nodes.find(x=>x.address===address);if(n)selectedDetails(n);}}catch(e){if(token===requestId)$('info').textContent='Impossible de charger ce subnet : '+e.message;}}
+function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+function hit(x,y){const wx=(x-transform.x)/transform.k,wy=(y-transform.y)/transform.k;let best=null,d=Infinity;for(const n of nodes){const d2=(wx-n.x)**2+(wy-n.y)**2;if(d2<=(n.r+5)**2&&d2<d){best=n;d=d2;}}return best;}
+canvas.addEventListener('pointerdown',e=>{const p=point(e);pointers.set(e.pointerId,p);canvas.setPointerCapture(e.pointerId);if(pointers.size>1){gesture={type:'pinch',startDistance:distance(),scale:transform.k,cx:p.x,cy:p.y,wx:(p.x-transform.x)/transform.k,wy:(p.y-transform.y)/transform.k};return;}const n=hit(p.x,p.y);gesture=n?{type:'node',node:n,start:p,last:p,moved:false}:{type:'pan',start:p,last:p,moved:false};canvas.classList.toggle('dragging',!n);});
+function distance(){const a=[...pointers.values()];return a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):1;}
+canvas.addEventListener('pointermove',e=>{const p=point(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,p);if(pointers.size>1&&gesture?.type==='pinch'){const a=[...pointers.values()],cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2,k=Math.max(.35,Math.min(7,gesture.scale*distance()/gesture.startDistance));transform.k=k;transform.x=cx-gesture.wx*k;transform.y=cy-gesture.wy*k;draw();return;}if(!gesture)return;const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;if(gesture.type==='pan'){transform.x+=dx;transform.y+=dy;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>6;}else if(gesture.type==='node'){gesture.node.x+=dx/transform.k;gesture.node.y+=dy/transform.k;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>8;}gesture.last=p;draw();});
+function endPointer(e){const g=gesture,p=point(e);pointers.delete(e.pointerId);if(g?.type==='node'&&!g.moved)selectedDetails(g.node);else if(g?.type==='pan'&&!g.moved){const n=hit(p.x,p.y);if(n)selectedDetails(n);}if(pointers.size===0){gesture=null;canvas.classList.remove('dragging');}}
+canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('wheel',e=>{e.preventDefault();const p=point(e);zoomAt(p.x,p.y,transform.k*Math.exp(-e.deltaY*.001));},{passive:false});
+$('zoom-in').onclick=()=>zoomAt(viewport.w/2,viewport.h/2,transform.k*1.25);$('zoom-out').onclick=()=>zoomAt(viewport.w/2,viewport.h/2,transform.k/1.25);$('zoom-reset').onclick=()=>{transform={x:0,y:0,k:1};draw();};
+$('tab-global').onclick=()=>setMode('global');$('tab-detail').onclick=()=>setMode('detail');select.onchange=()=>showDetail(Number(select.value));$('holder-filter').oninput=renderList;$('holder-sort').onchange=renderList;window.addEventListener('resize',resize);
+$('subnet-search').addEventListener('input',async e=>{const raw=e.target.value.trim(),q=raw.toLowerCase();if(raw.length>7&&raw.startsWith('5')){try{const shard=raw.slice(0,2);if(!walletCache.has(shard))walletCache.set(shard,json('/data/wallet-index/'+shard+'.json'));const data=await walletCache.get(shard);if(e.target.value.trim()!==raw)return;const exact=data[raw],matches=exact?[[raw,exact]]:(raw.length>=40?[]:Object.entries(data).filter(([a])=>a.startsWith(raw)));const addresses=matches.map(([a])=>a);if(addresses.length===1){const first=matches[0][1][0];select.value=String(first.netuid);setMode('detail');showDetail(first.netuid,addresses[0]);$('map-context').textContent='Adresse trouvée dans le subnet '+first.netuid+'.';}else $('map-context').textContent=addresses.length?'Plusieurs adresses correspondent à ce préfixe.':'Adresse absente de l’index actuel.';}catch(err){$('map-context').textContent='Recherche portefeuille indisponible : '+err.message;}return;}const found=[...select.options].filter(o=>!o.disabled&&(!q||o.textContent.toLowerCase().includes(q)||o.value.includes(q)));for(const o of select.options)o.hidden=!found.includes(o);$('map-context').textContent=raw?found.length+' subnet(s) correspondant(s).':'';});
+$('subnet-search').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const first=[...select.options].find(o=>!o.hidden&&!o.disabled);if(first){select.value=first.value;setMode('detail');}});
+json('/data/index.json').then(data=>{indexData=data;for(const s of data.subnets){subnets.set(Number(s.netuid),s);const o=new Option(s.netuid+' — '+s.name,s.netuid);if(s.quality==='rejected')o.disabled=true;select.add(o);}const usable=data.subnets.filter(s=>s.quality!=='rejected');$('stat-subnets').textContent=fmtInt.format(usable.length);$('stat-holders').textContent=fmtInt.format(usable.reduce((a,s)=>a+(Number(s.count)||0),0));$('stat-block').textContent=data.block?fmtInt.format(data.block):'—';$('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';$('footnote').textContent='Snapshot '+(data.version||'—')+' · '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+' · Bloc '+(data.block||'—')+'. Les clusters reflètent uniquement les transferts observés dans la couverture disponible ; ils ne prouvent pas une propriété commune.';const requested=location.hash.match(/^#subnet=(\d+)$/),initial=requested?Number(requested[1]):null;if(initial&&subnets.has(initial)){select.value=String(initial);setMode('detail');}else showGlobal();}).catch(e=>{$('info').textContent='Données indisponibles : '+e.message;});
+</script></body></html>
