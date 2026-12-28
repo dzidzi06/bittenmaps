@@ -35,7 +35,7 @@ select{min-width:min(100%,290px);max-width:100%}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 h2{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
 .muted{color:var(--muted);font-size:13px}
-#map{width:100%;height:min(88vh,980px);min-height:620px;display:block;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,rgba(43,65,101,.18),transparent 72%);border-radius:12px;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#map{width:min(100%,900px);height:auto;aspect-ratio:1/1;max-height:min(84vh,900px);min-height:0;margin:8px auto 0;display:block;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 46%,rgba(55,83,132,.34) 0,rgba(24,39,66,.22) 56%,rgba(8,14,27,.96) 76%);border:1px solid rgba(133,166,224,.22);border-radius:50%;box-shadow:inset 0 0 70px rgba(67,103,166,.12),0 18px 55px rgba(0,0,0,.24);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 circle{stroke:rgba(255,255,255,.3);stroke-width:1.2;transition:stroke .18s,filter .18s}
 #map.is-dragging{cursor:grabbing}
 #cluster-back{display:none;margin:0 0 8px;padding:8px 12px;font-size:13px}#cluster-back.visible{display:inline-flex}#info{margin-top:8px;padding:13px 15px;background:#0a1324;border:1px solid #24334d;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
@@ -66,7 +66,7 @@ button:active{transform:translateY(1px)}
 .dot{box-shadow:0 0 10px currentColor}
 footer{padding-top:6px}
 .hidden{display:none!important}
-@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.subnet-picker{width:100%;min-width:0}.panel{padding:12px}#map{height:78vh;min-height:560px}.panel-head{display:block}}
+@media(max-width:760px){header{padding:22px 15px 12px}main{padding:0 15px 25px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:12px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1;padding:9px 10px}select{width:100%}.subnet-picker{width:100%;min-width:0}.panel{padding:12px}#map{width:min(100%,620px);height:auto;aspect-ratio:1/1;max-height:76vh;min-height:0;margin:8px auto 0}.panel-head{display:block}}
 </style>
 </head>
 <body>
@@ -255,7 +255,32 @@ function renderMapFrame(timestamp){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
   ctx.save();ctx.translate(mapTransform.x,mapTransform.y);ctx.scale(mapTransform.k,mapTransform.k);
   mapClusterBuckets=[];
-  // Clusters are identified by shared bubble color; no lines or oversized halos.
+  // Draw soft cluster envelopes first so groups read as connected islands.
+  const clusterMembers=new Map();
+  for(const n of mapNodes){
+    if(!n.clusterId||n.clusterId.startsWith('solo:'))continue;
+    let group=clusterMembers.get(n.clusterId);if(!group){group=[];clusterMembers.set(n.clusterId,group);}group.push(n);
+  }
+  for(const [clusterId,members] of clusterMembers){
+    if(members.length<2)continue;
+    let cx=0,cy=0;for(const n of members){cx+=n.x;cy+=n.y;}cx/=members.length;cy/=members.length;
+    let radius=0;for(const n of members)radius=Math.max(radius,Math.hypot(n.x-cx,n.y-cy)+n.r);
+    const color=mapComponentColors.get(members[0].address)||'#6b9cff';
+    ctx.beginPath();ctx.arc(cx,cy,Math.min(radius+12,Math.max(34,Math.min(mapViewport.width,mapViewport.height)*.46)),0,Math.PI*2);
+    ctx.fillStyle=color+'18';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=color+'88';ctx.stroke();
+  }
+  // Verified on-chain transfers are visible as fine links, never inferred links.
+  if(mapEdges.length){
+    const byAddress=new Map(mapNodes.filter(n=>n.address).map(n=>[n.address,n]));
+    ctx.lineWidth=Math.max(.7,1.15/mapTransform.k);ctx.globalAlpha=.62;
+    for(const edge of mapEdges){
+      const a=byAddress.get(edge.from),b=byAddress.get(edge.to);
+      if(!a||!b||a.clusterId!==b.clusterId)continue;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=mapComponentColors.get(a.address)||'#8eb5ff';ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
   for(const n of mapNodes)drawBubble(ctx,n,n.address===mapHighlight);
   ctx.restore();
   if(mapNodes.length>0){
