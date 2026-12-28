@@ -226,7 +226,7 @@ async function showDetail(netuid,address=null){
   $('info').innerHTML='<strong>'+fmtInt.format(s.count)+' détenteurs recensés</strong> · '+fmtInt.format(visible.length)+' portefeuilles affichés (Top '+limit+') · '+fmt.format(s.total_stake||0)+' Alpha<br>Carte affichée ; chargement des relations de transfert en arrière-plan…';
   $('legend').innerHTML='<span><i class="dot" style="background:#4f8fe8"></i>Détenteurs actuels</span><span>Relations en cours de chargement</span>';
   if(address){const n=nodes.find(x=>x.address===address);if(n)selectedDetails(n);}
-  let td=null;try{td=await json('/data/transfers/'+s.netuid+'.json');}catch{}
+  let td=null;try{let transferUrl='/data/transfers/'+s.netuid+'.json';try{const transferIndex=await json('/data/transfers/index.json');if(transferIndex?.updated)transferUrl+='?v='+encodeURIComponent(transferIndex.updated);}catch{}td=await json(transferUrl);}catch{}
   if(token!==requestId)return;
   const valid=clusterize(holders,td,s.netuid);
   detailState={holders,visible,limit,valid,allEdges:edges.slice(),td,subnet:s};
