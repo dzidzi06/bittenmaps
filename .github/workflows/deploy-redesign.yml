@@ -1,0 +1,95 @@
+name: Deploy BittenMaps redesign TEST
+on:
+  push:
+    branches: ["bittenmaps-redesign"]
+    paths:
+      - "public/**"
+      - "wrangler.jsonc"
+      - "tests/**"
+      - ".github/workflows/deploy-redesign.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bittenmaps-redesign
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run data collector tests
+        run: |
+          python -m py_compile collect.py
+          python -m unittest discover -s tests -v
+      - name: Validate inline JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("public/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline script, got {len(scripts)}")
+          Path("/tmp/bittenmaps.js").write_text(scripts[0], encoding="utf-8")
+          if "border-radius:50%" in html:
+              raise SystemExit("Circular map styling is forbidden")
+          for required in ("holder-list", "selection", "zoom-in", "zoom-reset", "prepareTransferGraph"):
+              if required not in html:
+                  raise SystemExit(f"Missing UI feature: {required}")
+          PY
+          node --check /tmp/bittenmaps.js
+      - name: Validate holder and transfer manifests
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("public/data")
+          index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          if not index.get("subnets"):
+              raise SystemExit("Subnet index is empty")
+          for s in index["subnets"]:
+              path = root / f"{s['netuid']}.json"
+              if not path.is_file():
+                  raise SystemExit(f"Missing holder file for subnet {s['netuid']}")
+              rows = json.loads(path.read_text(encoding="utf-8"))
+              if not isinstance(rows, list):
+                  raise SystemExit(f"Invalid holder data for subnet {s['netuid']}")
+          transfer_index = root / "transfers" / "index.json"
+          if transfer_index.exists():
+              manifest = json.loads(transfer_index.read_text(encoding="utf-8"))
+              if manifest.get("source") == "taoswap" and manifest.get("coverage", {}).get("historical_start_verified") is not False:
+                  print("Transfer history coverage metadata present.")
+          print(f"Snapshot v{index.get('version')} validated: {len(index['subnets'])} subnets.")
+          PY
+      - name: Validate Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+      - name: Deploy isolated TEST Worker only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler@4 deploy --name bittenmaps-test
+      - name: Verify TEST Worker
+        run: |
+          set -euo pipefail
+          BASE="https://bittenmaps-test.belgasmiramzi.workers.dev"
+          curl --fail --silent --show-error "$BASE/?verify=$GITHUB_SHA" -o /tmp/test.html
+          grep -q "Explorateur de portefeuilles" /tmp/test.html
+          grep -q "Cartographie on-chain" /tmp/test.html
+          curl --fail --silent --show-error "$BASE/data/index.json?verify=$GITHUB_SHA" -o /tmp/index.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("/tmp/index.json").read_text(encoding="utf-8"))
+          if not data.get("subnets"):
+              raise SystemExit("Deployed subnet index is empty")
+          print(f"TEST Worker serves snapshot v{data.get('version')} with {len(data['subnets'])} subnets.")
+          PY
