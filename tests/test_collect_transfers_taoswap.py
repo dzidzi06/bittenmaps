@@ -1,5 +1,6 @@
 import unittest
-from collect_transfers_taoswap import normalized_transfer, transfer_legs, add_edge, merge_edge_history
+import collect_transfers_taoswap as tao
+from collect_transfers_taoswap import normalized_transfer, transfer_legs, add_edge, merge_edge_history, fetch_alpha_history
 
 
 class TaoSwapNormalizationTests(unittest.TestCase):
@@ -60,6 +61,73 @@ class TaoSwapNormalizationTests(unittest.TestCase):
     def test_cumulative_edge_merge_keeps_history_on_empty_delta(self):
         old=[{"from":"A","to":"B","transfer_count":4,"assets":["tao"],"first_block":1,"last_block":3}]
         self.assertEqual(merge_edge_history(old,[])[0]["transfer_count"],4)
+
+
+    def test_alpha_history_queries_the_requested_subnet_and_call(self):
+        class Response:
+            status_code = 200
+            headers = {}
+            def __init__(self, payload): self.payload = payload
+            def raise_for_status(self): pass
+            def json(self): return self.payload
+
+        class Session:
+            def __init__(self): self.calls = []
+            def get(self, url, params, timeout):
+                self.calls.append(dict(params))
+                rows = [{"block": 8, "idx": 1, "hash": "0xalpha", "module": "SubtensorModule",
+                         "call": "transfer_stake", "success": True, "signer": "A",
+                         "params": {"from": "A", "to": "B", "origin_netuid": 64}}] if params["call"] == "transfer_stake" else []
+                return Response({"results": rows, "pagination": {"total_count": len(rows), "has_next": False}})
+
+        session = Session()
+        old_delay = tao.REQUEST_DELAY
+        tao.REQUEST_DELAY = 0
+        try:
+            rows, stats = fetch_alpha_history(session, 64, 0, 100)
+        finally:
+            tao.REQUEST_DELAY = old_delay
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(stats["rows"], 1)
+        self.assertTrue(all(call["netuid"] == 64 for call in session.calls))
+        self.assertTrue(all(call["from_block"] == 0 and call["to_block"] == 100 for call in session.calls))
+        self.assertIn("transfer_stake", {call["call"] for call in session.calls})
+
+    def test_alpha_history_splits_ranges_above_offset_limit(self):
+        class Response:
+            status_code = 200
+            headers = {}
+            def __init__(self, payload): self.payload = payload
+            def raise_for_status(self): pass
+            def json(self): return self.payload
+
+        class Session:
+            def __init__(self): self.ranges = []
+            def get(self, url, params, timeout):
+                lo, hi = int(params["from_block"]), int(params["to_block"])
+                self.ranges.append((lo, hi))
+                if (lo, hi) == (0, 100):
+                    total, rows, more = 12001, [], True
+                else:
+                    total, more = 1, False
+                    rows = [{"block": lo, "idx": 0, "hash": f"0x{lo}", "module": "SubtensorModule",
+                             "call": "transfer_stake", "success": True, "signer": "A",
+                             "params": {"from": "A", "to": f"B{lo}", "origin_netuid": 64}}] if params["call"] == "transfer_stake" else []
+                return Response({"results": rows, "pagination": {"total_count": total, "has_next": more}})
+
+        session = Session()
+        old_delay = tao.REQUEST_DELAY
+        tao.REQUEST_DELAY = 0
+        try:
+            rows, stats = fetch_alpha_history(session, 64, 0, 100)
+        finally:
+            tao.REQUEST_DELAY = old_delay
+        self.assertIn((0, 100), session.ranges)
+        self.assertIn((0, 50), session.ranges)
+        self.assertIn((51, 100), session.ranges)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(stats["ranges"], 2)
+
 
 
 if __name__ == "__main__":
