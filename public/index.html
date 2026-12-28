@@ -63,7 +63,10 @@ function makeNodes(items,isDetail){
   let r=isDetail?Math.max(3.2,Math.sqrt(35*35*amount/max)):Math.max(8,Math.min(18,7+Math.sqrt(amount/max)*11));
   const id=components.get(data.address)||'solo:'+i;
   if(data.kind==='aggregate')r=Math.max(8,r);
-  if(data.kind==='transfer_only'||data.kind==='unknown_counterparty')r=6;
+  // Les contreparties TAO restent sélectionnables, mais occupent moins d'espace visuel.
+  if(data.kind==='unknown_counterparty')r=3.6;
+  else if(data.kind==='transfer_only'||data.kind==='hidden_holder')r=Math.min(r,4.4);
+  else if(isDetail)r=Math.max(4.2,r);
   let fill='#4f8fe8';
   if(isDetail){
    if(data.kind==='aggregate')fill='#8997ad';
@@ -93,13 +96,25 @@ function layout(){
  });
  const solo=nodes.filter(n=>n.id.startsWith('solo:'));
  solo.forEach((n,i)=>{const t=i*golden,h=hash(n.address||n.id),rad=R*.78*Math.sqrt((i+.5)/Math.max(1,solo.length));n.x=cx+Math.cos(t)*rad;n.y=cy+Math.sin(t)*rad;n.homeX=cx;n.homeY=cy;});
- // Résolution préalable : les bulles ne se chevauchent pas à l'ouverture.
- for(let pass=0;pass<150;pass++){
+ // Résolution des chevauchements par grille spatiale : évite le coût quadratique
+ // lorsque les nombreuses contreparties TAO sont ajoutées à la carte.
+ const cellSize=80;
+ for(let pass=0;pass<70;pass++){
+  const grid=new Map();
   for(let i=0;i<nodes.length;i++){
-   const a=nodes[i];
-   for(let j=i+1;j<nodes.length;j++){
-    const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,min=a.r+b.r+2;
-    if(d<min){const push=(min-d)*.52,ux=dx/d,uy=dy/d;a.x-=ux*push;a.y-=uy*push;b.x+=ux*push;b.y+=uy*push;}
+   const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+','+gy;
+   if(!grid.has(key))grid.set(key,[]);
+   grid.get(key).push(i);
+  }
+  for(let i=0;i<nodes.length;i++){
+   const a=nodes[i],gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
+   for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
+    const bucket=grid.get((gx+ox)+','+(gy+oy));if(!bucket)continue;
+    for(const j of bucket){
+     if(j<=i)continue;
+     const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,min=a.r+b.r+2;
+     if(d<min){const push=(min-d)*.52,ux=dx/d,uy=dy/d;a.x-=ux*push;a.y-=uy*push;b.x+=ux*push;b.y+=uy*push;}
+    }
    }
   }
   for(const n of nodes){const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;if(d>limit){n.x=cx+dx/d*limit;n.y=cy+dy/d*limit;}}
@@ -141,10 +156,31 @@ function startIntroAnimation(){
  }
  introFrame=requestAnimationFrame(tick);
 }
-function drawBubble(n){ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=n.fill;ctx.globalAlpha=n.kind==='unknown_counterparty'?.65:.96;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=n.address===selected?3:1.2;ctx.strokeStyle=n.address===selected?'#fff':(n.id.startsWith('solo:')?'#91a7c7':'rgba(255,255,255,.82)');ctx.stroke();if(n.kind==='transfer_only'||n.kind==='unknown_counterparty'||n.kind==='hidden_holder'){ctx.beginPath();ctx.arc(n.x,n.y,n.r+3,0,Math.PI*2);ctx.strokeStyle=n.kind==='hidden_holder'?'#86b4ff':'#e3b777';ctx.lineWidth=1.5;ctx.stroke();}if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}}
+function drawBubble(n){
+ const external=n.kind==='unknown_counterparty',secondary=n.kind==='hidden_holder'||n.kind==='transfer_only';
+ ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=external?'#8795a8':n.fill;
+ ctx.globalAlpha=external?.38:secondary?.72:.96;ctx.fill();ctx.globalAlpha=1;
+ ctx.lineWidth=n.address===selected?3:external?.55:secondary?.85:1.2;
+ ctx.strokeStyle=n.address===selected?'#fff':(external?'rgba(210,220,232,.5)':n.id.startsWith('solo:')?'#91a7c7':'rgba(255,255,255,.82)');ctx.stroke();
+ if(secondary||external){ctx.beginPath();ctx.arc(n.x,n.y,n.r+(external?1.5:2.5),0,Math.PI*2);ctx.strokeStyle=external?'rgba(227,183,119,.45)':'#e3b777';ctx.lineWidth=external?.65:1;ctx.stroke();}
+ if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}
+}
 function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(transform.x,transform.y);ctx.scale(transform.k,transform.k);
  // Les clusters sont identifiés par la couleur des détenteurs et les transferts observés ; aucun cadre artificiel n'est dessiné.
- const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));ctx.globalAlpha=.82;ctx.lineWidth=Math.max(.8,1.15/transform.k);for(const e of edges){const a=lookup.get(e.from),b=lookup.get(e.to);if(!a||!b)continue;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);const hasAlpha=e.assets.includes('alpha'),hasTao=e.assets.includes('tao');ctx.setLineDash(hasAlpha&&hasTao?[4/transform.k,3/transform.k]:hasTao?[6/transform.k,4/transform.k]:[]);ctx.strokeStyle=hasAlpha&&hasTao?'#f2c36b':hasTao?'#e3a34d':(colors.get(a.address)||colors.get(b.address)||'#38b9a7');ctx.stroke();}ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
+ const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
+ // Les liens TAO restent tous présents, mais très discrets pour laisser les clusters Alpha lisibles.
+ for(const e of edges){
+  const a=lookup.get(e.from),b=lookup.get(e.to);if(!a||!b)continue;
+  const hasAlpha=e.assets.includes('alpha'),hasTao=e.assets.includes('tao');
+  const mixed=hasAlpha&&hasTao,taoOnly=hasTao&&!hasAlpha;
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+  ctx.setLineDash(mixed?[4/transform.k,3/transform.k]:taoOnly?[6/transform.k,4/transform.k]:[]);
+  ctx.lineWidth=(taoOnly?.65:mixed?1:1.35)/transform.k;
+  ctx.globalAlpha=taoOnly?.12:mixed?.58:.9;
+  ctx.strokeStyle=mixed?'#f2c36b':taoOnly?'#e3a34d':(colors.get(a.address)||colors.get(b.address)||'#38b9a7');
+  ctx.stroke();
+ }
+ ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
 function selectedDetails(n){selected=n.address;const h=n.data,kind=h.kind==='transfer_only'?'Adresse intermédiaire observée':h.kind==='unknown_counterparty'?'Contrepartie non qualifiée':h.kind==='aggregate'?'Détenteurs agrégés':'Détenteur actuel',links=edges.filter(e=>e.from===n.address||e.to===n.address).length,cluster=componentSizes.get(n.address)||1;$('selection').innerHTML='<b>'+kind+'</b><div class="address">'+(h.address||'')+'</div><div class="detail-grid"><div class="detail-stat"><small>Stake Alpha</small><b>'+(h.stake>0?fmt.format(h.stake):'Non disponible')+'</b></div><div class="detail-stat"><small>Part du subnet</small><b>'+(h.share>0?fmt.format(h.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Adresses du groupe</small><b>'+cluster+'</b></div><div class="detail-stat"><small>Transferts observés</small><b>'+links+'</b></div></div>';draw();document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));}
 function renderList(){const root=$('holder-list');root.replaceChildren();let list=nodes.filter(n=>n.address&&n.kind!=='aggregate'&&n.kind!=='unknown_counterparty'&&n.kind!=='transfer_only');const sort=$('holder-sort').value,q=$('holder-filter').value.trim().toLowerCase();list.sort((a,b)=>sort==='address'?a.address.localeCompare(b.address):sort==='cluster'?(Number(!a.id.startsWith('solo:'))-Number(!b.id.startsWith('solo:'))||b.stake-a.stake):sort==='share'?b.share-a.share:b.stake-a.stake);$('list-count').textContent=fmtInt.format(list.length)+' adresses individuelles';for(const n of list){if(q&&!n.address.toLowerCase().includes(q))continue;const row=document.createElement('button');row.type='button';row.className='holder-row';row.dataset.address=n.address;const dot=document.createElement('i');dot.className='holder-dot';dot.style.background=n.fill;const main=document.createElement('span');main.className='holder-main';const a=document.createElement('span');a.className='holder-address';a.textContent=n.address;const m=document.createElement('span');m.className='holder-meta';m.textContent=n.id.startsWith('solo:')?'Aucun transfert direct identifié':'Groupe · '+(componentSizes.get(n.address)||1)+' adresses';const amount=document.createElement('span');amount.className='holder-amount';amount.textContent=n.stake>0?short(n.stake)+' α':'—';main.append(a,m);row.append(dot,main,amount);row.addEventListener('click',()=>{selectedDetails(n);const sx=n.x*transform.k+transform.x,sy=n.y*transform.k+transform.y;zoomAt(sx,sy,Math.max(1.7,transform.k));});root.append(row);}}
 function zoomAt(sx,sy,k){const next=Math.max(.35,Math.min(7,k)),wx=(sx-transform.x)/transform.k,wy=(sy-transform.y)/transform.k;transform.k=next;transform.x=sx-wx*next;transform.y=sy-wy*next;draw();}
