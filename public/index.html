@@ -33,7 +33,7 @@ footer{padding:0 22px 22px;color:#7789a2;font-size:11px}
 const $=id=>document.getElementById(id),select=$('subnet'),canvas=$('map'),ctx=canvas.getContext('2d'),info=$('info');
 const fmt=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}),fmtInt=new Intl.NumberFormat('fr-FR'),short=n=>new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2}).format(Number(n)||0);
 let indexData=null,subnets=new Map(),mode='global',requestId=0,nodes=[],edges=[],components=new Map(),componentSizes=new Map(),colors=new Map(),selected=null,transform={x:0,y:0,k:1},viewport={w:1000,h:760,dpr:1},gesture=null,pointers=new Map(),walletCache=new Map(),detailState=null,showTaoLinks=false;
-const palette=['#38b9a7','#9a83df','#d39a55','#5c9bda','#ce789d','#8caf61','#bf7957','#648cc4'];
+const clusterColor=i=>'hsl('+((i*137.508+174)%360)+' 66% '+(58+(i%2)*4)+'%)';
 async function json(url){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);viewport={w:Math.max(320,r.width),h:Math.max(420,r.height),dpr};canvas.width=Math.round(viewport.w*dpr);canvas.height=Math.round(viewport.h*dpr);draw();}
 function heading(t,s,c=''){$('map-title').textContent=t;$('map-subtitle').textContent=s;$('map-context').textContent=c;}
@@ -53,7 +53,7 @@ function clusterize(holders,data,netuid){
  const union=(a,b)=>{const x=find(a),y=find(b);if(x!==y)parent.set(y,x);};
  for(const e of validEdges){const assets=e.assets.filter(a=>a==='alpha'||a==='tao');edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets});if(assets.includes('alpha'))union(e.from,e.to);}
  const groups=new Map();for(const a of parent.keys()){const root=find(a);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(a);}
- let ci=0;for(const [root,members] of groups){if(members.length<2)continue;const color=palette[ci++%palette.length];for(const a of members){components.set(a,root);colors.set(a,color);componentSizes.set(a,members.length);}}
+ let ci=0;for(const [root,members] of groups){if(members.length<2)continue;const color=clusterColor(ci++);for(const a of members){components.set(a,root);colors.set(a,color);componentSizes.set(a,members.length);}}
  return true;
 }
 function makeNodes(items,isDetail){
