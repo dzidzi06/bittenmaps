@@ -112,7 +112,7 @@ function layout(){
  });
  // Première séparation anti-chevauchement, sans disperser artificiellement les membres d'un même cluster.
  const cellSize=80;
- for(let pass=0;pass<72;pass++){
+ for(let pass=0;pass<70;pass++){
   const grid=new Map();
   for(let i=0;i<nodes.length;i++){const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);}
   for(let i=0;i<nodes.length;i++){
