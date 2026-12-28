@@ -49,7 +49,7 @@ def request_page(session, params, label):
 
 def fetch_recent(session, rows_out, stats):
     """Fetch at most the newest 10,000 indexed transfer extrinsics."""
-    base = {"category": "transfers", "success": "true", "ordering": "block", "page_size": PAGE_SIZE}
+    base = {"category": "transfers", "success": "true", "page_size": PAGE_SIZE}
     first = request_page(session, dict(base, page=1), "recent transfers page 1")
     pagination = first["pagination"]
     reachable = int(pagination.get("reachable_count", pagination.get("total_count", 0)))
