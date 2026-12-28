@@ -73,7 +73,7 @@ jobs:
             echo "Transfer files are already current."
           else
             git commit -m "Collect subnet transfer history from TaoSwap"
-            git push origin HEAD:taoswap-migration
+            git push origin HEAD:taoswap-migration-clean
           fi
       - name: Validate Cloudflare credentials
         env:
