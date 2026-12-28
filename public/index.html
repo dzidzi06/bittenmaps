@@ -273,7 +273,7 @@ function prepareTransferGraph(holders, transferData, netuid){
   const taoCoverage=transferData&&transferData.coverage&&transferData.coverage.tao;
   const alphaCoverage=transferData&&transferData.coverage&&transferData.coverage.alpha_source_subnet;
   const isTaoSwap=transferData&&transferData.source==='taoswap';
-  const validTaoSwapCoverage=isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete===true&&alphaCoverage.complete===true&&Number(taoCoverage.from_block)===0&&Number(alphaCoverage.from_block)===0;
+  const validTaoSwapCoverage=isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete===true&&alphaCoverage.complete===true&&taoCoverage.scope==='latest_transfers'&&alphaCoverage.scope==='latest_transfers'&&Number(taoCoverage.from_block)>0&&Number(alphaCoverage.from_block)>0;
   const validBittensorCoverage=!isTaoSwap&&taoCoverage&&alphaCoverage&&taoCoverage.complete_from_genesis===true&&alphaCoverage.complete_from_genesis===true&&Number(taoCoverage.from_height)===0&&Number(alphaCoverage.from_height)===0;
   if(!transferData || transferData.complete!==true || Number(transferData.netuid)!==Number(netuid) || !Array.isArray(transferData.edges) || (!validTaoSwapCoverage&&!validBittensorCoverage))return false;
   const addresses=new Set(holders.filter(h=>h && h.kind!=='aggregate' && h.address).map(h=>h.address));
