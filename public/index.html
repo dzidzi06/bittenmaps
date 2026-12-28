@@ -393,18 +393,44 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
   const maxRadius=sizeByRank?Math.min(21,Math.max(12,baseRadius*.9)):Math.min(32,Math.max(16,baseRadius*1.1));
   const minRadius=sizeByRank?2.3:Math.max(7,Math.min(12,baseRadius*.34));
   const minR=sizeByRank?2.3:Math.max(9,baseRadius*.38),maxR=maxRadius;
-  const count=ordered.length,cols=Math.ceil(Math.sqrt(count*width/height)),spacing=Math.min(22,Math.max(4.5,Math.sqrt(width*height/count)*.72));
-  mapNodes=ordered.map((data,i)=>{
-    const rank=i,progress=count<=1?0:rank/(count-1);
+  const count=ordered.length;
+  const nodes=ordered.map((data,i)=>{
+    const progress=count<=1?0:i/(count-1);
     let r=sizeByRank?maxRadius-(maxRadius-minRadius)*Math.pow(progress,.62):minR+(maxR-minR)*(Math.sqrt(Math.max(0,Number(radiusValue(data))||0))-Math.sqrt(minV))/(Math.sqrt(maxV)-Math.sqrt(minV)||1);
     if(data.kind==='aggregate')r=Math.max(5,r);
-    const col=i%cols,row=Math.floor(i/cols),x=width/2+(col-(cols-1)/2)*spacing,y=height/2+(row-(Math.ceil(count/cols)-1)/2)*spacing;
-    // Aucun regroupement artificiel : chaque portefeuille possède sa propre bulle.
-    const clusterId=mapComponentIds.get(data.address)||('solo:'+rank);
-    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x,y,clusterId,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8,phase:Math.random()*Math.PI*2,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':(mapComponentColors.get(data.address)||'#4f8fe8')):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
+    const clusterId=mapComponentIds.get(data.address)||('solo:'+i);
+    const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x:0,y:0,clusterId,vx:0,vy:0,phase:Math.random()*Math.PI*2,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':(mapComponentColors.get(data.address)||'#4f8fe8')):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
     node.click=()=>clickValue(data,node);
     return node;
   });
+  // BubbleMaps-style starting layout: verified wallet groups are placed together;
+  // isolated wallets occupy the surrounding field. Collision physics then packs them naturally.
+  const groups=new Map();
+  for(const node of nodes){
+    let group=groups.get(node.clusterId);
+    if(!group){group=[];groups.set(node.clusterId,group);}
+    group.push(node);
+  }
+  const packed=[...groups.entries()].sort((a,b)=>{
+    const aCluster=!a[0].startsWith('solo:'),bCluster=!b[0].startsWith('solo:');
+    return Number(bCluster)-Number(aCluster)||b[1].length-a[1].length||b[1][0].stake-a[1][0].stake;
+  });
+  const golden=Math.PI*(3-Math.sqrt(5));
+  let cursor=0;
+  for(let gi=0;gi<packed.length;gi++){
+    const [id,members]=packed[gi];
+    const centerRadius=gi===0?0:Math.min(Math.max(width,height)*.43,Math.sqrt(gi)*Math.min(34,Math.max(18,baseRadius*.72)));
+    const angle=gi*golden;
+    const cx=width/2+Math.cos(angle)*centerRadius,cy=height/2+Math.sin(angle)*centerRadius;
+    members.sort((a,b)=>b.stake-a.stake);
+    for(let j=0;j<members.length;j++){
+      const n=members[j],localRadius=j===0?0:Math.sqrt(j)*Math.max(8,n.r*.82+5),localAngle=j*golden;
+      n.x=cx+Math.cos(localAngle)*localRadius;
+      n.y=cy+Math.sin(localAngle)*localRadius;
+    }
+    cursor+=members.length;
+  }
+  mapNodes=nodes;
   mapTransform={x:0,y:0,k:1};
   renderMapFrame(0);startMapAnimation();
 }
