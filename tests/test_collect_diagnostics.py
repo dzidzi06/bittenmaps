@@ -118,7 +118,10 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("function prepareTransferGraph(holders, transferData, netuid)", html)
         self.assertIn("transferData.complete!==true", html)
         self.assertIn("mapEdges.push({from:edge.from,to:edge.to", html)
-        self.assertIn("ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);", html)
+        # Direct transfers still define cluster membership, but individual
+        # edge lines are intentionally hidden to keep the map readable.
+        self.assertNotIn("ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);", html)
+        self.assertIn("Clusters are identified by shared bubble color", html)
         self.assertIn("mapComponentColors.get(data.address)", html)
         self.assertIn("if(!addresses.has(edge.from)||!addresses.has(edge.to)||edge.from===edge.to)continue;", html)
         self.assertIn("function handlePointerDown(event)", html)
