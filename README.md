@@ -5,11 +5,12 @@ BittenMaps est un explorateur visuel des détenteurs Alpha de Bittensor. Il pré
 ## Expérience utilisateur
 
 - **Vue générale** : une bulle par subnet. La taille représente le nombre de détenteurs recensés ; les montants Alpha ne sont pas comparés entre subnets.
-- **Analyse d'un subnet** : bulles de détenteurs classées par stake Alpha, groupes compacts et liens de transfert visibles.
+- **Analyse d'un subnet** : bulles de détenteurs classées par stake Alpha et clusters construits uniquement à partir des transferts Alpha observés. Les relations TAO sont accessibles dans une couche séparée afin de préserver la lisibilité.
 - **Panneau d'analyse** : adresse sélectionnée, stake, part du subnet, nombre d'adresses dans le groupe et transferts observés.
 - **Liste synchronisée** : recherche locale, tri par stake, part ou adresse, sélection depuis la liste.
 - **Navigation** : recherche de subnet et de coldkey, déplacement par glisser, zoom molette/pincement et recentrage.
 - **Adresses intermédiaires** : affichées séparément des détenteurs actuels lorsque leur statut est confirmé. Si le snapshot ne permet pas de confirmer leur statut, elles sont explicitement qualifiées d'inconnues.
+- **Relations TAO** : masquées par défaut sur la carte Alpha ; un contrôle permet d'afficher toutes les relations TAO et leurs contreparties sans les intégrer aux clusters Alpha.
 
 ## Règles d'analyse
 
@@ -23,7 +24,7 @@ BittenMaps est un explorateur visuel des détenteurs Alpha de Bittensor. Il pré
 ## Sources et collecte
 
 - **Positions Alpha** : lecture on-chain Bittensor au même bloc, avec contrôle des montants observés par rapport aux totaux attendus des pools.
-- **Transferts** : TaoSwap en source principale ; la normalisation des transferts est testée séparément.
+- **Transferts** : TaoSwap en source principale. Les transferts TAO sont collectés depuis le flux global ; les transferts Alpha `transfer_stake` et `transfer_stake_limit` sont interrogés par subnet, avec découpage récursif des plages de blocs lorsque l'index dépasse la limite de 10 000 lignes.
 - **Snapshots statiques** : `public/data/index.json`, un fichier `public/data/{netuid}.json` par subnet et des index coldkey fragmentés dans `public/data/wallet-index/`.
 - **Historique des transferts** : `public/data/transfers/index.json` et un fichier par subnet.
 - **Pas de base de données ni de requête blockchain côté navigateur** : l'interface lit les fichiers statiques publiés par le Worker.
@@ -38,6 +39,7 @@ Le snapshot des positions distingue le nombre total de détenteurs, les position
 
 - Site servi avec Cloudflare Workers Static Assets.
 - Déploiement de test isolé : Worker `bittenmaps-redesign-test`, URL `https://bittenmaps-redesign-test.belgasmiramzi.workers.dev`.
+- Collecte Alpha de test : `.github/workflows/collect-alpha-test.yml` met à jour uniquement les données de transfert de la branche `bittenmaps-redesign`, puis déclenche le déploiement TEST.
 - Branche de refonte : `bittenmaps-redesign`.
 - Le Worker officiel `bittenmaps` n'est pas déployé par le workflow de refonte.
 - Le workflow `.github/workflows/deploy-redesign.yml` lance les tests, vérifie le JavaScript embarqué, contrôle les manifestes, puis déploie et vérifie uniquement le Worker TEST.
