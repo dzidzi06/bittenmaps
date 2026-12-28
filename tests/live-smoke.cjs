@@ -23,10 +23,10 @@ const { chromium } = require('playwright');
       const validEdges = (transfers.edges || []).filter(e => Array.isArray(e.assets) && e.assets.some(a => a === 'alpha' || a === 'tao') && e.from && e.to && e.from !== e.to);
       const alphaCount = validEdges.filter(e => e.assets.includes('alpha')).length;
       const taoCount = validEdges.filter(e => e.assets.includes('tao')).length;
-      return { debug, edgeCount: validEdges.length, alphaCount, taoCount };
+      return { debug, edgeCount: validEdges.length, alphaCount, taoCount, toggle: document.querySelector('#toggle-tao')?.textContent, info: document.querySelector('#info')?.textContent };
     }, netuid);
     if (!result.debug || result.debug.edges !== result.alphaCount) {
-      throw new Error('Subnet '+netuid+' default map should show only '+result.alphaCount+' Alpha-linked relations; got '+result.debug?.edges);
+      throw new Error('Subnet '+netuid+' default map should show only '+result.alphaCount+' Alpha-linked relations; got '+result.debug?.edges+' (all='+result.debug?.allEdges+', taoLayer='+result.debug?.showTaoLinks+', toggle='+result.toggle+', info='+result.info+')');
     }
     const shownAlpha = result.debug.relations.filter(e => e.assets.includes('alpha')).length;
     const shownTao = result.debug.relations.filter(e => e.assets.includes('tao')).length;
