@@ -122,7 +122,7 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("function layout()", html)
         self.assertIn("const cell=72,iterations=nodes.length>600?10:nodes.length>300?14:22", html)
         self.assertIn("const height=Math.max(680,Math.min(900,Math.round(w*.84)))", html)
-        self.assertIn("Chargement des relations de transfert en arrière-plan", html)
+        self.assertIn("Carte affichée ; chargement des relations de transfert en arrière-plan", html)
         self.assertNotIn("ctx.roundRect", html)
         self.assertIn("ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);", html)
         self.assertIn("if(!data||data.complete!==true", html)
