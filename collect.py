@@ -13,6 +13,7 @@ MODULE = "SubtensorModule"
 NETWORK = "archive"
 PAGE = 200
 RETRIES = 8
+DISPLAY_HOLDERS = 1000
 REJECTED_MESSAGE = "Donnees ecartees : les totaux ne concordent pas."
 EMPTY_MESSAGE = "Aucun alpha attendu dans les pools observes ; absence de stake a confirmer."
 
@@ -72,7 +73,7 @@ def stake_diagnostic(expected_alpha, observed_alpha, rejected=False):
 
 
 def serialize_holders(stakes):
-    """Serialize every valid coldkey individually; no synthetic aggregate holder."""
+    """Keep the top 1,000 real holders individually and summarize the remainder."""
     valid = [(a, float(s)) for a, s in stakes.items()
              if isinstance(a, str) and a and isinstance(s, (int, float))
              and math.isfinite(s) and s > 0]
@@ -81,19 +82,20 @@ def serialize_holders(stakes):
     if not math.isfinite(total) or total <= 0:
         return [], {"count": 0, "total_stake": 0.0, "displayed_count": 0,
                     "other_count": 0, "other_stake": 0.0, "top_holder_share": 0.0}
-    holders = [
-        {"address": a, "stake": round(stake, 4) or stake,
-         "share": round(100 * stake / total, 4)}
-        for a, stake in valid
-    ]
-    summary = {
-        "count": len(valid),
-        "total_stake": round(total, 4),
-        "displayed_count": len(valid),
-        "other_count": 0,
-        "other_stake": 0.0,
-        "top_holder_share": round(100 * valid[0][1] / total, 4),
-    }
+    displayed = valid[:DISPLAY_HOLDERS]
+    others = valid[DISPLAY_HOLDERS:]
+    holders = [{"address": a, "stake": round(stake, 4) or stake,
+                "share": round(100 * stake / total, 4)} for a, stake in displayed]
+    other_stake = sum(s for _, s in others)
+    if others:
+        holders.append({"address": "__OTHER_HOLDERS__", "kind": "aggregate",
+                        "label": "Autres détenteurs", "count": len(others),
+                        "stake": round(other_stake, 4),
+                        "share": round(100 * other_stake / total, 4)})
+    summary = {"count": len(valid), "total_stake": round(total, 4),
+               "displayed_count": len(displayed), "other_count": len(others),
+               "other_stake": round(other_stake, 4),
+               "top_holder_share": round(100 * valid[0][1] / total, 4)}
     return holders, summary
 
 
