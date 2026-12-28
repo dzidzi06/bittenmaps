@@ -193,6 +193,7 @@ function tickPhysics(dt){
   if(mapNodes.length<2)return;
   const step=Math.min(1.5,dt/16.67||1),cellSize=64;
   const grid=makeSpatialGrid(mapNodes,cellSize);
+  // Gentle separation only: no spring-like impulses or perpetual bouncing.
   for(let i=0;i<mapNodes.length;i++){
     const a=mapNodes[i];if(a.dragging)continue;
     const gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
@@ -201,64 +202,33 @@ function tickPhysics(dt){
       for(const j of bucket){
         if(j<=i)continue;
         const b=mapNodes[j];let dx=b.x-a.x,dy=b.y-a.y;
-        let dist2=dx*dx+dy*dy,min=a.r+b.r+9;
-        if(dist2<min*min){
-          let dist=Math.sqrt(dist2);
-          if(dist<.01){dx=.01;dy=.01;dist=.014;}
-          const nx=dx/dist,ny=dy/dist,overlap=min-dist;
-          // Correct overlap without injecting perpetual acceleration.
-          const movableA=a.dragging?0:1,movableB=b.dragging?0:1,total=movableA+movableB;
-          if(total>0){
-            const correction=overlap*.42/total;
-            if(movableA){a.x-=nx*correction;a.y-=ny*correction;}
-            if(movableB){b.x+=nx*correction;b.y+=ny*correction;}
-          }
-          // A light elastic impulse only when the bubbles are moving together.
-          const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-          if(relative<0 && total>0){
-            const impulse=-(1.28*relative)/total;
-            if(movableA){a.vx-=impulse*nx;a.vy-=impulse*ny;}
-            if(movableB){b.vx+=impulse*nx;b.vy+=impulse*ny;}
-          }
-        }
+        const min=a.r+b.r+2,dist2=dx*dx+dy*dy;
+        if(dist2>=min*min)continue;
+        let dist=Math.sqrt(dist2);
+        if(dist<.01){dx=.01;dy=0;dist=.01;}
+        const overlap=min-dist,nx=dx/dist,ny=dy/dist;
+        const movableA=a.dragging?0:1,movableB=b.dragging?0:1,total=movableA+movableB;
+        if(!total)continue;
+        const correction=overlap*.16/total;
+        if(movableA){a.x-=nx*correction;a.y-=ny*correction;}
+        if(movableB){b.x+=nx*correction;b.y+=ny*correction;}
       }
     }
-  }
-  // Gently pull verified transfer-cluster members toward their shared center.
-  // Isolated wallets use unique cluster IDs and are never attracted to other wallets.
-  const clusterCenters=new Map();
-  for(const n of mapNodes){
-    if(!n.clusterId||n.clusterId.startsWith('solo:'))continue;
-    let c=clusterCenters.get(n.clusterId);
-    if(!c){c={x:0,y:0,count:0};clusterCenters.set(n.clusterId,c);}
-    c.x+=n.x;c.y+=n.y;c.count++;
-  }
-  for(const n of mapNodes){
-    const c=clusterCenters.get(n.clusterId);
-    if(!c||c.count<2||n.dragging)continue;
-    const dx=c.x/c.count-n.x,dy=c.y/c.count-n.y;
-    n.vx+=dx*.0022*step;n.vy+=dy*.0022*step;
   }
   const {width,height}=mapViewport;
   for(const n of mapNodes){
     if(n.dragging)continue;
-    const cx=width/2,cy=height/2;
-    n.vx+=(cx-n.x)*.000018*step;n.vy+=(cy-n.y)*.000018*step;
-    // Remove perpetual idle wobble: wallets settle so they can be selected reliably.
-    const speedBefore=Math.hypot(n.vx,n.vy);
-    // BubbleMaps-like easing: fast motion is allowed briefly, then friction
-    // increases as the bubble slows so the map settles and remains tappable.
-    const dampingBase=speedBefore>.22?.965:speedBefore>.10?.92:speedBefore>.035?.84:.70;
-    const damping=Math.pow(dampingBase,step);n.vx*=damping;n.vy*=damping;
-    const maxSpeed=.48,speed=Math.hypot(n.vx,n.vy);
+    // Strong damping makes released bubbles settle almost immediately.
+    n.vx*=Math.pow(.72,step);n.vy*=Math.pow(.72,step);
+    if(Math.hypot(n.vx,n.vy)<.012){n.vx=0;n.vy=0;}
+    const speed=Math.hypot(n.vx,n.vy),maxSpeed=.20;
     if(speed>maxSpeed){n.vx=n.vx/speed*maxSpeed;n.vy=n.vy/speed*maxSpeed;}
-    if(Math.hypot(n.vx,n.vy)<.006){n.vx=0;n.vy=0;}
     n.x+=n.vx*step;n.y+=n.vy*step;
-    const margin=n.r+3;
-    if(n.x<margin){n.x=margin;n.vx=Math.abs(n.vx)*.72;}
-    if(n.x>width-margin){n.x=width-margin;n.vx=-Math.abs(n.vx)*.72;}
-    if(n.y<margin){n.y=margin;n.vy=Math.abs(n.vy)*.72;}
-    if(n.y>height-margin){n.y=height-margin;n.vy=-Math.abs(n.vy)*.72;}
+    const margin=n.r+2;
+    if(n.x<margin){n.x=margin;n.vx=0;}
+    if(n.x>width-margin){n.x=width-margin;n.vx=0;}
+    if(n.y<margin){n.y=margin;n.vy=0;}
+    if(n.y>height-margin){n.y=height-margin;n.vy=0;}
   }
 }
 function drawBubble(ctx,n,highlight=false){
@@ -280,53 +250,7 @@ function renderMapFrame(timestamp){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
   ctx.save();ctx.translate(mapTransform.x,mapTransform.y);ctx.scale(mapTransform.k,mapTransform.k);
   mapClusterBuckets=[];
-  if(mapCanvasMode==='detail'){
-    const clusters=new Map();
-    for(const n of mapNodes){
-      if(!n.clusterId||n.clusterId.startsWith('solo:'))continue;
-      let group=clusters.get(n.clusterId);
-      if(!group){group={nodes:[],color:n.fill};clusters.set(n.clusterId,group);}
-      group.nodes.push(n);
-    }
-    ctx.save();
-    for(const group of clusters.values()){
-      if(group.nodes.length<2)continue;
-      let cx=0,cy=0;
-      for(const n of group.nodes){cx+=n.x;cy+=n.y;}
-      cx/=group.nodes.length;cy/=group.nodes.length;
-      let radius=0;
-      for(const n of group.nodes)radius=Math.max(radius,Math.hypot(n.x-cx,n.y-cy)+n.r);
-      radius=Math.max(42,radius+17);
-      ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);
-      ctx.fillStyle=group.color;ctx.globalAlpha=.075;ctx.fill();
-      ctx.globalAlpha=.72;ctx.lineWidth=1.6;ctx.setLineDash([7,6]);
-      ctx.strokeStyle=group.color;ctx.stroke();ctx.setLineDash([]);
-      if(group.nodes.length>=2){
-        const label='CLUSTER · '+group.nodes.length;
-        ctx.font='700 10px system-ui';const w=ctx.measureText(label).width+18;
-        const lx=cx-w/2,ly=cy-radius-19;
-        ctx.globalAlpha=.94;ctx.fillStyle='rgba(7,14,27,.92)';
-        ctx.beginPath();ctx.roundRect(lx,ly,w,19,8);ctx.fill();
-        ctx.strokeStyle=group.color;ctx.lineWidth=1;ctx.stroke();
-        ctx.fillStyle='#f2f6ff';ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillText(label,cx,ly+9.5);
-      }
-    }
-    ctx.restore();
-  }
-  if(mapCanvasMode==='detail' && mapEdges.length){
-    const byAddress=new Map(mapNodes.filter(n=>n.address).map(n=>[n.address,n]));
-    ctx.save();
-    ctx.lineWidth=.85;
-    ctx.globalAlpha=.42;
-    for(const edge of mapEdges){
-      const from=byAddress.get(edge.from),to=byAddress.get(edge.to);
-      if(!from||!to)continue;
-      ctx.strokeStyle=mapComponentColors.get(edge.from)||'#83a9d8';
-      ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);ctx.stroke();
-    }
-    ctx.restore();
-  }
+  // Clusters are identified by shared bubble color; no lines or oversized halos.
   for(const n of mapNodes)drawBubble(ctx,n,n.address===mapHighlight);
   ctx.restore();
   if(mapNodes.length>0){
@@ -346,9 +270,13 @@ function screenPoint(event){
   const rect=svg.getBoundingClientRect();return {x:event.clientX-rect.left,y:event.clientY-rect.top};
 }
 function hitBubble(x,y){
-  const wx=(x-mapTransform.x)/mapTransform.k,wy=(y-mapTransform.y)/mapTransform.k,tolerance=9/mapTransform.k;let found=null;
-  // Prefer the nearest bubble, with a generous invisible touch target.
-  let best=Infinity;for(let i=0;i<mapNodes.length;i++){const n=mapNodes[i],dx=wx-n.x,dy=wy-n.y,hitRadius=Math.max(n.r+5,17)+tolerance,d2=dx*dx+dy*dy;if(d2<=hitRadius*hitRadius&&d2<best){best=d2;found=n;}}
+  const wx=(x-mapTransform.x)/mapTransform.k,wy=(y-mapTransform.y)/mapTransform.k,tolerance=4/mapTransform.k;let found=null;
+  let best=Infinity;
+  for(let i=0;i<mapNodes.length;i++){
+    const n=mapNodes[i],dx=wx-n.x,dy=wy-n.y;
+    const hitRadius=Math.max(n.r+2,8)+tolerance,d2=dx*dx+dy*dy;
+    if(d2<=hitRadius*hitRadius&&d2<best){best=d2;found=n;}
+  }
   return found;
 }
 function prepareTransferGraph(holders, transferData, netuid){
@@ -404,13 +332,15 @@ function drawLivingBubbles(items,radiusValue,fillValue,labelValue,clickValue,too
   const ordered=sizeByRank?items.filter(d=>d.kind!=='aggregate').slice().sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0)).concat(items.filter(d=>d.kind==='aggregate')):items.slice();
   const values=ordered.map(d=>Math.max(0,Number(radiusValue(d))||0)),minV=Math.min(...values),maxV=Math.max(...values);
   const baseRadius=Math.sqrt(width*height/Math.max(1,ordered.length)/Math.PI)*.78;
-  const maxRadius=sizeByRank?Math.min(21,Math.max(12,baseRadius*.9)):Math.min(32,Math.max(16,baseRadius*1.1));
-  const minRadius=sizeByRank?2.3:Math.max(7,Math.min(12,baseRadius*.34));
-  const minR=sizeByRank?2.3:Math.max(9,baseRadius*.38),maxR=maxRadius;
+  const maxRadius=sizeByRank?Math.min(26,Math.max(16,baseRadius*1.12)):Math.min(32,Math.max(16,baseRadius*1.1));
+  const minRadius=sizeByRank?3.2:Math.max(7,Math.min(12,baseRadius*.34));
+  const minR=sizeByRank?3.2:Math.max(9,baseRadius*.38),maxR=maxRadius;
   const count=ordered.length;
   const nodes=ordered.map((data,i)=>{
     const progress=count<=1?0:i/(count-1);
-    let r=sizeByRank?minRadius+(maxRadius-minRadius)*Math.sqrt(Math.max(0,Number(radiusValue(data))||0)/(maxV||1)):minR+(maxR-minR)*(Math.sqrt(Math.max(0,Number(radiusValue(data))||0))-Math.sqrt(minV))/(Math.sqrt(maxV)-Math.sqrt(minV)||1);
+    const amount=Math.max(0,Number(radiusValue(data))||0);
+    let r=sizeByRank?minRadius+(maxRadius-minRadius)*Math.pow(amount/(maxV||1),.38):minR+(maxR-minR)*(Math.sqrt(amount)-Math.sqrt(minV))/(Math.sqrt(maxV)-Math.sqrt(minV)||1);
+    if(data.kind==='transfer_only')r=4.2;
     if(data.kind==='aggregate')r=Math.max(5,r);
     const clusterId=mapComponentIds.get(data.address)||('solo:'+i);
     const node={data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r:Math.max(2,r),x:0,y:0,clusterId,vx:0,vy:0,phase:Math.random()*Math.PI*2,fill:sizeByRank?(data.kind==='aggregate'?'#8997ad':(clusterId.startsWith('solo:')?'#263247':(mapComponentColors.get(data.address)||'#4f8fe8'))):fillValue(data),label:(!sizeByRank&&(showAllLabels||r>18))?String(labelValue(data,r)):'',tooltip:tooltipValue(data),click:null,dragging:false};
@@ -521,9 +451,8 @@ function handlePointerMove(event){
   const dx=p.x-mapGesture.last.x,dy=p.y-mapGesture.last.y;
   if(mapGesture.type==='bubble'){
     const n=mapGesture.node;n.x+=(dx/mapTransform.k);n.y+=(dy/mapTransform.k);
-    // Release with a restrained throw; physics friction eases it to rest.
-    n.vx=Math.max(-.34,Math.min(.34,dx/mapTransform.k*.035));
-    n.vy=Math.max(-.34,Math.min(.34,dy/mapTransform.k*.035));
+    // Release in place: the map should remain calm and immediately tappable.
+    n.vx=0;n.vy=0;
     mapGesture.moved ||= Math.hypot(p.x-mapGesture.start.x,p.y-mapGesture.start.y)>12;
   }else if(mapGesture.type==='pan'){
     mapTransform.x+=dx;mapTransform.y+=dy;
@@ -596,7 +525,7 @@ async function showDetail(netuid, targetAddress=null) {
     const transferOnly=[...new Set((transferData&&Array.isArray(transferData.edges)?transferData.edges:[]).flatMap(e=>[e.from,e.to]).filter(a=>a&&!holderAddresses.has(a)))].map(address=>({address,stake:0,share:0,kind:'transfer_only'}));
     const holders=[...holderRows.filter(h=>h.kind!=='aggregate'),...transferOnly,...holderRows.filter(h=>h.kind==='aggregate')];
     const taoswapHistory=transferData&&transferData.source==='taoswap';
-    $('legend').innerHTML='<span><i class="dot" style="background:#31a6a0"></i>Contour coloré : cluster de wallets reliés</span><span><i class="dot" style="background:#4f8fe8"></i>Bulle isolée : aucun lien direct trouvé</span><span>Traits : transferts directs observés</span>'+(hasCompleteTransfers?(taoswapHistory?'<span>Fenêtre TaoSwap vérifiée ; pré-Finney non certifié.</span>':'<span>Historique vérifié depuis la genèse.</span>'):'<span>Historique des transferts non disponible ou incomplet.</span>');
+    $('legend').innerHTML='<span><i class="dot" style="background:#31a6a0"></i>Contour coloré : cluster de wallets reliés</span><span><i class="dot" style="background:#4f8fe8"></i>Bulle isolée : aucun lien direct trouvé</span><span>Les couleurs identifient les groupes reliés par transferts directs vérifiés ; les traits sont masqués pour préserver la lisibilité.</span>'+(hasCompleteTransfers?(taoswapHistory?'<span>Fenêtre TaoSwap vérifiée ; pré-Finney non certifié.</span>':'<span>Historique vérifié depuis la genèse.</span>'):'<span>Historique des transferts non disponible ou incomplet.</span>');
     if (!holders.length) {
       const diagnostic=s.diagnostic||{};
       const message=diagnostic.message||'Aucune donnée de détenteur enregistrée dans le dernier snapshot. Cela ne permet pas de confirmer l’absence de stake.';
