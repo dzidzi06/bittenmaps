@@ -25,7 +25,8 @@ const { chromium } = require('playwright');
     },
     edges: [
       { from: addresses[0], to: addresses[1], transfer_count: 3, assets: ['alpha'] },
-      { from: addresses[1], to: addresses[2], transfer_count: 2, assets: ['alpha'] }
+      { from: addresses[1], to: addresses[2], transfer_count: 2, assets: ['alpha'] },
+      { from: addresses[3], to: addresses[4], transfer_count: 9, assets: ['tao'] }
     ]
   };
   await page.route('**/data/**', async route => {
@@ -46,6 +47,7 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(180);
   const initialMap = await page.evaluate(() => window.__bittenMapsDebug?.());
   if (!initialMap || initialMap.nodes.length !== 5) throw new Error('Physics map debug state is missing');
+  if (initialMap.edges !== 2) throw new Error('TAO-only transfers must not create Alpha holder links: '+initialMap.edges);
   const maxRadius = Math.max(...initialMap.nodes.map(n => Math.hypot(n.x-initialMap.cx,n.y-initialMap.cy)+n.r));
   if (maxRadius > initialMap.R + 2) throw new Error('Bubbles escaped the organic circular field');
   let closestGap = Infinity;
