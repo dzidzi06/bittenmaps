@@ -76,92 +76,67 @@ function makeNodes(items,isDetail){
  });
 }
 function layout(){
- const w=Math.max(320,viewport.w),pad=30;
- // A compact, near-square canvas keeps the map readable on phones and desktop.
- const height=Math.max(680,Math.min(900,Math.round(w*.84)));
+ const w=Math.max(320,viewport.w),height=Math.max(500,Math.round(Math.max(680,Math.min(900,w*.84))));
  canvas.style.height=height+'px';canvas.style.maxHeight='none';
+ const cx=w/2,cy=height/2,R=Math.max(120,Math.min(w,height)*.455);
  const hash=s=>{let v=2166136261;for(let i=0;i<s.length;i++){v^=s.charCodeAt(i);v=Math.imul(v,16777619);}return v>>>0;};
- const groups=new Map();
- for(const n of nodes)if(!n.id.startsWith('solo:')){if(!groups.has(n.id))groups.set(n.id,[]);groups.get(n.id).push(n);}
- const centers=new Map(),groupList=[...groups.entries()];
- const cols=Math.max(1,Math.ceil(Math.sqrt(groupList.length*w/height)));
- const cellW=(w-pad*2)/cols,rows=Math.max(1,Math.ceil(groupList.length/cols)),cellH=(height-pad*2)/rows;
- groupList.forEach(([id,m],i)=>{
-  const gx=i%cols,gy=Math.floor(i/cols),seed=hash(id);
-  const cx=pad+cellW*(gx+.5)+(((seed%1000)/1000)-.5)*cellW*.18;
-  const cy=pad+cellH*(gy+.5)+((((seed>>>8)%1000)/1000)-.5)*cellH*.18;
-  centers.set(id,{x:cx,y:cy});
-  m.forEach(n=>{const h=hash(n.address||String(seed)),angle=(h%6283)/1000,radius=5+((h>>>8)%1000)/1000*Math.max(12,Math.sqrt(m.length)*15);n.x=cx+Math.cos(angle)*radius;n.y=cy+Math.sin(angle)*radius;});
+ const grouped=new Map();
+ for(const n of nodes){if(!n.id.startsWith('solo:')){if(!grouped.has(n.id))grouped.set(n.id,[]);grouped.get(n.id).push(n);}}
+ const groups=[...grouped.entries()].sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+ const golden=Math.PI*(3-Math.sqrt(5));
+ groups.forEach(([id,m],i)=>{
+  const t=(i+1)*golden,rad=groups.length>1?Math.sqrt((i+.5)/groups.length)*R*.68:0;
+  const gx=cx+Math.cos(t)*rad,gy=cy+Math.sin(t)*rad;
+  const spread=Math.min(R*.22,Math.max(15,Math.sqrt(m.length)*9));
+  m.forEach((n,j)=>{const h=hash(n.address||String(j)),ang=(h%100000)/100000*Math.PI*2+j*golden,rr=spread*Math.sqrt((j+.5)/m.length);n.x=gx+Math.cos(ang)*rr;n.y=gy+Math.sin(ang)*rr;n.homeX=gx;n.homeY=gy;});
  });
- for(const n of nodes)if(n.id.startsWith('solo:')){const h=hash(n.address||n.id),angle=(h%6283)/1000,rad=Math.sqrt((h>>>8)/4294967295);n.x=w/2+Math.cos(angle)*rad*(w*.43);n.y=height/2+Math.sin(angle)*rad*(height*.43);}
- const nodeIndex=new Map(nodes.map((n,i)=>[n,i]));
- const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
- const links=edges.map(e=>[lookup.get(e.from),lookup.get(e.to)]).filter(pair=>pair[0]&&pair[1]);
- const cell=72,iterations=nodes.length>600?10:nodes.length>300?14:22;
- for(let step=0;step<iterations;step++){
-  const force=nodes.map(()=>({x:0,y:0})),grid=new Map();
-  for(let i=0;i<nodes.length;i++){const n=nodes[i],gx=Math.floor(n.x/cell),gy=Math.floor(n.y/cell),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);}
+ const solo=nodes.filter(n=>n.id.startsWith('solo:'));
+ solo.forEach((n,i)=>{const t=i*golden,h=hash(n.address||n.id),rad=R*.78*Math.sqrt((i+.5)/Math.max(1,solo.length));n.x=cx+Math.cos(t)*rad;n.y=cy+Math.sin(t)*rad;n.homeX=cx;n.homeY=cy;});
+ // Résolution préalable : les bulles ne se chevauchent pas à l'ouverture.
+ for(let pass=0;pass<150;pass++){
   for(let i=0;i<nodes.length;i++){
-   const n=nodes[i],gx=Math.floor(n.x/cell),gy=Math.floor(n.y/cell);
-   for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
-    const bucket=grid.get((gx+ox)+','+(gy+oy));if(!bucket)continue;
-    for(const j of bucket){if(j<=i)continue;const q=nodes[j],dx=q.x-n.x,dy=q.y-n.y,d=Math.hypot(dx,dy)||.01,min=n.r+q.r+2;if(d<min+10){const push=(min+10-d)*.19,ux=dx/d,uy=dy/d;force[i].x-=ux*push;force[i].y-=uy*push;force[j].x+=ux*push;force[j].y+=uy*push;}}
+   const a=nodes[i];
+   for(let j=i+1;j<nodes.length;j++){
+    const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,min=a.r+b.r+2;
+    if(d<min){const push=(min-d)*.52,ux=dx/d,uy=dy/d;a.x-=ux*push;a.y-=uy*push;b.x+=ux*push;b.y+=uy*push;}
    }
   }
-  for(const n of nodes)if(!n.id.startsWith('solo:')){const c=centers.get(n.id),f=force[nodeIndex.get(n)];f.x+=(c.x-n.x)*.045;f.y+=(c.y-n.y)*.045;}
-  for(const [a,b] of links){const ia=nodeIndex.get(a),ib=nodeIndex.get(b);if(ia===undefined||ib===undefined)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,target=a.r+b.r+14,pull=(d-target)*.009,fx=dx/d*pull,fy=dy/d*pull;force[ia].x+=fx;force[ia].y+=fy;force[ib].x-=fx;force[ib].y-=fy;}
-  for(let i=0;i<nodes.length;i++){const n=nodes[i],f=force[i];n.x=Math.max(pad+n.r,Math.min(w-pad-n.r,n.x+f.x));n.y=Math.max(pad+n.r,Math.min(height-pad-n.r,n.y+f.y));}
+  for(const n of nodes){const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;if(d>limit){n.x=cx+dx/d*limit;n.y=cy+dy/d*limit;}}
  }
  resize();
+ window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address}))});
 }
 let introFrame=0;
 function startIntroAnimation(){
  if(introFrame)cancelAnimationFrame(introFrame);
  if(nodes.length<2){draw();return;}
- const started=performance.now(),duration=3100,cellSize=88;
- nodes.forEach((n,i)=>{
-  const a=((i*137.508)%360)*Math.PI/180;
-  const speed=24+(i*17%43);
-  n.vx=Math.cos(a)*speed;
-  n.vy=Math.sin(a)*speed;
- });
- let last=started;
+ const started=performance.now();let last=started;
+ nodes.forEach((n,i)=>{const angle=((i*137.508)%360)*Math.PI/180;n.vx=Math.cos(angle)*(5+(i%7));n.vy=Math.sin(angle)*(5+(i%7));n.phase=i*.73;});
  function tick(now){
-  const elapsed=now-started,dt=Math.min(.032,Math.max(.008,(now-last)/1000));last=now;
-  const progress=Math.min(1,elapsed/duration);
-  const damping=Math.pow(.91,dt*60);
-  const grid=new Map();
-  for(let i=0;i<nodes.length;i++){
-   const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+','+gy;
-   if(!grid.has(key))grid.set(key,[]);
-   grid.get(key).push(i);
-  }
+  const dt=Math.min(.032,Math.max(.008,(now-last)/1000));last=now;
+  const cx=viewport.w/2,cy=canvas.clientHeight/2,R=Math.max(120,Math.min(viewport.w,canvas.clientHeight)*.455);
+  const cellSize=84,grid=new Map();
+  for(let i=0;i<nodes.length;i++){const n=nodes[i],gx=Math.floor(n.x/cellSize),gy=Math.floor(n.y/cellSize),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);}
   for(let i=0;i<nodes.length;i++){
    const a=nodes[i],gx=Math.floor(a.x/cellSize),gy=Math.floor(a.y/cellSize);
    for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
     const bucket=grid.get((gx+ox)+','+(gy+oy));if(!bucket)continue;
     for(const j of bucket){if(j<=i)continue;const b=nodes[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,min=a.r+b.r+1.5;if(d>=min)continue;
-     const ux=dx/d,uy=dy/d,overlap=min-d,shift=overlap*.52;
-     a.x-=ux*shift;a.y-=uy*shift;b.x+=ux*shift;b.y+=uy*shift;
-     const relative=(b.vx-a.vx)*ux+(b.vy-a.vy)*uy;
-     if(relative<0){const impulse=-(1+.78)*relative*.5;a.vx-=impulse*ux;a.vy-=impulse*uy;b.vx+=impulse*ux;b.vy+=impulse*uy;}
+     const ux=dx/d,uy=dy/d,shift=(min-d)*.5;a.x-=ux*shift;a.y-=uy*shift;b.x+=ux*shift;b.y+=uy*shift;
+     const rel=(b.vx-a.vx)*ux+(b.vy-a.vy)*uy;if(rel<0){const impulse=-1.72*rel*.5;a.vx-=impulse*ux;a.vy-=impulse*uy;b.vx+=impulse*ux;b.vy+=impulse*uy;}
     }
    }
   }
-  const fade=1-Math.pow(progress,1.35);
   for(const n of nodes){
-   n.vx*=damping;n.vy*=damping;
-   n.vx*=1-.035*dt*60;n.vy*=1-.035*dt*60;
-   n.x+=n.vx*dt*fade;n.y+=n.vy*dt*fade;
-   const maxX=Math.max(n.r+8,viewport.w-n.r-8),maxY=Math.max(n.r+8,canvas.clientHeight-n.r-8);
-   if(n.x<n.r+8){n.x=n.r+8;n.vx=Math.abs(n.vx)*.62;}
-   if(n.x>maxX){n.x=maxX;n.vx=-Math.abs(n.vx)*.62;}
-   if(n.y<n.r+8){n.y=n.r+8;n.vy=Math.abs(n.vy)*.62;}
-   if(n.y>maxY){n.y=maxY;n.vy=-Math.abs(n.vy)*.62;}
+   // Dérive légère et permanente : la carte ne s'immobilise pas après l'apparition.
+   const t=now*.00022+n.phase;n.vx+=(Math.cos(t)*2.1+(n.homeX-n.x)*.0012)*dt;n.vy+=(Math.sin(t*1.13)*2.1+(n.homeY-n.y)*.0012)*dt;
+   const damping=Math.pow(.992,dt*60);n.vx*=damping;n.vy*=damping;
+   const speed=Math.hypot(n.vx,n.vy);if(speed<2.2){n.vx+=Math.cos(t)*.18;n.vy+=Math.sin(t)*.18;}
+   n.x+=n.vx*dt;n.y+=n.vy*dt;
+   const dx=n.x-cx,dy=n.y-cy,d=Math.hypot(dx,dy)||.001,limit=R-n.r-5;
+   if(d>limit){const ux=dx/d,uy=dy/d;n.x=cx+ux*limit;n.y=cy+uy*limit;const outward=n.vx*ux+n.vy*uy;if(outward>0){n.vx-=1.55*outward*ux;n.vy-=1.55*outward*uy;}}
   }
-  draw();
-  if(elapsed<duration&&mode!=='')introFrame=requestAnimationFrame(tick);
-  else{introFrame=0;nodes.forEach(n=>{n.vx=0;n.vy=0;});draw();}
+  draw();introFrame=requestAnimationFrame(tick);
  }
  introFrame=requestAnimationFrame(tick);
 }
