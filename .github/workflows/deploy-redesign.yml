@@ -4,6 +4,7 @@ on:
     branches: ["bittenmaps-redesign"]
     paths:
       - "public/**"
+      - "collect_balances.py"
       - "wrangler.jsonc"
       - "worker.js"
       - "tests/**"
