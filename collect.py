@@ -217,8 +217,24 @@ def main():
             json.dump(full_holder_addresses(stakes[netuid]), f, separators=(",", ":"), ensure_ascii=False)
         owner_coldkey = owner_coldkeys.get(netuid)
         if owner_coldkey:
+            owner_holder = next((holder for holder in holders if holder.get("address") == owner_coldkey), None)
+            if owner_holder is None:
+                owner_stake = float(stakes[netuid].get(owner_coldkey, 0.0))
+                if math.isfinite(owner_stake) and owner_stake > 0:
+                    aggregate = next((holder for holder in holders if holder.get("kind") == "aggregate"), None)
+                    if aggregate is not None:
+                        holders.remove(aggregate)
+                    holders.append({
+                        "address": owner_coldkey,
+                        "stake": round(owner_stake, 4),
+                        "share": round(100 * owner_stake / summary["total_stake"], 4),
+                        "is_owner": True,
+                    })
+                    summary["displayed_count"] += 1
+                    if aggregate is not None:
+                        holders.append(aggregate)
             for holder in holders:
-                holder['is_owner'] = holder['address'] == owner_coldkey
+                holder['is_owner'] = holder.get('address') == owner_coldkey
         rejected = netuid in coverage and netuid not in good
         if rejected:
             holders = []
