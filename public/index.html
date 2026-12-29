@@ -192,9 +192,9 @@ function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0
   const start=a.r+1,end=d-b.r-1;if(end<=start)continue;
   const x1=a.x+ux*start,y1=a.y+uy*start,x2=b.x-ux*end,y2=b.y-uy*end;
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
-  ctx.setLineDash([]);ctx.lineWidth:.75/transform.k;ctx.globalAlpha:.24;ctx.strokeStyle='#a9b8ca';ctx.stroke();
+  ctx.setLineDash([]);ctx.lineWidth=.75/transform.k;ctx.globalAlpha=.24;ctx.strokeStyle='#a9b8ca';ctx.stroke();
   const t=.64,ax=a.x+dx*t,ay=a.y+dy*t,size=Math.max(2.2,3/transform.k);
-  ctx.beginPath();ctx.moveTo(ax+ux*size,ay+uy*size);ctx.lineTo(ax-ux*size*.8+px*size*.72,ay-uy*size*.8+py*size*.72);ctx.lineTo(ax-ux*size*.8-px*size*.72,ay-uy*size*.8-py*size*.72);ctx.closePath();ctx.fillStyle='#c2cfdd';ctx.globalAlpha:.58;ctx.fill();
+  ctx.beginPath();ctx.moveTo(ax+ux*size,ay+uy*size);ctx.lineTo(ax-ux*size*.8+px*size*.72,ay-uy*size*.8+py*size*.72);ctx.lineTo(ax-ux*size*.8-px*size*.72,ay-uy*size*.8-py*size*.72);ctx.closePath();ctx.fillStyle='#c2cfdd';ctx.globalAlpha=.58;ctx.fill();
  }
  ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
 function selectedDetails(n){selected=n.address;const h=n.data,kind=h.kind==='transfer_only'?'Adresse intermédiaire observée':h.kind==='unknown_counterparty'?'Contrepartie non qualifiée':h.kind==='aggregate'?'Détenteurs agrégés':'Détenteur actuel',relationSource=detailState?.allEdges||edges,links=relationSource.filter(e=>e.from===n.address||e.to===n.address).length,cluster=componentSizes.get(n.address)||1;$('selection').innerHTML='<b>'+kind+'</b><div class="address">'+(h.address||'')+'</div><div class="detail-grid"><div class="detail-stat"><small>Stake Alpha</small><b>'+(h.stake>0?fmt.format(h.stake):'Non disponible')+'</b></div><div class="detail-stat"><small>Part du subnet</small><b>'+(h.share>0?fmt.format(h.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Adresses du groupe</small><b>'+cluster+'</b></div><div class="detail-stat"><small>Transferts observés</small><b>'+links+'</b></div></div>';draw();document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));}
