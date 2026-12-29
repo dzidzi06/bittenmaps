@@ -8,60 +8,97 @@ export default {
         return Response.json({ error: "Invalid netuid" }, { status: 400 });
       }
       const cache = caches.default;
-      const cacheKey = new Request(new URL(`/api/conviction-v2/${netuid}`, url.origin), { method: "GET" });
-      const cached = await cache.match(cacheKey);
-      if (cached) return cached;
-      const upstream = new URL(`https://api.taoswap.org/v2/subnets/${netuid}/`);
+      const mapUrl = new URL("/api/conviction-owner-map", url.origin);
+      const cacheKey = new Request(mapUrl.toString(), { method: "GET" });
       try {
-        const response = await fetch(upstream.toString(), {
-          headers: { "Accept": "application/json" },
-          cf: { cacheTtl: 86400, cacheEverything: true }
-        });
-        if (!response.ok) {
-          return Response.json({ error: "Taoswap unavailable", status: response.status }, {
-            status: 502,
+        let mapResponse = await cache.match(cacheKey);
+        if (!mapResponse) {
+          if (!env.TAOSTATS_API_KEY) {
+            return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_api_key_missing" }, {
+              status: 503,
+              headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
+            });
+          }
+          const headers = { "Accept": "application/json", "Authorization": env.TAOSTATS_API_KEY };
+          const firstUrl = new URL("https://api.taostats.io/v1/subnets/conviction");
+          firstUrl.searchParams.set("limit", "200");
+          firstUrl.searchParams.set("page", "1");
+          const firstResponse = await fetch(firstUrl.toString(), { headers });
+          if (!firstResponse.ok) {
+            return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_unavailable", status: firstResponse.status }, {
+              status: 502,
+              headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
+            });
+          }
+          const first = await firstResponse.json();
+          if (!Array.isArray(first?.data) || !first?.pagination) {
+            return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_invalid_response" }, {
+              status: 502,
+              headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
+            });
+          }
+          const totalPages = Number(first.pagination.total_pages);
+          if (!Number.isInteger(totalPages) || totalPages < 1 || totalPages > 10) {
+            return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_page_count_unexpected" }, {
+              status: 502,
+              headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
+            });
+          }
+          const allRows = [...first.data];
+          for (let page = 2; page <= totalPages; page++) {
+            const pageUrl = new URL("https://api.taostats.io/v1/subnets/conviction");
+            pageUrl.searchParams.set("limit", "200");
+            pageUrl.searchParams.set("page", String(page));
+            const pageResponse = await fetch(pageUrl.toString(), { headers });
+            if (!pageResponse.ok) {
+              return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_page_unavailable", status: pageResponse.status }, {
+                status: 502,
+                headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
+              });
+            }
+            const pagePayload = await pageResponse.json();
+            if (!Array.isArray(pagePayload?.data)) {
+              return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_invalid_page" }, {
+                status: 502,
+                headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
+              });
+            }
+            allRows.push(...pagePayload.data);
+          }
+          const ownerLocks = {};
+          for (const row of allRows) {
+            if (row?.is_owner_coldkey === true && Number.isInteger(Number(row.netuid))) {
+              ownerLocks[Number(row.netuid)] = true;
+            }
+          }
+          mapResponse = Response.json({
+            complete: true,
+            row_count: allRows.length,
+            total_pages: totalPages,
+            owner_locks: ownerLocks,
+            updated_at: new Date().toISOString()
+          }, {
+            headers: { "Cache-Control": "public, max-age=21600, s-maxage=21600", "Access-Control-Allow-Origin": "*" }
+          });
+          ctx.waitUntil(cache.put(cacheKey, mapResponse.clone()));
+        }
+        const map = await mapResponse.json();
+        if (map?.complete !== true || !map?.owner_locks) {
+          return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_snapshot_incomplete" }, {
             headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
           });
         }
-        const payload = await response.json();
-        const conviction = payload?.conviction;
-        const holders = payload?.holders;
-        const owner = payload?.owner;
-        const supply = Number(conviction?.total_supply);
-        if (!owner || !Array.isArray(holders) || !Number.isFinite(supply) || supply <= 0) {
-          const unavailable = Response.json({ netuid, pct: null, reason: "conviction_data_unavailable" }, {
-            headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "Access-Control-Allow-Origin": "*" }
-          });
-          ctx.waitUntil(cache.put(cacheKey, unavailable.clone()));
-          return unavailable;
-        }
-        let locked = 0;
-        let found = false;
-        let incomplete = false;
-        for (const holder of holders) {
-          if (holder?.lockers_truncated === true) incomplete = true;
-          const lockers = Array.isArray(holder?.lockers) ? holder.lockers : [];
-          for (const lock of lockers) {
-            if (lock?.coldkey !== owner) continue;
-            const amount = Number(lock.locked);
-            if (!Number.isFinite(amount)) incomplete = true;
-            else { locked += amount; found = true; }
-          }
-        }
-        // TaoSwap folds lockers beyond the first 50 into lockers_other. If any
-        // holder is truncated, the owner's total cannot be proven complete.
-        const pct = incomplete ? null : (found ? locked / supply * 100 : 0);
-        const result = Response.json({
-          netuid, owner, pct, locked_alpha: incomplete ? null : locked,
-          total_supply: supply, as_of_block: conviction.as_of_block ?? null,
-          reason: incomplete ? "lockers_truncated" : null
+        return Response.json({
+          netuid,
+          owner_has_conviction: map.owner_locks[String(netuid)] === true,
+          source: "taostats",
+          snapshot_rows: map.row_count,
+          updated_at: map.updated_at
         }, {
-          headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "Access-Control-Allow-Origin": "*" }
+          headers: { "Cache-Control": "public, max-age=21600, s-maxage=21600", "Access-Control-Allow-Origin": "*" }
         });
-        ctx.waitUntil(cache.put(cacheKey, result.clone()));
-        return result;
       } catch (error) {
-        return Response.json({ error: "Taoswap request failed" }, {
+        return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_request_failed" }, {
           status: 502,
           headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
         });
