@@ -1,7 +1,7 @@
 name: Deploy BittenMaps to Cloudflare
 on:
   push:
-    branches: ["main", "bittenmaps-redesign"]
+    branches: ["main"]
     paths:
       - "public/**"
       - "wrangler.jsonc"
@@ -53,8 +53,4 @@ jobs:
             echo "::error::Cloudflare deployment credentials are missing. Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID."
             exit 1
           fi
-          if [ "$GITHUB_REF_NAME" = "bittenmaps-redesign" ]; then
-            npx wrangler@4 deploy --name bittenmaps-redesign-test
-          else
-            npx wrangler@4 deploy
-          fi
+          npx wrangler@4 deploy
