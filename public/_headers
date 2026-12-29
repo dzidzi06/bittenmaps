@@ -3,3 +3,6 @@
 
 /data/*
   Cache-Control: public, max-age=86400, s-maxage=86400
+
+/data/transfers/index.json
+  Cache-Control: public, max-age=86400, s-maxage=86400
