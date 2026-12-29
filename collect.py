@@ -160,8 +160,6 @@ def main():
     stakes = defaultdict(lambda: defaultdict(float))
     for k, v in read("AlphaV2"):
         netuid = int(plain(k[2]))
-        if netuid == 0:
-            continue
         share = number(v)
         if not math.isfinite(share) or share <= 0:
             continue
@@ -179,6 +177,16 @@ def main():
     expected = defaultdict(float)
     for (_, netuid), alpha in pool_alpha.items():
         expected[netuid] += alpha / 1e9
+    # Root (netuid 0) is TAO-denominated. Reconstruct per-coldkey positions
+    # from AlphaV2 shares and the Root pool ratio at this exact block.
+    root_stakes = {
+        coldkey: round(float(amount), 12)
+        for coldkey, amount in stakes.get(0, {}).items()
+        if math.isfinite(float(amount)) and float(amount) > 0
+    }
+    root_expected = float(expected.get(0, 0.0))
+    root_observed = float(sum(root_stakes.values()))
+    root_coverage = (root_observed / root_expected) if root_expected > 0 else None
 
     names = {}
     for info in subtensor.get_all_metagraphs_info(block=block_number):
@@ -205,6 +213,19 @@ def main():
         raise SystemExit(f"Controle echoue (mediane {median:.3f}) : donnees non enregistrees")
 
     os.makedirs("public/data", exist_ok=True)
+    with open("public/data/root-holdings.json", "w", encoding="utf-8") as f:
+        json.dump({
+            "unit": "tao",
+            "block": block_number,
+            "block_hash": block,
+            "accounts": root_stakes,
+            "coverage": {
+                "status": "verified" if root_coverage is not None and 0.95 <= root_coverage <= 1.05 else "unverified",
+                "expected_tao": round(root_expected, 12),
+                "observed_tao": round(root_observed, 12),
+                "ratio": round(root_coverage, 8) if root_coverage is not None else None,
+            },
+        }, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     index = []
     wallet_index = defaultdict(list)
     for netuid in sorted(names):
