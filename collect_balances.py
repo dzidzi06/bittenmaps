@@ -7,10 +7,13 @@ System.Account balances.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import time
 from typing import Any, Iterable
 
 RAO_PER_TAO = 1_000_000_000
-DEFAULT_BATCH_SIZE = 100
+DEFAULT_BATCH_SIZE = 25
+MAX_BATCH_RETRIES = 4
+RETRY_BASE_SECONDS = 2
 
 
 def _plain(value: Any) -> Any:
@@ -43,32 +46,76 @@ def fetch_native_balances(substrate: Any, addresses: Iterable[str], block_hash: 
         raise ValueError("batch_size must be positive")
 
     balances = {}
+
+    def read_batch(batch: list[str], depth: int = 0) -> None:
+        """Retry transient RPC failures, then split oversized/problematic batches."""
+        keys = [
+            substrate.create_storage_key("System", "Account", [account])
+            for account in batch
+        ]
+        key_to_address = {key.to_hex(): account for key, account in zip(keys, batch)}
+        last_error = None
+        for attempt in range(MAX_BATCH_RETRIES):
+            try:
+                response = substrate.query_multi(keys, block_hash=block_hash)
+                returned = {}
+                for storage_key, scale_value in response:
+                    account = key_to_address.get(storage_key.to_hex())
+                    if account is None:
+                        raise ValueError("query_multi returned an unrequested storage key")
+                    data = _account_data(scale_value)
+                    free = int(_plain(data.get("free", 0)))
+                    reserved = int(_plain(data.get("reserved", 0)))
+                    if free < 0 or reserved < 0:
+                        raise ValueError("Negative native balance returned by chain")
+                    returned[account] = {"free_rao": free, "reserved_rao": reserved}
+                # Only a successful query can establish that omitted keys are zero.
+                for account in batch:
+                    balances[account] = returned.get(
+                        account, {"free_rao": 0, "reserved_rao": 0}
+                    )
+                return
+            except (ValueError, TypeError, KeyError):
+                # Decode/schema errors are not transient RPC errors: never hide them.
+                raise
+            except Exception as error:
+                last_error = error
+                if attempt + 1 < MAX_BATCH_RETRIES:
+                    delay = min(30, RETRY_BASE_SECONDS * (2 ** attempt))
+                    print(
+                        f"RPC native TAO: lot {len(batch)}, tentative "
+                        f"{attempt + 1}/{MAX_BATCH_RETRIES}; nouvel essai dans {delay}s: {error}",
+                        flush=True,
+                    )
+                    time.sleep(delay)
+
+        # A large query_multi can fail while smaller requests still work.
+        # Split recursively, preserving the exact same block hash.
+        if len(batch) > 1:
+            midpoint = len(batch) // 2
+            print(
+                f"RPC native TAO: division du lot {len(batch)} en "
+                f"{len(batch[:midpoint])}+{len(batch[midpoint:])}",
+                flush=True,
+            )
+            read_batch(batch[:midpoint], depth + 1)
+            read_batch(batch[midpoint:], depth + 1)
+            return
+        raise RuntimeError(
+            f"Native TAO RPC failed for one address after {MAX_BATCH_RETRIES} attempts: "
+            f"{last_error}"
+        ) from last_error
+
+    total_batches = (len(unique) + batch_size - 1) // batch_size
     for offset in range(0, len(unique), batch_size):
         batch = unique[offset:offset + batch_size]
-        keys = [
-            substrate.create_storage_key("System", "Account", [address])
-            for address in batch
-        ]
-        key_to_address = {key.to_hex(): address for key, address in zip(keys, batch)}
-        response = substrate.query_multi(keys, block_hash=block_hash)
-        returned = {}
-        for storage_key, scale_value in response:
-            key_hex = storage_key.to_hex()
-            address = key_to_address.get(key_hex)
-            if address is None:
-                raise ValueError("query_multi returned an unrequested storage key")
-            data = _account_data(scale_value)
-            free = int(_plain(data.get("free", 0)))
-            reserved = int(_plain(data.get("reserved", 0)))
-            if free < 0 or reserved < 0:
-                raise ValueError("Negative native balance returned by chain")
-            returned[address] = {"free_rao": free, "reserved_rao": reserved}
-
-        # query_multi succeeded for every requested key. Missing storage entries
-        # are the chain default AccountInfo, i.e. confirmed zero native balance.
-        for address in batch:
-            balances[address] = returned.get(
-                address, {"free_rao": 0, "reserved_rao": 0}
+        read_batch(batch)
+        completed = min(offset + len(batch), len(unique))
+        if completed == len(unique) or (offset // batch_size + 1) % 20 == 0:
+            print(
+                f"Native TAO balances: {completed}/{len(unique)} addresses "
+                f"({offset // batch_size + 1}/{total_batches} base batches)",
+                flush=True,
             )
 
     return {
