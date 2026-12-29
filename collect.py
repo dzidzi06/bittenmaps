@@ -229,7 +229,7 @@ def main():
             "block_hash": block,
             "accounts": root_stakes,
             "coverage": {
-                "status": "verified" if root_coverage is not None and 0.95 <= root_coverage <= 1.05 else "unverified",
+                "status": "verified" if ((root_expected == 0 and root_observed == 0) or (root_coverage is not None and 0.95 <= root_coverage <= 1.05)) else "unverified",
                 "expected_tao": round(root_expected, 12),
                 "observed_tao": round(root_observed, 12),
                 "ratio": round(root_coverage, 8) if root_coverage is not None else None,
