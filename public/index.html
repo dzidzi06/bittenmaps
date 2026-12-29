@@ -238,17 +238,11 @@ async function countOwnerConvictionPct(netuid){
  const key=Number(netuid);
  if(ownerConvictionCache.has(key))return ownerConvictionCache.get(key);
  const pending=(async()=>{
-  const [detail,meta]=await Promise.all([json('https://api.taoswap.org/v2/subnets/'+key+'/'),loadSubnetMetagraph(key)]);
-  const owner=detail?.owner||null,conviction=detail?.conviction,lockedHolders=conviction?.holders,supply=Number(conviction?.total_supply);
-  if(!owner||!Array.isArray(lockedHolders)||!Number.isFinite(supply)||supply<=0)return null;
-  const ownerHotkeys=new Set();
-  for(const [hotkey,roles] of meta.entries())if(roles.some(role=>role.coldkey===owner))ownerHotkeys.add(hotkey);
-  if(!ownerHotkeys.size)return null;
-  let locked=0,matched=false;
-  for(const h of lockedHolders)if(ownerHotkeys.has(h?.hotkey)){const amount=Number(h.locked);if(Number.isFinite(amount)){locked+=amount;matched=true;}}
-  return matched?locked/supply*100:0;
+  const result=await json('/api/conviction/'+key);
+  return result&&Number.isFinite(Number(result.pct))?Number(result.pct):null;
  })().catch(error=>{ownerConvictionCache.delete(key);console.warn('Owner conviction unavailable',key,error);return null;});
- ownerConvictionCache.set(key,pending);return pending;
+ ownerConvictionCache.set(key,pending);
+ return pending;
 }
 function countAddressesLinkedToOwner(data,holders,netuid){
  const edges=verifiedAlphaEdges(data,netuid);if(!edges||!Array.isArray(holders))return null;
