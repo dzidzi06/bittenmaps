@@ -177,3 +177,4 @@ jobs:
                       raise SystemExit(f"Subnet {netuid}: unexpected holder entries for {subnet.get('quality')}")
           print(f"Deployed snapshot v{data.get('version')}: {len(subnets)} subnet files reachable; {verified} verified, {empty} empty/rejected.")
           PY
+
