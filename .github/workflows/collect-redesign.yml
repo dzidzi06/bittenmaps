@@ -14,7 +14,7 @@ concurrency:
 jobs:
   collect-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,8 +41,12 @@ jobs:
           root_data = json.loads((root / "root-holdings.json").read_text())
           if not native.get("coverage", {}).get("complete"):
               raise SystemExit("Native TAO coverage is incomplete")
+          if not native.get("block_hash"):
+              raise SystemExit("Native TAO snapshot has no block hash")
           if native.get("block_hash") != root_data.get("block_hash"):
               raise SystemExit("Native TAO and Root snapshots use different blocks")
+          if native.get("block") != root_data.get("block"):
+              raise SystemExit("Native TAO and Root snapshots use different block numbers")
           if root_data.get("coverage", {}).get("status") != "verified":
               raise SystemExit("Root snapshot is not verified")
           alpha_files = list((root / "alpha-holdings").glob("*.json"))
