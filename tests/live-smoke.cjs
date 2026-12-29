@@ -39,20 +39,12 @@ const { chromium } = require('playwright');
     if (result.debug.nodes.length > alphaMaxNodes) {
       throw new Error('Subnet '+netuid+' Alpha map has unexpected counterparties: '+result.debug.nodes.length+' nodes (limit '+alphaMaxNodes+')');
     }
-    await page.locator('#toggle-tao').click();
-    await page.waitForFunction(expected => window.__bittenMapsDebug?.().edges === expected,
-      result.edgeCount, { timeout: 15000 });
-    const expanded = await page.evaluate(() => window.__bittenMapsDebug?.());
-    const expandedTao = expanded.relations.filter(e => e.assets.includes('tao')).length;
-    if (expanded.edges !== result.edgeCount || expandedTao !== result.taoCount) {
-      throw new Error('Subnet '+netuid+' TAO layer mismatch: '+expandedTao+'/'+result.taoCount+' TAO relations');
-    }
-    const maxNodes = 250 + result.edgeCount * 2 + 5;
-    if (expanded.nodes.length > maxNodes) {
-      throw new Error('Subnet '+netuid+' expanded map has unexpected counterparties: '+expanded.nodes.length+' nodes (limit '+maxNodes+')');
+    const taoToggle = page.locator('#toggle-tao');
+    if (await taoToggle.isVisible()) {
+      throw new Error('Subnet '+netuid+' TAO toggle should remain hidden in the current interface');
     }
     checked.push({ subnet: netuid, alphaEdges: result.alphaCount, taoEdges: result.taoCount,
-      alphaNodes: result.debug.nodes.length, expandedNodes: expanded.nodes.length });
+      alphaNodes: result.debug.nodes.length, toggleHidden: true });
   }
   await page.locator('#subnet').selectOption('1');
   await page.locator('.holder-row').first().click();
