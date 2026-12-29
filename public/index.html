@@ -264,8 +264,40 @@ function countAddressesLinkedToOwner(data,holders,netuid){
 async function loadRanking(){
  if(rankingPromise)return rankingPromise;
  const list=indexData.subnets.filter(s=>s.quality!=='rejected'&&s.count>0);
- rankingPromise=(async()=>{let done=0,next=0;const rows=new Array(list.length);async function worker(){while(true){const i=next++;if(i>=list.length)return;const subnet=list[i];let holders=null,transfers=null,linkedAddresses=null,clusters=null,ownerNonLockedPercent=null;try{holders=await json('/data/'+subnet.netuid+'.json');}catch(e){console.warn('Holder data unavailable',subnet.netuid,e);}try{transfers=await json('/data/transfers/'+subnet.netuid+'.json');clusters=countAlphaClusters(transfers,subnet.netuid);linkedAddresses=countAddressesLinkedToOwner(transfers,holders,subnet.netuid);}catch(e){console.warn('Transfer data unavailable',subnet.netuid,e);}ownerNonLockedPercent=await getOwnerNonLockedPercent(subnet.netuid,holders);rows[i]={...subnet,linkedAddresses,clusters,ownerNonLockedPercent};done++;$('ranking-summary').textContent='Calcul des statistiques : '+done+' / '+list.length+' subnets';renderRanking(rows.filter(Boolean),false);}}
- await Promise.all(Array.from({length:1},worker));rankingRows=rows.filter(Boolean).sort((a,b)=>(b.clusters??-1)-(a.clusters??-1)||(b.linkedAddresses??-1)-(a.linkedAddresses??-1)||a.netuid-b.netuid);renderRanking(rankingRows,true);return rankingRows;})();
+ rankingPromise=(async()=>{
+  // Précharge la photographie TaoStats avant les requêtes parallèles pour éviter les appels initiaux concurrents.
+  if(list.length){try{await json('/api/conviction-v2/'+list[0].netuid);}catch(e){console.warn('Owner conviction snapshot unavailable',e);}}
+  let done=0,next=0;
+  const rows=new Array(list.length);
+  async function worker(){
+   while(true){
+    const i=next++;
+    if(i>=list.length)return;
+    const subnet=list[i];
+    let holders=null,transfers=null,linkedAddresses=null,clusters=null,ownerNonLockedPercent=null;
+    const [holderResult,transferResult]=await Promise.allSettled([
+     json('/data/'+subnet.netuid+'.json'),
+     json('/data/transfers/'+subnet.netuid+'.json')
+    ]);
+    if(holderResult.status==='fulfilled')holders=holderResult.value;
+    else console.warn('Holder data unavailable',subnet.netuid,holderResult.reason);
+    if(transferResult.status==='fulfilled'){
+     transfers=transferResult.value;
+     clusters=countAlphaClusters(transfers,subnet.netuid);
+     linkedAddresses=countAddressesLinkedToOwner(transfers,holders,subnet.netuid);
+    }else console.warn('Transfer data unavailable',subnet.netuid,transferResult.reason);
+    ownerNonLockedPercent=await getOwnerNonLockedPercent(subnet.netuid,holders);
+    rows[i]={...subnet,linkedAddresses,clusters,ownerNonLockedPercent};
+    done++;
+    $('ranking-summary').textContent='Calcul des statistiques : '+done+' / '+list.length+' subnets';
+    renderRanking(rows.filter(Boolean),false);
+   }
+  }
+  await Promise.all(Array.from({length:Math.min(4,list.length)},worker));
+  rankingRows=rows.filter(Boolean).sort((a,b)=>(b.clusters??-1)-(a.clusters??-1)||(b.linkedAddresses??-1)-(a.linkedAddresses??-1)||a.netuid-b.netuid);
+  renderRanking(rankingRows,true);
+  return rankingRows;
+ })();
  return rankingPromise;
 }
 function renderRanking(rows,complete){$('ranking-body').innerHTML=rows.map((r,i)=>'<tr data-netuid="'+r.netuid+'"><td>'+(i+1)+'</td><td><span class="netuid">#'+r.netuid+'</span><span class="subnet-name">'+escapeHtml(r.name)+'</span></td><td class="metric">'+(r.clusters===null?'—':fmtInt.format(r.clusters))+'</td><td class="metric">'+(r.linkedAddresses===null?'—':fmtInt.format(r.linkedAddresses))+'</td><td class="metric">'+(r.ownerNonLockedPercent===null?'—':fmt.format(r.ownerNonLockedPercent)+' %')+'</td><td>'+fmtInt.format(r.count)+'</td></tr>').join('')||'<tr><td colspan="6">Aucun subnet disponible.</td></tr>';$('ranking-summary').textContent=complete?rows.length+' subnets classés par nombre de clusters Alpha (décroissant).':'Statistiques chargées : '+rows.length+' / '+indexData.subnets.filter(s=>s.quality!=='rejected'&&s.count>0).length+' subnets.';document.querySelectorAll('#ranking-body tr[data-netuid]').forEach(row=>row.addEventListener('click',()=>{select.value=row.dataset.netuid;setMode('detail');}));}
