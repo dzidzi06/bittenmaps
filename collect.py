@@ -235,6 +235,18 @@ def main():
                 "ratio": round(root_coverage, 8) if root_coverage is not None else None,
             },
         }, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    # Remove stale per-subnet snapshots before writing this block's complete set.
+    # Otherwise a retired subnet file could make the native collector reject a
+    # perfectly coherent new snapshot because its block hash is older.
+    alpha_root = "public/data/alpha-holdings"
+    address_root = "public/data/holder-addresses"
+    os.makedirs(alpha_root, exist_ok=True)
+    os.makedirs(address_root, exist_ok=True)
+    for folder in (alpha_root, address_root):
+        for filename in os.listdir(folder):
+            if filename.endswith(".json"):
+                os.remove(os.path.join(folder, filename))
+
     index = []
     wallet_index = defaultdict(list)
     for netuid in sorted(names):
