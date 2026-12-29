@@ -5,10 +5,10 @@ on:
     paths:
       - "public/**"
       - "collect_balances.py"
+      - "collect.py"
       - "wrangler.jsonc"
       - "worker.js"
       - "tests/**"
-      - ".github/workflows/deploy-redesign.yml"
       - ".github/workflows/deploy-redesign.yml"
   workflow_dispatch:
 permissions:
