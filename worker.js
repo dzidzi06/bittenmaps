@@ -1,7 +1,7 @@
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    const match = url.pathname.match(/^\/api\/conviction\/(\d+)\/?$/);
+    const match = url.pathname.match(/^\/api\/conviction-v2\/(\d+)\/?$/);
     if (match) {
       const netuid = Number(match[1]);
       if (!Number.isSafeInteger(netuid) || netuid < 0 || netuid > 65535) {
