@@ -224,6 +224,13 @@ function selectedDetails(n){
  const clusterNodes=isCluster?nodes.filter(x=>x.address&&x.id===n.id):[];
  const clusterAlpha=clusterNodes.reduce((sum,x)=>sum+(Number(x.stake)>0?Number(x.stake):0),0);
  const clusterShare=clusterNodes.reduce((sum,x)=>sum+(Number(x.share)>0?Number(x.share):0),0);
+ const clusterAddresses=new Set(clusterNodes.map(x=>x.address));
+ const taoClusterRao=(detailState?.allEdges||edges||[]).reduce((sum,e)=>{
+  if(!clusterAddresses.has(e.from)||!clusterAddresses.has(e.to))return sum;
+  const amount=Number(e.amounts_rao?.tao)||0;
+  return sum+amount;
+ },0);
+ const clusterTao=taoClusterRao/1e9;
  const memberRows=members.map(x=>{
   const memberName=x.name||identityByAddress.get(identityAccessMap[x.address]||x.address)?.name||'';
   return '<div class="cluster-member"><div class="cluster-member-main">'+(memberName?'<b class="cluster-member-name">'+escapeHtml(memberName)+'</b>':'')+'<span class="address">'+escapeHtml(x.address)+'</span></div><div class="cluster-member-stats"><b>'+(x.stake>0?fmt.format(x.stake)+' α':'Non recensé')+'</b><small>'+(x.share>0?fmt.format(x.share)+' % supply':'—')+'</small></div></div>';
@@ -233,7 +240,7 @@ function selectedDetails(n){
   (name?'<div class="identity-name">'+escapeHtml(name)+'</div>':'')+
   '<div class="address selected-address">'+escapeHtml(h.address||n.address||'')+'</div>'+
   '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div></div>'+
-  (isCluster?'<section class="cluster-summary"><b>Cluster Alpha · '+(clusterNodes.length)+' adresses</b><div class="detail-grid"><div class="detail-stat"><small>Alpha total du cluster</small><b>'+fmt.format(clusterAlpha)+' α</b></div><div class="detail-stat"><small>Part totale de la supply</small><b>'+fmt.format(clusterShare)+' %</b></div></div></section><section class="cluster-members"><b>Autres adresses du cluster</b>'+(members.length?memberRows:'<small>Aucune autre adresse disponible dans ce cluster.</small>')+'</section>':'<div class="no-cluster">Aucun cluster identifié pour cette adresse.</div>');
+  (isCluster?'<section class="cluster-summary"><b>Cluster · '+(clusterNodes.length)+' adresses</b><div class="detail-grid"><div class="detail-stat"><small>Alpha total du cluster</small><b>'+fmt.format(clusterAlpha)+' α</b></div><div class="detail-stat"><small>Part totale de la supply</small><b>'+fmt.format(clusterShare)+' %</b></div><div class="detail-stat"><small>TAO transférés dans le cluster</small><b>'+(taoClusterRao>0?fmt.format(clusterTao)+' τ':'Non disponible')+'</b></div></div></section><section class="cluster-members"><b>Autres adresses du cluster</b>'+(members.length?memberRows:'<small>Aucune autre adresse disponible dans ce cluster.</small>')+'</section>':'<div class="no-cluster">Aucun cluster identifié pour cette adresse.</div>');
  draw();
  document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));
 }
