@@ -81,7 +81,7 @@ export default {
             owner_locked_alpha: ownerLockedAlpha,
             updated_at: new Date().toISOString()
           }, {
-            headers: { "Cache-Control": "public, max-age=21600, s-maxage=21600", "Access-Control-Allow-Origin": "*" }
+            headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "Access-Control-Allow-Origin": "*" }
           });
           await cache.put(cacheKey, mapResponse.clone());
         }
@@ -98,7 +98,7 @@ export default {
           snapshot_rows: map.row_count,
           updated_at: map.updated_at
         }, {
-          headers: { "Cache-Control": "public, max-age=21600, s-maxage=21600", "Access-Control-Allow-Origin": "*" }
+          headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "Access-Control-Allow-Origin": "*" }
         });
       } catch (error) {
         return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_request_failed" }, {
