@@ -1,7 +1,7 @@
 name: Deploy BittenMaps TEST
 on:
   push:
-    branches: ["feature/search-bar"]
+    branches: ["bittenmaps-redesign"]
     paths:
       - "public/**"
       - "wrangler.jsonc"
@@ -185,11 +185,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler@4 deploy --name bittenmaps-test
+        run: npx wrangler@4 deploy --name bittenmaps-redesign-test
       - name: Verify deployed HTML and every subnet data file
         run: |
           set -euo pipefail
-          BASE="https://bittenmaps-test.belgasmiramzi.workers.dev"
+          BASE="https://bittenmaps-redesign-test.belgasmiramzi.workers.dev"
           echo "Checking HTML..."
           curl --fail --silent --show-error "$BASE/?check=$GITHUB_SHA" -o /tmp/index.html
           grep -q "Tous les subnets" /tmp/index.html
@@ -210,7 +210,7 @@ jobs:
           empty = 0
           for subnet in subnets:
               netuid = subnet["netuid"]
-              url = f"https://bittenmaps-test.belgasmiramzi.workers.dev/data/{netuid}.json?check={netuid}-{data.get('block', 0)}"
+              url = f"https://bittenmaps-redesign-test.belgasmiramzi.workers.dev/data/{netuid}.json?check={netuid}-{data.get('block', 0)}"
               raw = subprocess.check_output(["curl", "--fail", "--silent", "--show-error", url])
               holders = json.loads(raw)
               if not isinstance(holders, list):
