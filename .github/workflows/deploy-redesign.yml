@@ -5,6 +5,7 @@ on:
     paths:
       - "public/**"
       - "wrangler.jsonc"
+      - "worker.js"
       - "tests/**"
       - ".github/workflows/deploy-redesign.yml"
   workflow_dispatch:
@@ -44,6 +45,7 @@ jobs:
                   raise SystemExit(f"Missing UI feature: {required}")
           PY
           node --check /tmp/bittenmaps.js
+          node --check worker.js
       - name: Run real browser interaction test
         run: |
           npm install --no-save playwright
