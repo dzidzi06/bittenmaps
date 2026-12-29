@@ -66,12 +66,40 @@ export default {
             allRows.push(...pagePayload.data);
           }
           const ownerLockedAlpha = {};
+          const locksByNetuid = {};
           for (const row of allRows) {
             const netuid = Number(row?.netuid);
-            if (row?.is_owner_coldkey === true && Number.isInteger(netuid)) {
-              const amountBaseUnits = Number(row.amount_locked);
-              if (!Number.isFinite(amountBaseUnits) || amountBaseUnits < 0) continue;
+            const amountBaseUnits = Number(row?.amount_locked);
+            const coldkey = typeof row?.coldkey === "string" ? row.coldkey : "";
+            const hotkey = typeof row?.hotkey === "string" ? row.hotkey : "";
+            if (!Number.isInteger(netuid) || !coldkey || !hotkey ||
+                !Number.isFinite(amountBaseUnits) || amountBaseUnits <= 0) continue;
+            const lock = {
+              coldkey, hotkey, amount_locked: amountBaseUnits / 1e9,
+              conviction: Number(row.conviction) / 1e9,
+              perpetual: row.perpetual === true,
+              block_number: Number(row.block_number) || null,
+              timestamp: typeof row.timestamp === "string" ? row.timestamp : null,
+              is_owner_coldkey: row.is_owner_coldkey === true,
+              is_owner_hotkey: row.is_owner_hotkey === true
+            };
+            if (!locksByNetuid[netuid]) locksByNetuid[netuid] = {};
+            if (!locksByNetuid[netuid][coldkey]) locksByNetuid[netuid][coldkey] = {
+              locked_alpha: 0, conviction: 0, perpetual: false, locks: []
+            };
+            const wallet = locksByNetuid[netuid][coldkey];
+            wallet.locked_alpha += lock.amount_locked;
+            wallet.conviction += Number.isFinite(lock.conviction) ? lock.conviction : 0;
+            wallet.perpetual ||= lock.perpetual;
+            wallet.locks.push(lock);
+            if (row.is_owner_coldkey === true) {
               ownerLockedAlpha[netuid] = (ownerLockedAlpha[netuid] || 0) + amountBaseUnits / 1e9;
+            }
+          }
+          for (const wallets of Object.values(locksByNetuid)) {
+            for (const wallet of Object.values(wallets)) {
+              wallet.locked_alpha = Math.round(wallet.locked_alpha * 1e9) / 1e9;
+              wallet.conviction = Math.round(wallet.conviction * 1e9) / 1e9;
             }
           }
           mapResponse = Response.json({
@@ -79,6 +107,7 @@ export default {
             row_count: allRows.length,
             total_pages: totalPages,
             owner_locked_alpha: ownerLockedAlpha,
+            locks_by_netuid: locksByNetuid,
             updated_at: new Date().toISOString()
           }, {
             headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "Access-Control-Allow-Origin": "*" }
@@ -94,7 +123,9 @@ export default {
         return Response.json({
           netuid,
           owner_locked_alpha: map.owner_locked_alpha[String(netuid)] ?? 0,
+          locks_by_coldkey: map.locks_by_netuid?.[String(netuid)] || {},
           source: "taostats",
+          snapshot_complete: map.complete === true,
           snapshot_rows: map.row_count,
           updated_at: map.updated_at
         }, {
