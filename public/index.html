@@ -66,13 +66,13 @@ function makeNodes(items,isDetail){
  const vals=items.map(d=>Math.max(0,Number(isDetail?d.stake:d.count)||0)),max=Math.max(1,...vals),min=Math.min(...vals);
  return items.map((data,i)=>{
   const amount=Math.max(0,Number(isDetail?data.stake:data.count)||0);
-  let r=isDetail?Math.max(3.2,Math.sqrt(35*35*amount/max)):Math.max(8,Math.min(18,7+Math.sqrt(amount/max)*11));
+  let r=isDetail?Math.max(4,Math.sqrt(42*42*amount/max)):Math.max(9,Math.min(21,8+Math.sqrt(amount/max)*13));
   const id=components.get(data.address)||'solo:'+i;
-  if(data.kind==='aggregate')r=Math.max(8,r);
+  if(data.kind==='aggregate')r=Math.max(9,r);
   // Les contreparties TAO restent sélectionnables, mais occupent moins d'espace visuel.
-  if(data.kind==='unknown_counterparty')r=3.6;
-  else if(data.kind==='transfer_only'||data.kind==='hidden_holder')r=Math.min(r,4.4);
-  else if(isDetail)r=Math.max(4.2,r);
+  if(data.kind==='unknown_counterparty')r=4.3;
+  else if(data.kind==='transfer_only'||data.kind==='hidden_holder')r=Math.min(r,5.2);
+  else if(isDetail)r=Math.max(5.2,r);
   let fill='#4f8fe8';
   if(isDetail){
    if(id.startsWith('solo:'))fill=data.kind==='aggregate'?'#8997ad':'#31435c';
@@ -97,7 +97,7 @@ function layout(){
  // Placement compact : les groupes sont ordonnés par poids, puis rangés en spirale serrée.
  // Le rayon reflète l'encombrement réel des bulles, pas la somme brute de leurs surfaces.
  groups.forEach(g=>g.members.sort((a,b)=>b.r-a.r));
- const groupSpread=g=>Math.min(112,Math.max(20,Math.sqrt(g.members.length)*6.2));
+ const groupSpread=g=>Math.min(128,Math.max(24,Math.sqrt(g.members.length)*7.0));
  groups.forEach(g=>g.radius=groupSpread(g)+Math.max(8,...g.members.map(n=>n.r))+8);
  const typicalRadius=groups.length?groups.reduce((v,g)=>v+g.radius,0)/groups.length:30;
  const step=Math.max(34,typicalRadius*.88);
@@ -118,7 +118,7 @@ function layout(){
  });
  const solo=nodes.filter(n=>!n.group);
  // Les détenteurs isolés restent en périphérie proche au lieu de remplir toute la carte.
- const soloStep=Math.max(12,Math.min(24,R*.028));
+ const soloStep=Math.max(15,Math.min(30,R*.034));
  solo.forEach((n,i)=>{
   const t=i*golden,rad=soloStep*Math.sqrt(i+.5);
   n.x=cx+Math.cos(t)*rad;n.y=cy+Math.sin(t)*rad;n.homeX=n.x;n.homeY=n.y;
