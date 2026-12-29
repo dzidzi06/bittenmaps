@@ -226,6 +226,7 @@ def add_edge(edges, netuid, transfer):
         "from": pair[0], "to": pair[1], "transfer_count": 0, "assets": set(),
         "first_block": transfer["block"], "last_block": transfer["block"],
         "first_time": transfer["time"], "last_time": transfer["time"],
+        "amounts_rao": {"tao": 0, "alpha": 0},
         "_seen": set(),
     })
     if transfer["identity"] in edge["_seen"]:
@@ -233,6 +234,11 @@ def add_edge(edges, netuid, transfer):
     edge["_seen"].add(transfer["identity"])
     edge["transfer_count"] += 1
     edge["assets"].add(transfer["asset"])
+    try:
+        amount_rao = int(transfer.get("amount_rao") or 0)
+    except (TypeError, ValueError):
+        amount_rao = 0
+    edge["amounts_rao"][transfer["asset"]] = edge["amounts_rao"].get(transfer["asset"], 0) + max(0, amount_rao)
     if transfer["block"] < edge["first_block"]:
         edge["first_block"], edge["first_time"] = transfer["block"], transfer["time"]
     if transfer["block"] >= edge["last_block"]:
@@ -249,9 +255,11 @@ def merge_edge_history(previous, delta):
         first,last=int(row.get("first_block") or 0),int(row.get("last_block") or 0)
         item=rows.get(pair)
         if item is None:
-            rows[pair]={"from":pair[0],"to":pair[1],"transfer_count":int(row.get("transfer_count") or 0),"assets":set(row.get("assets") or []),"first_block":first,"last_block":last,"first_time":row.get("first_time"),"last_time":row.get("last_time")}
+            rows[pair]={"from":pair[0],"to":pair[1],"transfer_count":int(row.get("transfer_count") or 0),"assets":set(row.get("assets") or []),"amounts_rao":dict(row.get("amounts_rao") or {}),"first_block":first,"last_block":last,"first_time":row.get("first_time"),"last_time":row.get("last_time")}
         else:
             item["transfer_count"]+=int(row.get("transfer_count") or 0);item["assets"].update(row.get("assets") or [])
+            for asset, amount in (row.get("amounts_rao") or {}).items():
+                item["amounts_rao"][asset] = item["amounts_rao"].get(asset, 0) + int(amount or 0)
             if first and (not item["first_block"] or first<item["first_block"]):item["first_block"],item["first_time"]=first,row.get("first_time")
             if last>=item["last_block"]:item["last_block"],item["last_time"]=last,row.get("last_time")
     return sorted(({**v,"assets":sorted(v["assets"])} for v in rows.values()),key=lambda r:(-r["transfer_count"],r["from"],r["to"]))
