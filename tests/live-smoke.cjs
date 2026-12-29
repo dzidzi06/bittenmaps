@@ -11,9 +11,13 @@ const { chromium } = require('playwright');
   await page.locator('#tab-detail').click();
   const checked = [];
   for (const netuid of [1, 64, 75]) {
+    const startedAt = Date.now();
     await page.locator('#subnet').selectOption(String(netuid));
+    await page.waitForFunction(() => Number(window.__bittenMapsDebug?.()?.nodes?.length || 0) > 0, { timeout: 30000 });
+    const firstMapMs = Date.now() - startedAt;
     await page.waitForFunction(() => document.querySelector('#info')?.textContent.includes('détenteurs recensés'), { timeout: 30000 });
     await page.waitForFunction(() => /Transferts chargés depuis|Relations non affichées/.test(document.querySelector('#info')?.textContent || ''), { timeout: 30000 });
+    const fullLoadMs = Date.now() - startedAt;
     const result = await page.evaluate(async id => {
       const [transfers, debug] = await Promise.all([
         fetch('/data/transfers/'+id+'.json?live-check='+Date.now(), { cache: 'no-store' }).then(r => r.json()),
@@ -42,7 +46,7 @@ const { chromium } = require('playwright');
     if (await taoToggle.isVisible()) {
       throw new Error('Subnet '+netuid+' TAO toggle should remain hidden in the current interface');
     }
-    checked.push({ subnet: netuid, alphaEdges: result.alphaCount, taoEdges: result.taoCount,
+    checked.push({ subnet: netuid, firstMapMs, fullLoadMs, alphaEdges: result.alphaCount, taoEdges: result.taoCount,
       alphaNodes: result.debug.nodes.length, toggleHidden: true });
   }
   await page.locator('#subnet').selectOption('1');
