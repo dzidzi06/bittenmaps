@@ -238,7 +238,7 @@ async function countOwnerConvictionPct(netuid){
  const key=Number(netuid);
  if(ownerConvictionCache.has(key))return ownerConvictionCache.get(key);
  const pending=(async()=>{
-  const result=await json('/api/conviction/'+key);
+  const result=await json('/api/conviction-v2/'+key);
   return result&&Number.isFinite(Number(result.pct))?Number(result.pct):null;
  })().catch(error=>{ownerConvictionCache.delete(key);console.warn('Owner conviction unavailable',key,error);return null;});
  ownerConvictionCache.set(key,pending);
