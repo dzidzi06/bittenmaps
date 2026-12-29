@@ -147,6 +147,16 @@ def main() -> None:
     block_hash = next(iter(block_hashes))
 
     addresses = _load_known_addresses(data_root)
+    # Root-only holders may not appear in any subnet Alpha holder list.
+    root_path = os.path.join(data_root, "root-holdings.json")
+    with open(root_path, encoding="utf-8") as handle:
+        root_snapshot = json.load(handle)
+    if root_snapshot.get("block_hash") != block_hash:
+        raise SystemExit("Root and Alpha snapshots use different blocks")
+    root_accounts = root_snapshot.get("accounts")
+    if not isinstance(root_accounts, dict):
+        raise SystemExit("Root account snapshot is invalid")
+    addresses.update(a for a in root_accounts if isinstance(a, str) and a)
     # Include every exact Alpha holder, not only the Top-1,000 display list.
     for snapshot in snapshots:
         accounts = snapshot.get("accounts")
