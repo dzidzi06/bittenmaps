@@ -216,18 +216,22 @@ function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0
  ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
 function balanceAmount(address){
  const native=detailState?.nativeBalances?.accounts?.[address];
- const root=detailState?.rootBalances?.accounts?.[address];
- const alpha=detailState?.alphaBalances?.accounts?.[address];
+ const rootSnapshot=detailState?.rootBalances;
+ const alphaSnapshot=detailState?.alphaBalances;
+ const root=rootSnapshot?.accounts?.[address];
+ const alpha=alphaSnapshot?.accounts?.[address];
  const nativeOk=!!native&&Number.isFinite(Number(native.free_rao))&&Number.isFinite(Number(native.reserved_rao));
- const rootOk=!!root&&Number.isFinite(Number(root));
+ const rootOk=!!rootSnapshot&&(!Object.prototype.hasOwnProperty.call(rootSnapshot.accounts||{},address)||Number.isFinite(Number(root)));
+ const alphaOk=!!alphaSnapshot&&(!Object.prototype.hasOwnProperty.call(alphaSnapshot.accounts||{},address)||Number.isFinite(Number(alpha)));
+ const rootValue=rootOk?Number(root||0):null;
+ const alphaValue=alphaOk?Number(alpha||0):null;
  return {
   nativeOk,freeTao:nativeOk?Number(native.free_rao)/1e9:null,
   reservedTao:nativeOk?Number(native.reserved_rao)/1e9:null,
-  rootOk,rootTao:rootOk?Number(root):null,
+  rootOk,rootTao:rootValue,
   taoTotalOk:nativeOk&&rootOk,
-  taoTotal:nativeOk&&rootOk?(Number(native.free_rao)+Number(native.reserved_rao))/1e9+Number(root):null,
-  alphaOk:!!alpha&&Number.isFinite(Number(alpha)),
-  alpha:Number.isFinite(Number(alpha))?Number(alpha):null
+  taoTotal:nativeOk&&rootOk?(Number(native.free_rao)+Number(native.reserved_rao))/1e9+rootValue:null,
+  alphaOk,alpha:alphaValue
  };
 }
 function selectedDetails(n){
