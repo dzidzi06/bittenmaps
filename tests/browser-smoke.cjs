@@ -61,6 +61,18 @@ const { chromium } = require('playwright');
     closestGap=Math.min(closestGap,Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r);
   }
   if (closestGap < -1.5) throw new Error('Initial bubbles overlap: '+closestGap);
+  const clusterBefore = await page.evaluate(() => window.__bittenMapsDebug?.());
+  const firstCluster = clusterBefore.nodes.find(n => n.id && !n.id.startsWith('solo:'));
+  if (!firstCluster) throw new Error('Expected at least one Alpha cluster for drag test');
+  const startPoint = await page.evaluate(addr => { const c=document.querySelector('#map'),n=window.__bittenMapsDebug().nodes.find(x=>x.address===addr),r=c.getBoundingClientRect(),t=window.__bittenMapsDebug(); return {x:n.x*t.k+t.x+r.left,y:n.y*t.k+t.y+r.top}; }, firstCluster.address);
+  await page.mouse.move(startPoint.x,startPoint.y); await page.mouse.down(); await page.mouse.move(startPoint.x+95,startPoint.y+65,{steps:8}); await page.mouse.up();
+  await page.waitForTimeout(250);
+  const clusterAfter = await page.evaluate(() => window.__bittenMapsDebug?.());
+  const beforeMembers=clusterBefore.nodes.filter(n=>n.id===firstCluster.id),afterMembers=clusterAfter.nodes.filter(n=>n.id===firstCluster.id);
+  const movedMembers=beforeMembers.map(n=>{const a=afterMembers.find(x=>x.address===n.address);return a?Math.hypot(a.x-n.x,a.y-n.y):0;});
+  if (movedMembers.filter(d=>d>40).length < 2) throw new Error('Dragging a cluster bubble must move the entire cluster');
+  if (await page.locator('#side').isVisible()) throw new Error('Details panel should stay closed until a bubble is selected');
+  if (await page.locator('#holder-list').isVisible()) throw new Error('Holder table should not occupy the map workspace');
   await page.waitForTimeout(1200);
   const movingMap = await page.evaluate(() => window.__bittenMapsDebug?.());
   const movement = Math.max(...initialMap.nodes.map((n,i)=>Math.hypot(n.x-movingMap.nodes[i].x,n.y-movingMap.nodes[i].y)));
