@@ -8,7 +8,7 @@ export default {
         return Response.json({ error: "Invalid netuid" }, { status: 400 });
       }
       const cache = caches.default;
-      const mapUrl = new URL("/api/conviction-owner-map", url.origin);
+      const mapUrl = new URL("/api/conviction-owner-map-v2", url.origin);
       const cacheKey = new Request(mapUrl.toString(), { method: "GET" });
       try {
         let mapResponse = await cache.match(cacheKey);
