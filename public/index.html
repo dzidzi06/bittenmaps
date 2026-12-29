@@ -98,10 +98,12 @@ function layout(){
   g.members.sort((a,b)=>b.r-a.r);
   g.members.forEach((n,j)=>{
    const h=hash(n.address||String(j)),a=(h%100000)/100000*Math.PI*2+j*golden;
-   const spread=Math.min(42,Math.max(8,Math.sqrt(g.members.length)*3.5));
+   const spread=Math.min(150,Math.max(18,Math.sqrt(g.members.length)*7.5));
    const rr=spread*Math.sqrt((j+.5)/g.members.length);
    n.x=g.cx+Math.cos(a)*rr;n.y=g.cy+Math.sin(a)*rr;
-   n.homeX=g.cx;n.homeY=g.cy;n.group=g;n.groupKey=g.id;
+   // Chaque adresse conserve sa position de référence dans le cluster : la simulation
+   // rapproche les membres sans les écraser tous au centre du groupe.
+   n.homeX=n.x;n.homeY=n.y;n.group=g;n.groupKey=g.id;
   });
   layoutGroups.push(g);
  });
@@ -149,7 +151,7 @@ function startIntroAnimation(){
   // Chaque cluster possède son propre centre de gravité : déplacer une bulle entraîne ses voisines.
   for(const n of nodes){
    if(n.dragging)continue;
-   if(n.group){n.vx+=(n.group.cx-n.x)*1.8*dt;n.vy+=(n.group.cy-n.y)*1.8*dt;}
+   if(n.group){n.vx+=(n.homeX-n.x)*7.2*dt;n.vy+=(n.homeY-n.y)*7.2*dt;n.vx+=(n.group.cx-n.x)*.22*dt;n.vy+=(n.group.cy-n.y)*.22*dt;}
    else {n.vx+=(n.homeX-n.x)*.82*dt;n.vy+=(n.homeY-n.y)*.82*dt;}
    // Dérive légère et permanente : conserve une animation discrète après le placement initial.
    const t=now*.00034+(n.phase||0);
