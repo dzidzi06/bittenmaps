@@ -80,7 +80,7 @@ export default {
           }, {
             headers: { "Cache-Control": "public, max-age=21600, s-maxage=21600", "Access-Control-Allow-Origin": "*" }
           });
-          ctx.waitUntil(cache.put(cacheKey, mapResponse.clone()));
+          await cache.put(cacheKey, mapResponse.clone());
         }
         const map = await mapResponse.json();
         if (map?.complete !== true || !map?.owner_locks) {
