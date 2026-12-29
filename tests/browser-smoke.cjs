@@ -64,7 +64,7 @@ const { chromium } = require('playwright');
   const clusterBefore = await page.evaluate(() => window.__bittenMapsDebug?.());
   const firstCluster = clusterBefore.nodes.find(n => n.id && !n.id.startsWith('solo:'));
   if (!firstCluster) throw new Error('Expected at least one Alpha cluster for drag test');
-  const startPoint = await page.evaluate(addr => { const c=document.querySelector('#map'),n=window.__bittenMapsDebug().nodes.find(x=>x.address===addr),r=c.getBoundingClientRect(),t=window.__bittenMapsDebug(); return {x:n.x*t.k+t.x+r.left,y:n.y*t.k+t.y+r.top}; }, firstCluster.address);
+  const startPoint = await page.evaluate(addr => { const c=document.querySelector('#map'),n=window.__bittenMapsDebug().nodes.find(x=>x.address===addr),r=c.getBoundingClientRect(),t=window.__bittenMapsDebug(); return {x:n.x*t.transform.k+t.transform.x+r.left,y:n.y*t.transform.k+t.transform.y+r.top}; }, firstCluster.address);
   await page.mouse.move(startPoint.x,startPoint.y); await page.mouse.down(); await page.mouse.move(startPoint.x+95,startPoint.y+65,{steps:8}); await page.mouse.up();
   await page.waitForTimeout(250);
   const clusterAfter = await page.evaluate(() => window.__bittenMapsDebug?.());
