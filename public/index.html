@@ -94,7 +94,7 @@ function layout(){
  const groupSpread=g=>Math.min(112,Math.max(20,Math.sqrt(g.members.length)*6.2));
  groups.forEach(g=>g.radius=groupSpread(g)+Math.max(8,...g.members.map(n=>n.r))+8);
  const typicalRadius=groups.length?groups.reduce((v,g)=>v+g.radius,0)/groups.length:30;
- const step=Math.max(76,typicalRadius*1.62);
+ const step=Math.max(34,typicalRadius*.88);
  layoutGroups=[];
  groups.forEach((g,i)=>{
   const angle=i*golden,ring=Math.sqrt(i)*step;
@@ -112,7 +112,7 @@ function layout(){
  });
  const solo=nodes.filter(n=>!n.group);
  // Les détenteurs isolés restent en périphérie proche au lieu de remplir toute la carte.
- const soloStep=Math.max(18,Math.min(38,R*.045));
+ const soloStep=Math.max(12,Math.min(24,R*.028));
  solo.forEach((n,i)=>{
   const t=i*golden,rad=soloStep*Math.sqrt(i+.5);
   n.x=cx+Math.cos(t)*rad;n.y=cy+Math.sin(t)*rad;n.homeX=n.x;n.homeY=n.y;
