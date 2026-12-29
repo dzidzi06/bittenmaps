@@ -390,7 +390,19 @@ async function showDetail(netuid,address=null){
   const holders=await json('/data/'+s.netuid+'.json');if(token!==requestId)return;
   const limit=Number($('holder-limit').value)||250;
   const visible=holders.filter(h=>h.kind!=='aggregate').slice(0,limit);
-  detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid))};
+  const optionalJson=async path=>{try{return await json(path);}catch{return null;}};
+  const [nativeBalances,rootBalances,alphaBalances]=await Promise.all([
+   optionalJson('/data/balances-native.json'),
+   optionalJson('/data/root-holdings.json'),
+   optionalJson('/data/alpha-holdings/'+s.netuid+'.json')
+  ]);
+  if(token!==requestId)return;
+  const sameBlock=nativeBalances&&rootBalances&&nativeBalances.block_hash&&nativeBalances.block_hash===rootBalances.block_hash;
+  const verifiedNative=sameBlock&&nativeBalances.coverage?.complete===true?nativeBalances:null;
+  const verifiedRoot=sameBlock&&rootBalances.coverage?.status==='verified'?rootBalances:null;
+  const verifiedAlpha=alphaBalances?.coverage?.status==='verified'?alphaBalances:null;
+  const balanceState={nativeBalances:verifiedNative,rootBalances:verifiedRoot,alphaBalances:verifiedAlpha};
+  detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
   nodes=makeNodes([...visible,...holders.filter(h=>h.kind==='aggregate')],true);
   edges=[];layout();startIntroAnimation();draw();renderList();
   $('map-count').textContent=fmtInt.format(nodes.length)+' détenteurs affichés';
@@ -401,7 +413,7 @@ async function showDetail(netuid,address=null){
   let td=null;try{let transferUrl='/data/transfers/'+s.netuid+'.json';try{const transferIndex=await json('/data/transfers/index.json');if(transferIndex?.updated)transferUrl+='?v='+encodeURIComponent(transferIndex.updated);}catch{}td=await json(transferUrl);}catch{}
   if(token!==requestId)return;
   const valid=clusterize(holders,td,s.netuid);
-  detailState={holders,visible,limit,valid,allEdges:edges.slice(),td,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid))};
+  detailState={holders,visible,limit,valid,allEdges:edges.slice(),td,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
   showTaoLinks=false;
   rebuildDetail();
   if(address){const n=nodes.find(x=>x.address===address);if(n)selectedDetails(n);}
