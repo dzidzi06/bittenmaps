@@ -90,7 +90,7 @@ const { chromium } = require('playwright');
   if (!(await page.locator('#side').isVisible())) throw new Error('Selecting a bubble should open the detail panel');
   const selectedDetails = await page.locator('#selection').innerText();
   if (!selectedDetails.includes('Alpha détenus') || !selectedDetails.includes('Part de la supply du subnet')) throw new Error('Selected address must show its Alpha amount and subnet supply share');
-  if (!selectedDetails.includes('Cluster Alpha') || !selectedDetails.includes('Autres adresses du cluster')) throw new Error('Selected clustered address must show cluster totals and member addresses');
+  if (!selectedDetails.includes('Cluster ·') || !selectedDetails.includes('Autres adresses du cluster')) throw new Error('Selected clustered address must show cluster totals and member addresses');
   if (!selectedClusterMembers.some(n => n.address !== selectedClusterAddress && selectedDetails.includes(n.address))) throw new Error('Cluster member address is missing from selected address details');
   if (await page.locator('#holder-list').isVisible()) throw new Error('Full holder list should be hidden while a single address is selected');
   const dimensions = await page.locator('#map').evaluate(c => ({ width: c.width, height: c.height, cssHeight: c.getBoundingClientRect().height }));
