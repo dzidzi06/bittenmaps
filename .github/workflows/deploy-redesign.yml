@@ -9,6 +9,7 @@ on:
       - "worker.js"
       - "tests/**"
       - ".github/workflows/deploy-redesign.yml"
+      - ".github/workflows/deploy-redesign.yml"
   workflow_dispatch:
 permissions:
   contents: read
