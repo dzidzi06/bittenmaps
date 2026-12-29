@@ -215,6 +215,29 @@ def main():
         os.makedirs(address_root, exist_ok=True)
         with open(f"{address_root}/{netuid}.json", "w", encoding="utf-8") as f:
             json.dump(full_holder_addresses(stakes[netuid]), f, separators=(",", ":"), ensure_ascii=False)
+        # Full exact Alpha balances are stored separately from the Top-1,000
+        # visualization payload so address/cluster totals are not truncated.
+        alpha_root = "public/data/alpha-holdings"
+        os.makedirs(alpha_root, exist_ok=True)
+        alpha_accounts = {
+            coldkey: round(float(amount), 12)
+            for coldkey, amount in stakes[netuid].items()
+            if isinstance(coldkey, str) and coldkey
+            and math.isfinite(float(amount)) and float(amount) > 0
+        }
+        with open(f"{alpha_root}/{netuid}.json", "w", encoding="utf-8") as f:
+            json.dump({
+                "netuid": netuid,
+                "block": block_number,
+                "block_hash": block,
+                "unit": "alpha",
+                "accounts": alpha_accounts,
+                "coverage": {
+                    "status": "verified" if netuid in good else "rejected",
+                    "expected_alpha": round(float(expected.get(netuid, 0.0)), 12),
+                    "observed_alpha": round(float(sum(stakes[netuid].values())), 12),
+                },
+            }, f, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
         owner_coldkey = owner_coldkeys.get(netuid)
         if owner_coldkey:
             owner_holder = next((holder for holder in holders if holder.get("address") == owner_coldkey), None)
