@@ -88,17 +88,20 @@ function layout(){
  for(const n of nodes){n.group=null;n.groupKey=null;if(!n.id.startsWith('solo:')){if(!grouped.has(n.id))grouped.set(n.id,[]);grouped.get(n.id).push(n);}}
  const golden=Math.PI*(3-Math.sqrt(5));
  const groups=[...grouped.entries()].map(([id,members])=>({id,members,area:members.reduce((v,n)=>v+n.r*n.r,0)})).sort((a,b)=>b.area-a.area);
- const maxGroupRadius=Math.max(18,...groups.map(g=>Math.sqrt(g.area)*1.22+10));
- const step=Math.max(110,maxGroupRadius*2.1+24);
+ // Placement compact : les groupes sont ordonnés par poids, puis rangés en spirale serrée.
+ // Le rayon reflète l'encombrement réel des bulles, pas la somme brute de leurs surfaces.
+ groups.forEach(g=>g.members.sort((a,b)=>b.r-a.r));
+ const groupSpread=g=>Math.min(112,Math.max(20,Math.sqrt(g.members.length)*6.2));
+ groups.forEach(g=>g.radius=groupSpread(g)+Math.max(8,...g.members.map(n=>n.r))+8);
+ const typicalRadius=groups.length?groups.reduce((v,g)=>v+g.radius,0)/groups.length:30;
+ const step=Math.max(76,typicalRadius*1.62);
  layoutGroups=[];
  groups.forEach((g,i)=>{
   const angle=i*golden,ring=Math.sqrt(i)*step;
   g.cx=cx+Math.cos(angle)*ring;g.cy=cy+Math.sin(angle)*ring;
-  g.radius=Math.sqrt(g.area)*1.22+10;
-  g.members.sort((a,b)=>b.r-a.r);
   g.members.forEach((n,j)=>{
    const h=hash(n.address||String(j)),a=(h%100000)/100000*Math.PI*2+j*golden;
-   const spread=Math.min(150,Math.max(18,Math.sqrt(g.members.length)*7.5));
+   const spread=groupSpread(g);
    const rr=spread*Math.sqrt((j+.5)/g.members.length);
    n.x=g.cx+Math.cos(a)*rr;n.y=g.cy+Math.sin(a)*rr;
    // Chaque adresse conserve sa position de référence dans le cluster : la simulation
@@ -108,9 +111,11 @@ function layout(){
   layoutGroups.push(g);
  });
  const solo=nodes.filter(n=>!n.group);
+ // Les détenteurs isolés restent en périphérie proche au lieu de remplir toute la carte.
+ const soloStep=Math.max(18,Math.min(38,R*.045));
  solo.forEach((n,i)=>{
-  const t=i*golden,h=hash(n.address||n.id),rad=R*.78*Math.sqrt((i+.5)/Math.max(1,solo.length));
-  n.x=cx+Math.cos(t)*rad;n.y=cy+Math.sin(t)*rad;n.homeX=cx;n.homeY=cy;
+  const t=i*golden,rad=soloStep*Math.sqrt(i+.5);
+  n.x=cx+Math.cos(t)*rad;n.y=cy+Math.sin(t)*rad;n.homeX=n.x;n.homeY=n.y;
  });
  // Première séparation anti-chevauchement, sans disperser artificiellement les membres d'un même cluster.
  const cellSize=80;
