@@ -128,7 +128,7 @@ function layout(){
  }
  for(const n of nodes)if(!n.group){n.homeX=n.x;n.homeY=n.y;}
  resize();
- window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id,group:n.groupKey}))});
+ window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,transform:{...transform},edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id,group:n.groupKey,dragging:!!n.dragging}))});
 }
 let introFrame=0;
 function startIntroAnimation(){
