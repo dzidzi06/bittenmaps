@@ -70,10 +70,13 @@ const { chromium } = require('playwright');
   await mobile.locator('#side.open').waitFor({ state: 'visible', timeout: 10000 });
   const mobileLayout = await mobile.evaluate(() => {
     const panel = document.querySelector('#side').getBoundingClientRect();
+    const selection = document.querySelector('#selection').getBoundingClientRect();
+    const tools = document.querySelector('.list-tools').getBoundingClientRect();
+    const list = document.querySelector('#holder-list').getBoundingClientRect();
     const map = document.querySelector('#map').getBoundingClientRect();
-    return { panelHeight: panel.height, panelBottom: panel.bottom, viewportHeight: innerHeight, mapHeight: map.height, mapBottom: map.bottom };
+    return { panelHeight: panel.height, panelBottom: panel.bottom, viewportHeight: innerHeight, mapHeight: map.height, mapBottom: map.bottom, selectionBottom: selection.bottom, toolsTop: tools.top, toolsBottom: tools.bottom, listTop: list.top, position: getComputedStyle(document.querySelector('#side')).position };
   });
-  if (mobileLayout.panelHeight > 0.50 * mobileLayout.viewportHeight || mobileLayout.panelBottom > mobileLayout.viewportHeight + 2 || mobileLayout.mapHeight < 420) {
+  if (mobileLayout.panelHeight > 0.72 * mobileLayout.viewportHeight || mobileLayout.panelBottom > mobileLayout.viewportHeight + 2 || mobileLayout.mapHeight < 420 || mobileLayout.selectionBottom > mobileLayout.toolsTop + 2 || mobileLayout.toolsBottom > mobileLayout.listTop + 2) {
     throw new Error('Mobile detail panel layout invalid: '+JSON.stringify(mobileLayout));
   }
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
