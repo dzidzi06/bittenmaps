@@ -82,7 +82,9 @@ jobs:
                   for holder in holders:
                       if not isinstance(holder, dict) or not holder.get("address"):
                           raise SystemExit(f"Subnet {netuid}: invalid holder entry")
-                      if not isinstance(holder.get("stake"), (int, float)) or holder["stake"] <= 0:
+                      is_aggregate = holder.get("kind") == "aggregate"
+                      stake = holder.get("stake")
+                      if not isinstance(stake, (int, float)) or (stake < 0 if is_aggregate else stake <= 0):
                           raise SystemExit(f"Subnet {netuid}: invalid holder stake")
                       if not isinstance(holder.get("share"), (int, float)) or not 0 <= holder["share"] <= 100:
                           raise SystemExit(f"Subnet {netuid}: invalid holder share")
