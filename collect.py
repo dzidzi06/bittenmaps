@@ -188,6 +188,15 @@ def main():
     root_observed = float(sum(root_stakes.values()))
     root_coverage = (root_observed / root_expected) if root_expected > 0 else None
 
+    if root_expected > 0 and (
+        root_coverage is None or not math.isfinite(root_coverage)
+        or not 0.95 <= root_coverage <= 1.05
+    ):
+        raise SystemExit(
+            f"Root coverage rejected ({root_observed:.6f}/{root_expected:.6f}); "
+            "snapshot not published"
+        )
+
     names = {}
     for info in subtensor.get_all_metagraphs_info(block=block_number):
         if info is None or info.netuid == 0:
