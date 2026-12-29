@@ -51,7 +51,7 @@ function clusterize(holders,data,netuid){
  for(const e of validEdges){parent.set(e.from,e.from);parent.set(e.to,e.to);}
  const find=a=>{let p=a;while(parent.get(p)!==p)p=parent.get(p);while(parent.get(a)!==a){const n=parent.get(a);parent.set(a,p);a=n;}return p;};
  const union=(a,b)=>{const x=find(a),y=find(b);if(x!==y)parent.set(y,x);};
- for(const e of validEdges){const assets=e.assets.filter(a=>a==='alpha'||a==='tao');edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets});union(e.from,e.to);}
+ for(const e of validEdges){const assets=e.assets.filter(a=>a==='alpha'||a==='tao');edges.push({from:e.from,to:e.to,count:Number(e.transfer_count)||1,assets});if(assets.includes('alpha'))union(e.from,e.to);}
  const groups=new Map();for(const a of parent.keys()){const root=find(a);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(a);}
  let ci=0;for(const [root,members] of groups){if(members.length<2)continue;const color=clusterColor(ci++);for(const a of members){components.set(a,root);colors.set(a,color);componentSizes.set(a,members.length);}}
  return true;
@@ -207,7 +207,7 @@ function rebuildDetail(){
  const {holders,visible,limit,valid,allEdges,td,subnet}=detailState;
  const alphaEdges=valid?allEdges.filter(e=>e.assets.includes('alpha')):[];
  const taoEdges=valid?allEdges.filter(e=>e.assets.includes('tao')):[];
- edges=valid?allEdges:[];
+ edges=valid?allEdges.filter(e=>e.assets.includes('alpha')||(showTaoLinks&&e.assets.includes('tao'))):[];
  const endpoints=new Set(edges.flatMap(e=>[e.from,e.to]));
  const visibleSet=new Set(visible.map(h=>h.address));
  const holderByAddress=new Map(holders.filter(h=>h.address).map(h=>[h.address,h]));
