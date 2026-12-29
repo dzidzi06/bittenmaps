@@ -84,3 +84,95 @@ def fetch_native_balances(substrate: Any, addresses: Iterable[str], block_hash: 
         },
         "accounts": balances,
     }
+
+
+def _load_known_addresses(data_root: str = "public/data") -> set[str]:
+    """Collect all current holders and observed transfer counterparties."""
+    import json
+    import os
+
+    addresses: set[str] = set()
+    holder_root = os.path.join(data_root, "holder-addresses")
+    if os.path.isdir(holder_root):
+        for filename in os.listdir(holder_root):
+            if not filename.endswith(".json"):
+                continue
+            with open(os.path.join(holder_root, filename), encoding="utf-8") as handle:
+                rows = json.load(handle)
+            if isinstance(rows, list):
+                addresses.update(str(row) for row in rows if isinstance(row, str) and row)
+
+    transfer_root = os.path.join(data_root, "transfers")
+    if os.path.isdir(transfer_root):
+        for filename in os.listdir(transfer_root):
+            if not filename.endswith(".json") or filename == "index.json":
+                continue
+            with open(os.path.join(transfer_root, filename), encoding="utf-8") as handle:
+                payload = json.load(handle)
+            if not isinstance(payload, dict) or not isinstance(payload.get("edges"), list):
+                continue
+            for edge in payload["edges"]:
+                if isinstance(edge, dict):
+                    for field in ("from", "to"):
+                        value = edge.get(field)
+                        if isinstance(value, str) and value:
+                            addresses.add(value)
+    return addresses
+
+
+def main() -> None:
+    import json
+    import os
+    import bittensor as bt
+
+    data_root = "public/data"
+    alpha_root = os.path.join(data_root, "alpha-holdings")
+    if not os.path.isdir(alpha_root):
+        raise SystemExit("Alpha snapshots missing; run collect.py first")
+
+    # All subnet Alpha files must refer to the same chain snapshot.
+    alpha_files = [
+        os.path.join(alpha_root, name)
+        for name in os.listdir(alpha_root) if name.endswith(".json")
+    ]
+    if not alpha_files:
+        raise SystemExit("No Alpha snapshots found")
+    snapshots = []
+    for path in alpha_files:
+        with open(path, encoding="utf-8") as handle:
+            snapshots.append(json.load(handle))
+    block_hashes = {item.get("block_hash") for item in snapshots}
+    if len(block_hashes) != 1 or not next(iter(block_hashes)):
+        raise SystemExit("Alpha snapshots do not share one verified block hash")
+    block_hash = next(iter(block_hashes))
+
+    addresses = _load_known_addresses(data_root)
+    # Include every exact Alpha holder, not only the Top-1,000 display list.
+    for snapshot in snapshots:
+        accounts = snapshot.get("accounts")
+        if isinstance(accounts, dict):
+            addresses.update(a for a in accounts if isinstance(a, str) and a)
+
+    subtensor = bt.Subtensor(network="archive")
+    native = fetch_native_balances(
+        subtensor.substrate, addresses, block_hash=block_hash
+    )
+    native["block"] = snapshots[0].get("block")
+    native["alpha_snapshot_count"] = len(snapshots)
+    native["coverage"]["address_sources"] = [
+        "holder-addresses", "transfer-counterparties", "all-alpha-holders"
+    ]
+
+    output = os.path.join(data_root, "balances-native.json")
+    temporary = output + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(native, handle, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    os.replace(temporary, output)
+    print(
+        f"Native balances written: {native['coverage']['received']} / "
+        f"{native['coverage']['requested']} addresses at block {native['block']}"
+    )
+
+
+if __name__ == "__main__":
+    main()
