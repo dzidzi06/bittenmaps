@@ -65,17 +65,20 @@ export default {
             }
             allRows.push(...pagePayload.data);
           }
-          const ownerLocks = {};
+          const ownerLockedAlpha = {};
           for (const row of allRows) {
-            if (row?.is_owner_coldkey === true && Number.isInteger(Number(row.netuid))) {
-              ownerLocks[Number(row.netuid)] = true;
+            const netuid = Number(row?.netuid);
+            if (row?.is_owner_coldkey === true && Number.isInteger(netuid)) {
+              const amountBaseUnits = Number(row.amount_locked);
+              if (!Number.isFinite(amountBaseUnits) || amountBaseUnits < 0) continue;
+              ownerLockedAlpha[netuid] = (ownerLockedAlpha[netuid] || 0) + amountBaseUnits / 1e9;
             }
           }
           mapResponse = Response.json({
             complete: true,
             row_count: allRows.length,
             total_pages: totalPages,
-            owner_locks: ownerLocks,
+            owner_locked_alpha: ownerLockedAlpha,
             updated_at: new Date().toISOString()
           }, {
             headers: { "Cache-Control": "public, max-age=21600, s-maxage=21600", "Access-Control-Allow-Origin": "*" }
@@ -83,14 +86,14 @@ export default {
           await cache.put(cacheKey, mapResponse.clone());
         }
         const map = await mapResponse.json();
-        if (map?.complete !== true || !map?.owner_locks) {
-          return Response.json({ netuid, owner_has_conviction: null, reason: "taostats_snapshot_incomplete" }, {
+        if (map?.complete !== true || !map?.owner_locked_alpha) {
+          return Response.json({ netuid, owner_locked_alpha: null, reason: "taostats_snapshot_incomplete" }, {
             headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
           });
         }
         return Response.json({
           netuid,
-          owner_has_conviction: map.owner_locks[String(netuid)] === true,
+          owner_locked_alpha: map.owner_locked_alpha[String(netuid)] ?? 0,
           source: "taostats",
           snapshot_rows: map.row_count,
           updated_at: map.updated_at
