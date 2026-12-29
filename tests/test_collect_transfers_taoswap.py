@@ -43,6 +43,19 @@ class TaoSwapNormalizationTests(unittest.TestCase):
                "params": {"from": "A", "to": "B"}}
         self.assertIsNone(normalized_transfer(row, leg, -1))
 
+    def test_edge_sums_exact_amounts_in_rao_by_asset(self):
+        edges = {}
+        row = {"block": 1, "idx": 1, "hash": "0x1", "timestamp": "t"}
+        leg = {"module": "Balances", "call": "transfer_keep_alive",
+               "params": {"from": "A", "to": "B", "amount_rao": "2500000000"}}
+        transfer = normalized_transfer(row, leg, -1)
+        add_edge(edges, 1, transfer)
+        row2 = {"block": 2, "idx": 1, "hash": "0x2", "timestamp": "t"}
+        leg2 = {"module": "Balances", "call": "transfer_keep_alive",
+                "params": {"from": "B", "to": "A", "amount_rao": 500000000}}
+        add_edge(edges, 1, normalized_transfer(row2, leg2, -1))
+        self.assertEqual(edges[1][("A", "B")]["amounts_rao"]["tao"], 3000000000)
+
     def test_duplicate_extrinsic_leg_not_counted_twice(self):
         edges = {}
         row = {"block": 1, "idx": 1, "hash": "0x1", "timestamp": "t"}
