@@ -25,9 +25,9 @@ export default {
         }
         const payload = await response.json();
         const conviction = payload?.conviction;
-        const holders = conviction?.holders;
+        const holders = payload?.holders;
         const owner = payload?.owner;
-        const supply = Number(payload?.total_supply);
+        const supply = Number(conviction?.total_supply);
         if (!owner || !Array.isArray(holders) || !Number.isFinite(supply) || supply <= 0) {
           const unavailable = Response.json({ netuid, pct: null, reason: "conviction_data_unavailable" }, {
             headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "Access-Control-Allow-Origin": "*" }
@@ -39,16 +39,17 @@ export default {
         let found = false;
         let incomplete = false;
         for (const holder of holders) {
+          if (holder?.lockers_truncated === true) incomplete = true;
           const lockers = Array.isArray(holder?.lockers) ? holder.lockers : [];
-          const ownerLock = lockers.find(lock => lock?.coldkey === owner);
-          if (ownerLock) {
-            const amount = Number(ownerLock.locked);
+          for (const lock of lockers) {
+            if (lock?.coldkey !== owner) continue;
+            const amount = Number(lock.locked);
             if (!Number.isFinite(amount)) incomplete = true;
             else { locked += amount; found = true; }
-          } else if (holder?.lockers_truncated === true) {
-            incomplete = true;
           }
         }
+        // TaoSwap folds lockers beyond the first 50 into lockers_other. If any
+        // holder is truncated, the owner's total cannot be proven complete.
         const pct = incomplete ? null : (found ? locked / supply * 100 : 0);
         const result = Response.json({
           netuid, owner, pct, locked_alpha: incomplete ? null : locked,
