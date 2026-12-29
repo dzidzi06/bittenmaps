@@ -85,7 +85,11 @@ function makeNodes(items,isDetail){
   }
   const identity=identityByAddress.get(data.address)||identityByAddress.get(identityAccessMap[data.address]);
   const roles=isDetail?(metagraphRolesCache.get(Number(detailState?.subnet?.netuid))?.get(data.address)||[]):[];
-  return {data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r,x:0,y:0,id,fill,label:isDetail?'':String(data.netuid||''),kind:data.kind||'holder',isOwner:Boolean(isDetail&&data.is_owner),name:identity?.name||null,identity:identity||null,subnetRoles:roles};
+  const lock=isDetail&&data.address?detailState?.convictionSnapshot?.locks_by_coldkey?.[data.address]||null:null;
+  const lockSnapshotOk=detailState?.convictionSnapshot?.snapshot_complete===true;
+  const lockedAlpha=lock&&Number.isFinite(Number(lock.locked_alpha))?Number(lock.locked_alpha):0;
+  const lockStatus=lock&&lockedAlpha>0?(Number(data.stake)>0&&lockedAlpha>=Number(data.stake)*.995?'locked':'partial'):(lockSnapshotOk?'unlocked':'unavailable');
+  return {data,address:data.address||null,stake:Number(data.stake)||0,share:Number(data.share)||0,r,x:0,y:0,id,fill,label:isDetail?'':String(data.netuid||''),kind:data.kind||'holder',isOwner:Boolean(isDetail&&data.is_owner),lock:lock?{...lock,status:lockStatus}:null,lockStatus,name:identity?.name||null,identity:identity||null,subnetRoles:roles};
  });
 }
 function layout(){
@@ -196,6 +200,7 @@ function drawBubble(n){
  ctx.strokeStyle=n.address===selected?'#fff':clustered?'rgba(255,255,255,.88)':external?'rgba(210,220,232,.5)':'#91a7c7';ctx.stroke();
  if((secondary||external)&&!clustered){ctx.beginPath();ctx.arc(n.x,n.y,n.r+(external?1.5:2.5),0,Math.PI*2);ctx.strokeStyle=external?'rgba(190,202,218,.55)':'rgba(190,202,218,.62)';ctx.lineWidth=external?.65:1;ctx.stroke();}
  if(n.isOwner){ctx.save();ctx.fillStyle='#f3c969';ctx.strokeStyle='rgba(20,25,35,.9)';ctx.lineWidth=2/transform.k;ctx.font='700 '+Math.max(10,Math.min(15,n.r*.92))+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeText('♛',n.x+n.r*.55,n.y-n.r*.62);ctx.fillText('♛',n.x+n.r*.55,n.y-n.r*.62);ctx.restore();}
+ if(n.lockStatus==='locked'||n.lockStatus==='partial'){ctx.save();const s=Math.max(5,Math.min(10,n.r*.42)),x=n.x+n.r*.58,y=n.y-n.r*.58;ctx.lineWidth=Math.max(1,1.35/transform.k);ctx.strokeStyle='#101a29';ctx.fillStyle=n.lockStatus==='locked'?'#f2c86d':'#e5a65a';ctx.beginPath();ctx.roundRect(x-s*.34,y-s*.08,s*.68,s*.62,s*.1);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(x,y-s*.08,s*.24,Math.PI,0);ctx.stroke();ctx.restore();}
  if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}
 }
 function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(transform.x,transform.y);ctx.scale(transform.k,transform.k);
@@ -234,6 +239,7 @@ function balanceAmount(address){
   alphaOk,alpha:alphaValue
  };
 }
+function lockStatusLabel(status){return status==='locked'?'Verrouillé':status==='partial'?'Partiellement verrouillé':status==='unlocked'?'Aucun verrou actif':'Indisponible';}
 function selectedDetails(n){
  $('side').classList.add('open','has-selection');
  selected=n.address;
@@ -246,6 +252,10 @@ function selectedDetails(n){
  const clusterShare=clusterNodes.reduce((sum,x)=>sum+(Number(x.share)>0?Number(x.share):0),0);
  const clusterAddresses=new Set(clusterNodes.map(x=>x.address));
  const balances=balanceAmount(n.address);
+ const lock=n.lock;
+ const lockedAlpha=lock?Number(lock.locked_alpha)||0:0;
+ const availableAlpha=lock?Math.max(0,Number(n.stake||0)-lockedAlpha):null;
+ const lockedPercent=lock&&Number(n.stake)>0?Math.min(100,lockedAlpha/Number(n.stake)*100):null;
  const clusterBalances=clusterNodes.map(x=>balanceAmount(x.address));
  const clusterTaoComplete=clusterBalances.length>0&&clusterBalances.every(x=>x.taoTotalOk);
  const clusterTaoTotal=clusterTaoComplete?clusterBalances.reduce((sum,x)=>sum+x.taoTotal,0):null;
@@ -265,8 +275,8 @@ function selectedDetails(n){
   '<div class="selected-wallet-label">'+(h.is_owner?'Owner du subnet':h.kind==='transfer_only'||h.kind==='unknown_counterparty'?'Adresse intermédiaire observée':'Adresse sélectionnée')+'</div>'+
   (name?'<div class="identity-name">'+escapeHtml(name)+'</div>':'')+
   '<div class="address selected-address">'+escapeHtml(h.address||n.address||'')+'</div>'+
-  '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(balances.alphaOk?fmt.format(balances.alpha)+' α':n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>TAO libres</small><b>'+(balances.nativeOk?fmt.format(balances.freeTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO réservés</small><b>'+(balances.nativeOk?fmt.format(balances.reservedTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO stakés Root</small><b>'+(balances.rootOk?fmt.format(balances.rootTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>Total TAO (hors valeur Alpha)</small><b>'+(balances.taoTotalOk?fmt.format(balances.taoTotal)+' τ':'Non disponible')+'</b></div></div>'+
-  (isCluster?'<section class="cluster-summary"><b>Cluster · '+(clusterNodes.length)+' adresses</b><div class="detail-grid"><div class="detail-stat"><small>Alpha total du cluster</small><b>'+(clusterAlphaExact!==null?fmt.format(clusterAlphaExact):fmt.format(clusterAlpha)+' α · partiel')+'</b></div><div class="detail-stat"><small>TAO total du cluster (hors valeur Alpha)</small><b>'+(clusterTaoTotal!==null?fmt.format(clusterTaoTotal)+' τ':'Non disponible · couverture incomplète')+'</b></div><div class="detail-stat"><small>TAO transférés dans le cluster</small><b>'+(taoClusterRao>0?fmt.format(clusterTao)+' τ':'Non disponible')+'</b></div></div></section><section class="cluster-members"><b>Autres adresses du cluster</b>'+(members.length?memberRows:'<small>Aucune autre adresse disponible dans ce cluster.</small>')+'</section>':'<div class="no-cluster">Aucun cluster identifié pour cette adresse.</div>');
+  '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(balances.alphaOk?fmt.format(balances.alpha)+' α':n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Verrouillage Conviction</small><b>'+(lock?lockStatusLabel(n.lockStatus):'Non vérifié')+'</b></div><div class="detail-stat"><small>Alpha verrouillés</small><b>'+(lock?fmt.format(lockedAlpha)+' α':'—')+'</b></div><div class="detail-stat"><small>Alpha disponibles estimés</small><b>'+(lock?fmt.format(availableAlpha)+' α':'—')+'</b></div><div class="detail-stat"><small>Part verrouillée estimée</small><b>'+(lockedPercent!==null?fmt.format(lockedPercent)+' %':'—')+'</b></div><div class="detail-stat"><small>TAO libres</small><b>'+(balances.nativeOk?fmt.format(balances.freeTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO réservés</small><b>'+(balances.nativeOk?fmt.format(balances.reservedTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO stakés Root</small><b>'+(balances.rootOk?fmt.format(balances.rootTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>Total TAO (hors valeur Alpha)</small><b>'+(balances.taoTotalOk?fmt.format(balances.taoTotal)+' τ':'Non disponible')+'</b></div></div>'+
+  (isCluster?'<section class="cluster-summary"><b>Cluster · '+(clusterNodes.length)+' adresses</b><div class="detail-grid"><div class="detail-stat"><small>Alpha total du cluster</small><b>'+(clusterAlphaExact!==null?fmt.format(clusterAlphaExact):fmt.format(clusterAlpha)+' α · partiel')+'</b></div><div class="detail-stat"><small>Part cumulée de la supply</small><b>'+fmt.format(clusterShare)+' %</b></div><div class="detail-stat"><small>TAO total du cluster (hors valeur Alpha)</small><b>'+(clusterTaoTotal!==null?fmt.format(clusterTaoTotal)+' τ':'Non disponible · couverture incomplète')+'</b></div><div class="detail-stat"><small>TAO transférés dans le cluster</small><b>'+(taoClusterRao>0?fmt.format(clusterTao)+' τ':'Non disponible')+'</b></div></div></section><section class="cluster-members"><b>Autres adresses du cluster</b>'+(members.length?memberRows:'<small>Aucune autre adresse disponible dans ce cluster.</small>')+'</section>':'<div class="no-cluster">Aucun cluster identifié pour cette adresse.</div>');
  draw();
  document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));
 }
@@ -395,17 +405,19 @@ async function showDetail(netuid,address=null){
   const limit=Number($('holder-limit').value)||250;
   const visible=holders.filter(h=>h.kind!=='aggregate').slice(0,limit);
   const optionalJson=async path=>{try{return await json(path);}catch{return null;}};
-  const [nativeBalances,rootBalances,alphaBalances]=await Promise.all([
+  const [nativeBalances,rootBalances,alphaBalances,convictionSnapshot]=await Promise.all([
    optionalJson('/data/balances-native.json'),
    optionalJson('/data/root-holdings.json'),
-   optionalJson('/data/alpha-holdings/'+s.netuid+'.json')
+   optionalJson('/data/alpha-holdings/'+s.netuid+'.json'),
+   optionalJson('/api/conviction-v2/'+s.netuid)
   ]);
   if(token!==requestId)return;
   const sameBlock=nativeBalances&&rootBalances&&nativeBalances.block_hash&&nativeBalances.block_hash===rootBalances.block_hash;
   const verifiedNative=sameBlock&&nativeBalances.coverage?.complete===true?nativeBalances:null;
   const verifiedRoot=sameBlock&&rootBalances.coverage?.status==='verified'?rootBalances:null;
   const verifiedAlpha=alphaBalances?.coverage?.status==='verified'?alphaBalances:null;
-  const balanceState={nativeBalances:verifiedNative,rootBalances:verifiedRoot,alphaBalances:verifiedAlpha};
+  const verifiedConviction=convictionSnapshot?.source==='taostats'&&convictionSnapshot?.snapshot_complete===true&&convictionSnapshot?.locks_by_coldkey&&typeof convictionSnapshot.locks_by_coldkey==='object'?convictionSnapshot:null;
+  const balanceState={nativeBalances:verifiedNative,rootBalances:verifiedRoot,alphaBalances:verifiedAlpha,convictionSnapshot:verifiedConviction};
   detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
   nodes=makeNodes([...visible,...holders.filter(h=>h.kind==='aggregate')],true);
   edges=[];layout();startIntroAnimation();draw();renderList();
