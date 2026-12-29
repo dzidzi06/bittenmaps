@@ -14,8 +14,6 @@ const { chromium } = require('playwright');
     await page.locator('#subnet').selectOption(String(netuid));
     await page.waitForFunction(() => document.querySelector('#info')?.textContent.includes('détenteurs recensés'), { timeout: 30000 });
     await page.waitForFunction(() => /Transferts chargés depuis|Relations non affichées/.test(document.querySelector('#info')?.textContent || ''), { timeout: 30000 });
-    await page.locator('#side').evaluate(el => el.classList.add('open'));
-    await page.locator('.holder-row').first().waitFor({ timeout: 30000 });
     const result = await page.evaluate(async id => {
       const [transfers, debug] = await Promise.all([
         fetch('/data/transfers/'+id+'.json?live-check='+Date.now(), { cache: 'no-store' }).then(r => r.json()),
@@ -48,9 +46,11 @@ const { chromium } = require('playwright');
       alphaNodes: result.debug.nodes.length, toggleHidden: true });
   }
   await page.locator('#subnet').selectOption('1');
-  if (!(await page.locator('#side').evaluate(el => el.classList.contains('open')))) await page.locator('#toggle-panel').click();
-  await page.locator('.holder-row').first().click();
-  await page.getByText('Détenteur actuel').waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => Number(window.__bittenMapsDebug?.()?.nodes?.length || 0) > 0, { timeout: 30000 });
+  const target = await page.evaluate(() => { const d = window.__bittenMapsDebug?.(); const n = d?.nodes?.filter(x => x.address).sort((a,b) => b.r-a.r)[0]; return n ? { x:n.x*d.transform.k+d.transform.x, y:n.y*d.transform.k+d.transform.y } : null; });
+  if (!target) throw new Error('No address bubble available for selection');
+  await page.locator('#map').click({ position: target });
+  await page.locator('#selection').getByText(/Détenteur actuel|Owner du subnet/).waitFor({ timeout: 10000 });
   const map = await page.locator('#map').evaluate(c => ({ width: c.width, height: c.height, cssHeight: c.getBoundingClientRect().height }));
   if (map.width < 300 || map.height < 500 || map.cssHeight < 500) throw new Error('Live map canvas dimensions invalid: ' + JSON.stringify(map));
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
