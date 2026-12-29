@@ -28,7 +28,7 @@ jobs:
         run: pip install 'requests>=2.31,<3'
       - name: Run data collector tests
         run: |
-          python -m py_compile collect.py
+          python -m py_compile collect.py collect_balances.py
           python -m unittest discover -s tests -v
       - name: Validate inline JavaScript
         run: |
