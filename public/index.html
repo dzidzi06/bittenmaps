@@ -214,6 +214,22 @@ function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0
   ctx.beginPath();ctx.moveTo(ax+ux*size,ay+uy*size);ctx.lineTo(ax-ux*size*.8+px*size*.72,ay-uy*size*.8+py*size*.72);ctx.lineTo(ax-ux*size*.8-px*size*.72,ay-uy*size*.8-py*size*.72);ctx.closePath();ctx.fillStyle='#c2cfdd';ctx.globalAlpha=.58;ctx.fill();
  }
  ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
+function balanceAmount(address){
+ const native=detailState?.nativeBalances?.accounts?.[address];
+ const root=detailState?.rootBalances?.accounts?.[address];
+ const alpha=detailState?.alphaBalances?.accounts?.[address];
+ const nativeOk=!!native&&Number.isFinite(Number(native.free_rao))&&Number.isFinite(Number(native.reserved_rao));
+ const rootOk=!!root&&Number.isFinite(Number(root));
+ return {
+  nativeOk,freeTao:nativeOk?Number(native.free_rao)/1e9:null,
+  reservedTao:nativeOk?Number(native.reserved_rao)/1e9:null,
+  rootOk,rootTao:rootOk?Number(root):null,
+  taoTotalOk:nativeOk&&rootOk,
+  taoTotal:nativeOk&&rootOk?(Number(native.free_rao)+Number(native.reserved_rao))/1e9+Number(root):null,
+  alphaOk:!!alpha&&Number.isFinite(Number(alpha)),
+  alpha:Number.isFinite(Number(alpha))?Number(alpha):null
+ };
+}
 function selectedDetails(n){
  $('side').classList.add('open','has-selection');
  selected=n.address;
@@ -225,6 +241,12 @@ function selectedDetails(n){
  const clusterAlpha=clusterNodes.reduce((sum,x)=>sum+(Number(x.stake)>0?Number(x.stake):0),0);
  const clusterShare=clusterNodes.reduce((sum,x)=>sum+(Number(x.share)>0?Number(x.share):0),0);
  const clusterAddresses=new Set(clusterNodes.map(x=>x.address));
+ const balances=balanceAmount(n.address);
+ const clusterBalances=clusterNodes.map(x=>balanceAmount(x.address));
+ const clusterTaoComplete=clusterBalances.length>0&&clusterBalances.every(x=>x.taoTotalOk);
+ const clusterTaoTotal=clusterTaoComplete?clusterBalances.reduce((sum,x)=>sum+x.taoTotal,0):null;
+ const clusterAlphaComplete=clusterBalances.length>0&&clusterBalances.every(x=>x.alphaOk);
+ const clusterAlphaExact=clusterAlphaComplete?clusterBalances.reduce((sum,x)=>sum+x.alpha,0):null;
  const taoClusterRao=(detailState?.allEdges||edges||[]).reduce((sum,e)=>{
   if(!clusterAddresses.has(e.from)||!clusterAddresses.has(e.to))return sum;
   const amount=Number(e.amounts_rao?.tao)||0;
@@ -239,8 +261,8 @@ function selectedDetails(n){
   '<div class="selected-wallet-label">'+(h.is_owner?'Owner du subnet':h.kind==='transfer_only'||h.kind==='unknown_counterparty'?'Adresse intermédiaire observée':'Adresse sélectionnée')+'</div>'+
   (name?'<div class="identity-name">'+escapeHtml(name)+'</div>':'')+
   '<div class="address selected-address">'+escapeHtml(h.address||n.address||'')+'</div>'+
-  '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div></div>'+
-  (isCluster?'<section class="cluster-summary"><b>Cluster · '+(clusterNodes.length)+' adresses</b><div class="detail-grid"><div class="detail-stat"><small>Alpha total du cluster</small><b>'+fmt.format(clusterAlpha)+' α</b></div><div class="detail-stat"><small>Part totale de la supply</small><b>'+fmt.format(clusterShare)+' %</b></div><div class="detail-stat"><small>TAO transférés dans le cluster</small><b>'+(taoClusterRao>0?fmt.format(clusterTao)+' τ':'Non disponible')+'</b></div></div></section><section class="cluster-members"><b>Autres adresses du cluster</b>'+(members.length?memberRows:'<small>Aucune autre adresse disponible dans ce cluster.</small>')+'</section>':'<div class="no-cluster">Aucun cluster identifié pour cette adresse.</div>');
+  '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(balances.alphaOk?fmt.format(balances.alpha)+' α':n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>TAO libres</small><b>'+(balances.nativeOk?fmt.format(balances.freeTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO réservés</small><b>'+(balances.nativeOk?fmt.format(balances.reservedTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO stakés Root</small><b>'+(balances.rootOk?fmt.format(balances.rootTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>Total TAO (hors valeur Alpha)</small><b>'+(balances.taoTotalOk?fmt.format(balances.taoTotal)+' τ':'Non disponible')+'</b></div></div>'+
+  (isCluster?'<section class="cluster-summary"><b>Cluster · '+(clusterNodes.length)+' adresses</b><div class="detail-grid"><div class="detail-stat"><small>Alpha total du cluster</small><b>'+(clusterAlphaExact!==null?fmt.format(clusterAlphaExact):fmt.format(clusterAlpha)+' α · partiel')+'</b></div><div class="detail-stat"><small>TAO total du cluster (hors valeur Alpha)</small><b>'+(clusterTaoTotal!==null?fmt.format(clusterTaoTotal)+' τ':'Non disponible · couverture incomplète')+'</b></div><div class="detail-stat"><small>TAO transférés dans le cluster</small><b>'+(taoClusterRao>0?fmt.format(clusterTao)+' τ':'Non disponible')+'</b></div></div></section><section class="cluster-members"><b>Autres adresses du cluster</b>'+(members.length?memberRows:'<small>Aucune autre adresse disponible dans ce cluster.</small>')+'</section>':'<div class="no-cluster">Aucun cluster identifié pour cette adresse.</div>');
  draw();
  document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));
 }
