@@ -47,9 +47,9 @@ const { chromium } = require('playwright');
   }
   await page.locator('#subnet').selectOption('1');
   await page.waitForFunction(() => Number(window.__bittenMapsDebug?.()?.nodes?.length || 0) > 0, { timeout: 30000 });
-  const target = await page.evaluate(() => { const d = window.__bittenMapsDebug?.(); const n = d?.nodes?.filter(x => x.address).sort((a,b) => b.r-a.r)[0]; return n ? { x:n.x*d.transform.k+d.transform.x, y:n.y*d.transform.k+d.transform.y } : null; });
-  if (!target) throw new Error('No address bubble available for selection');
-  await page.locator('#map').click({ position: target });
+  const firstHolder = page.locator('#holder-list .holder-row').first();
+  await firstHolder.waitFor({ state: 'visible', timeout: 15000 });
+  await firstHolder.click();
   await page.locator('#selection').getByText(/Détenteur actuel|Owner du subnet/).waitFor({ timeout: 10000 });
   const map = await page.locator('#map').evaluate(c => ({ width: c.width, height: c.height, cssHeight: c.getBoundingClientRect().height }));
   if (map.width < 300 || map.height < 500 || map.cssHeight < 500) throw new Error('Live map canvas dimensions invalid: ' + JSON.stringify(map));
