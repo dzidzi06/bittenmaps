@@ -59,6 +59,25 @@ const { chromium } = require('playwright');
   const map = await page.locator('#map').evaluate(c => ({ width: c.width, height: c.height, cssHeight: c.getBoundingClientRect().height }));
   if (map.width < 300 || map.height < 500 || map.cssHeight < 500) throw new Error('Live map canvas dimensions invalid: ' + JSON.stringify(map));
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
-  console.log('Live TEST Worker browser test passed:', JSON.stringify({ checked, map }));
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  mobile.on('pageerror', error => errors.push('mobile: '+error.message));
+  await mobile.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
+  await mobile.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\\D/g, '')) > 0, { timeout: 30000 });
+  await mobile.locator('#tab-detail').click();
+  await mobile.locator('#subnet').selectOption('75');
+  await mobile.waitForFunction(() => Number(window.__bittenMapsDebug?.()?.nodes?.length || 0) > 0, { timeout: 30000 });
+  await mobile.locator('#toggle-panel').click();
+  await mobile.locator('#side.open').waitFor({ state: 'visible', timeout: 10000 });
+  const mobileLayout = await mobile.evaluate(() => {
+    const panel = document.querySelector('#side').getBoundingClientRect();
+    const map = document.querySelector('#map').getBoundingClientRect();
+    return { panelHeight: panel.height, panelBottom: panel.bottom, viewportHeight: innerHeight, mapHeight: map.height, mapBottom: map.bottom };
+  });
+  if (mobileLayout.panelHeight > 0.50 * mobileLayout.viewportHeight || mobileLayout.panelBottom > mobileLayout.viewportHeight + 2 || mobileLayout.mapHeight < 420) {
+    throw new Error('Mobile detail panel layout invalid: '+JSON.stringify(mobileLayout));
+  }
+  if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
+  console.log('Live TEST Worker browser test passed:', JSON.stringify({ checked, map, mobileLayout }));
+  await mobile.close();
   await browser.close();
 })().catch(error => { console.error(error); process.exit(1); });
