@@ -149,7 +149,7 @@ class MapRenderingTests(unittest.TestCase):
         self.assertIn("json('/data/transfers/index.json')", html)
         self.assertIn("encodeURIComponent(transferIndex.updated)", html)
         self.assertIn("/data/transfers/index.json", headers)
-        self.assertIn("no-store, must-revalidate", headers)
+        self.assertIn("max-age=86400, s-maxage=86400", headers)
 
     def test_map_keeps_alpha_clusters_readable_and_exposes_tao_as_a_separate_layer(self):
         html = Path("public/index.html").read_text(encoding="utf-8")
