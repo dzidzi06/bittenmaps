@@ -145,8 +145,8 @@ jobs:
           BASE="https://bittenmaps-redesign-test.belgasmiramzi.workers.dev"
           echo "Checking HTML..."
           curl --fail --silent --show-error "$BASE/?check=$GITHUB_SHA" -o /tmp/index.html
-          grep -q "Tous les subnets" /tmp/index.html
-          grep -q "function drawLivingBubbles" /tmp/index.html
+          grep -q "Explorateur de portefeuilles" /tmp/index.html
+          grep -q "Cartographie on-chain" /tmp/index.html
           echo "Checking subnet index..."
           curl --fail --silent --show-error "$BASE/data/index.json?check=$GITHUB_SHA" -o /tmp/index.json
           echo "Checking subnet files and holder snapshot..."
