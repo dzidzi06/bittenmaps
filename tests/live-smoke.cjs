@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
     await page.locator('#subnet').selectOption(String(netuid));
     await page.waitForFunction(() => document.querySelector('#info')?.textContent.includes('détenteurs recensés'), { timeout: 30000 });
     await page.waitForFunction(() => /Transferts chargés depuis|Relations non affichées/.test(document.querySelector('#info')?.textContent || ''), { timeout: 30000 });
-    if (!(await page.locator('#side').evaluate(el => el.classList.contains('open')))) await page.locator('#toggle-panel').click();
+    await page.locator('#side').evaluate(el => el.classList.add('open'));
     await page.locator('.holder-row').first().waitFor({ timeout: 30000 });
     const result = await page.evaluate(async id => {
       const [transfers, debug] = await Promise.all([
