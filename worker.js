@@ -8,7 +8,7 @@ export default {
         return Response.json({ error: "Invalid netuid" }, { status: 400 });
       }
       const cache = caches.default;
-      const cacheKey = new Request(new URL(`/api/conviction/${netuid}`, url.origin), { method: "GET" });
+      const cacheKey = new Request(new URL(`/api/conviction-v2/${netuid}`, url.origin), { method: "GET" });
       const cached = await cache.match(cacheKey);
       if (cached) return cached;
       const upstream = new URL(`https://api.taoswap.org/v2/subnets/${netuid}/`);
