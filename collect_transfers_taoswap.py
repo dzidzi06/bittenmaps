@@ -22,7 +22,7 @@ OUTPUT_ROOT = DATA_ROOT / "transfers"
 PAGE_SIZE = 1000
 MAX_RETRIES = 6
 REQUEST_DELAY = 0.21
-ALPHA_LOOKBACK_BLOCKS = 650_000  # approximately 90 days at Bittensor's block cadence
+ALPHA_LOOKBACK_BLOCKS = 1_300_000  # approximately 180 days at Bittensor's block cadence
 MIN_SPLIT_WIDTH = 1
 
 
