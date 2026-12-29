@@ -47,6 +47,7 @@ const { chromium } = require('playwright');
   }
   await page.locator('#subnet').selectOption('1');
   await page.waitForFunction(() => Number(window.__bittenMapsDebug?.()?.nodes?.length || 0) > 0, { timeout: 30000 });
+  await page.locator('#toggle-panel').click();
   const firstHolder = page.locator('#holder-list .holder-row').first();
   await firstHolder.waitFor({ state: 'visible', timeout: 15000 });
   await firstHolder.click();
