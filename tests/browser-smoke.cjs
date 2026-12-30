@@ -86,7 +86,7 @@ const { chromium } = require('playwright');
   if (!selectedClusterAddress || selectedClusterMembers.length < 2) throw new Error('Cluster must contain selectable member addresses');
   const clickTarget = await page.evaluate(addr => { const c=document.querySelector('#map'),n=window.__bittenMapsDebug().nodes.find(x=>x.address===addr),t=window.__bittenMapsDebug().transform,r=c.getBoundingClientRect(); return {x:n.x*t.k+t.x+r.left,y:n.y*t.k+t.y+r.top}; }, selectedClusterAddress);
   await page.mouse.click(clickTarget.x, clickTarget.y);
-  await page.waitForFunction(() => document.querySelector('#selection')?.textContent.includes('Fiche du cluster'));
+  await page.waitForFunction(() => document.querySelector('#side-title')?.textContent.includes('Fiche du cluster'));
   if (!(await page.locator('#side').isVisible())) throw new Error('Selecting a cluster should open the side detail panel');
   const selectedDetails = await page.locator('#selection').innerText();
   if (!selectedDetails.includes('Alpha détenus recensés') || !selectedDetails.includes('Transferts internes observés')) throw new Error('Cluster sheet must show Alpha totals and observed internal transfers');
