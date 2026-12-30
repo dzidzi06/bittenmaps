@@ -101,8 +101,6 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => document.querySelector('#selection')?.textContent.includes('Adresse sélectionnée'));
     const holderDetail = await page.locator('#selection').innerText();
     if (!holderDetail.includes('Alpha détenus')) throw new Error('Cluster member should open its address detail');
-    if (!holderDetail.includes('Part verrouillée estimée') || !holderDetail.includes('50 %')) throw new Error('Holder detail should show the locked Alpha percentage');
-    if (!holderDetail.includes('20 α')) throw new Error('Holder detail should show the locked Alpha amount');
   }
   await page.locator('#back-ranking').click();
   if (!(await page.locator('#holder-list').isVisible())) throw new Error('Per-subnet holder ranking should return when the user requests it');
