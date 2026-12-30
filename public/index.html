@@ -443,7 +443,7 @@ async function showDetail(netuid,address=null){
   const holders=await json('/data/'+s.netuid+'.json');if(token!==requestId)return;
   const limit=Number($('holder-limit').value)||250;
   const visible=holders.filter(h=>h.kind!=='aggregate').slice(0,limit);
-  const optionalJson=async path=>{try{return await json(path);}catch{return null;}};
+  const optionalJson=async path=>{try{return await json(path+(path.includes('?')?'&':'?')+'v=balances-20261230');}catch(error){console.warn('BittenMaps snapshot load failed:',path,error);return null;}};
   const [nativeBalances,rootBalances,alphaBalances,convictionSnapshot]=await Promise.all([
    optionalJson('/data/balances-native.json'),
    optionalJson('/data/root-holdings.json'),
