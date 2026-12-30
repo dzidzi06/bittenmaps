@@ -73,13 +73,15 @@ def main():
 
     for index, (netuid, summary) in enumerate(targets, 1):
         detail = unwrap(get_json(f"/v2/subnets/{netuid}/"))
-        if not isinstance(detail, dict) or not isinstance(detail.get("holders"), list):
-            raise RuntimeError(f"Subnet {netuid}: invalid detail response or missing holders[]; keys={sorted(detail.keys()) if isinstance(detail, dict) else type(detail).__name__}")
+        conviction = detail.get("conviction") if isinstance(detail, dict) else None
+        holders = conviction.get("holders") if isinstance(conviction, dict) else None
+        if not isinstance(holders, list):
+            raise RuntimeError(f"Subnet {netuid}: invalid detail response or missing conviction.holders[]; keys={sorted(conviction.keys()) if isinstance(conviction, dict) else type(conviction).__name__}")
 
         locks = {}
         truncated_hotkeys = []
         locker_rows = 0
-        for holder in detail["holders"]:
+        for holder in holders:
             if not isinstance(holder, dict):
                 continue
             hotkey = holder.get("hotkey")
@@ -127,7 +129,7 @@ def main():
             "owner": owner, "owner_locked_alpha": round(owner_locked, 9),
             "locks_by_coldkey": locks, "address_count": len(locks),
             "locker_rows": locker_rows, "truncated_hotkeys": truncated_hotkeys,
-            "complete": complete, "as_of_block": detail.get("as_of_block", summary.get("as_of_block"))
+            "complete": complete, "as_of_block": conviction.get("as_of_block", summary.get("conviction", {}).get("as_of_block"))
         }
         total_addresses += len(locks)
         total_rows += locker_rows
