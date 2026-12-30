@@ -55,6 +55,9 @@ jobs:
           alpha_files = list((root / "alpha-holdings").glob("*.json"))
           if not alpha_files:
               raise SystemExit("No subnet Alpha snapshots were generated")
+          verified = 0
+          quarantined = 0
+          no_pool = 0
           for path in alpha_files:
               item = json.loads(path.read_text())
               if item.get("block_hash") != native.get("block_hash"):
@@ -62,13 +65,29 @@ jobs:
               coverage = item.get("coverage", {})
               status = coverage.get("status")
               if status == "verified":
+                  verified += 1
                   continue
-              # A subnet with no observed Alpha pool is explicitly unknown,
-              # not a verified zero and not a reason to discard other snapshots.
+              # collect.py applies the global >=90% subnet coverage gate.
+              # Individual subnets outside the 95-105% tolerance are retained
+              # only as explicitly rejected/empty snapshots and must never be
+              # represented as verified holdings in the UI.
+              if status == "rejected":
+                  quarantined += 1
+                  if item.get("accounts"):
+                      raise SystemExit(f"Rejected Alpha snapshot contains published accounts: {path.name}")
+                  continue
+              # No observed pool is unknown, not a verified zero.
               if status == "no_expected_alpha" and float(coverage.get("expected_alpha", 0)) == 0 and not item.get("accounts"):
+                  no_pool += 1
                   continue
-              raise SystemExit(f"Alpha coverage rejected in {path.name}: {status}")
-          print(f"Verified one block across {len(alpha_files)} Alpha files and {native['coverage']['received']} native accounts.")
+              raise SystemExit(f"Invalid Alpha coverage status in {path.name}: {status}")
+          if verified == 0:
+              raise SystemExit("No verified Alpha subnet snapshots were generated")
+          print(
+              f"Verified one block across {len(alpha_files)} Alpha files: "
+              f"{verified} verified, {quarantined} quarantined, {no_pool} without expected pool; "
+              f"{native['coverage']['received']} native TAO accounts."
+          )
           PY
       - name: Commit TEST snapshots to the TEST branch only
         run: |
