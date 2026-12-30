@@ -203,18 +203,18 @@ function drawBubble(n){
  if(mode==='detail'&&detailState&&n.address){
   const lock=n.lock,s=Math.max(5,Math.min(10,n.r*.42)),x=n.x+n.r*.58,y=n.y-n.r*.58;
   const entries=Array.isArray(lock?.locks)?lock.locks:[];
-  const hasPerpetual=entries.some(entry=>entry.perpetual===true),hasTimed=entries.some(entry=>entry.perpetual!==true);
+  const hasPerpetual=entries.some(entry=>entry.perpetual===true),hasTimed=entries.some(entry=>entry.perpetual===false),hasUnknownType=entries.some(entry=>entry.perpetual!==true&&entry.perpetual!==false);
   const status=n.lockStatus||'unavailable';
   // No icon for a verified wallet without an active lock: the blue padlock previously looked like a lock indicator.
   if(status==='unavailable'||entries.length){
-   const color=status==='unavailable'?'#8795a8':hasPerpetual&&hasTimed?'#a78bfa':hasPerpetual?'#f2c86d':'#e5a65a';
+   const color=status==='unavailable'||hasUnknownType?'#8795a8':hasPerpetual&&hasTimed?'#a78bfa':hasPerpetual?'#f2c86d':'#e5a65a';
    ctx.save();ctx.lineWidth=Math.max(1,1.35/transform.k);ctx.strokeStyle='#101a29';ctx.fillStyle=color;
    if(status==='unavailable'){
     ctx.beginPath();ctx.arc(x,y+s*.12,s*.48,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle='#101a29';ctx.font='700 '+Math.max(7,s*.9)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x,y+s*.1);
    }else{
     ctx.beginPath();ctx.rect(x-s*.34,y-s*.08,s*.68,s*.62);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.arc(x,y-s*.08,s*.24,Math.PI,0);ctx.stroke();
+    ctx.beginPath();if(status==='unavailable'||hasUnknownType){ctx.fillStyle='#101a29';ctx.font='700 '+Math.max(7,s*.9)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x,y+s*.18);}else{ctx.arc(x,y-s*.08,s*.24,Math.PI,0);ctx.stroke();}
    }
    ctx.restore();
   }
@@ -295,16 +295,17 @@ function selectedDetails(n){
  const lockedPercent=lock&&Number(n.stake)>0?Math.min(100,lockedAlpha/Number(n.stake)*100):null;
  const convictionVerified=detailState?.convictionSnapshot?.snapshot_complete===true;
  const lockEntries=Array.isArray(lock?.locks)?lock.locks:[];
- const perpetualLocks=lockEntries.filter(entry=>entry.perpetual===true),timedLocks=lockEntries.filter(entry=>entry.perpetual!==true);
- const perpetualAlpha=perpetualLocks.reduce((sum,entry)=>sum+(Number(entry.amount_locked)||0),0),timedAlpha=timedLocks.reduce((sum,entry)=>sum+(Number(entry.amount_locked)||0),0);
- const perpetualConviction=perpetualLocks.reduce((sum,entry)=>sum+(Number(entry.conviction)||0),0),timedConviction=timedLocks.reduce((sum,entry)=>sum+(Number(entry.conviction)||0),0);
+ const perpetualLocks=lockEntries.filter(entry=>entry.perpetual===true),timedLocks=lockEntries.filter(entry=>entry.perpetual===false),unknownTypeLocks=lockEntries.filter(entry=>entry.perpetual!==true&&entry.perpetual!==false);
+ const perpetualAlpha=perpetualLocks.reduce((sum,entry)=>sum+(Number(entry.amount_locked)||0),0),timedAlpha=timedLocks.reduce((sum,entry)=>sum+(Number(entry.amount_locked)||0),0),unknownTypeAlpha=unknownTypeLocks.reduce((sum,entry)=>sum+(Number(entry.amount_locked)||0),0);
+ const perpetualConviction=perpetualLocks.reduce((sum,entry)=>sum+(Number(entry.conviction)||0),0),timedConviction=timedLocks.reduce((sum,entry)=>sum+(Number(entry.conviction)||0),0),unknownTypeConviction=unknownTypeLocks.reduce((sum,entry)=>sum+(Number(entry.conviction)||0),0);
  const convictionDetails='<section class="cluster-summary" style="margin-top:10px"><b>Détail du Conviction</b>'+
-  '<div class="detail-grid"><div class="detail-stat"><small>Conviction totale</small><b>'+(convictionVerified?fmt.format(perpetualConviction+timedConviction):'Indisponible')+'</b></div>'+
+  '<div class="detail-grid"><div class="detail-stat"><small>Conviction totale</small><b>'+(convictionVerified?fmt.format(perpetualConviction+timedConviction+unknownTypeConviction):'Indisponible')+'</b></div>'+
   '<div class="detail-stat"><small>Conviction perpétuelle</small><b>'+(convictionVerified?fmt.format(perpetualConviction):'Indisponible')+'</b></div>'+
   '<div class="detail-stat"><small>Conviction non perpétuelle</small><b>'+(convictionVerified?fmt.format(timedConviction):'Indisponible')+'</b></div>'+
   '<div class="detail-stat"><small>Alpha verrouillés au total</small><b>'+(convictionVerified?fmt.format(lockedAlpha)+' α':'Indisponible')+'</b></div>'+
   '<div class="detail-stat"><small>Alpha en lock perpétuel</small><b>'+(convictionVerified?fmt.format(perpetualAlpha)+' α':'Indisponible')+'</b></div>'+
   '<div class="detail-stat"><small>Alpha en lock temporaire</small><b>'+(convictionVerified?fmt.format(timedAlpha)+' α':'Indisponible')+'</b></div>'+
+  '<div class="detail-stat"><small>Alpha · durée non renseignée</small><b>'+(convictionVerified?fmt.format(unknownTypeAlpha)+' α':'Indisponible')+'</b></div>'+
   '<div class="detail-stat"><small>Locks actifs</small><b>'+(convictionVerified?fmtInt.format(lockEntries.length):'Indisponible')+'</b></div>'+
   '<div class="detail-stat"><small>Locks perpétuels / non perpétuels</small><b>'+(convictionVerified?fmtInt.format(perpetualLocks.length)+' / '+fmtInt.format(timedLocks.length):'Indisponible')+'</b></div></div>'+
   (lockEntries.length?lockEntries.map((entry,i)=>'<div class="detail-stat" style="margin-top:8px"><b>Lock '+(i+1)+'</b>'+
@@ -457,7 +458,11 @@ function rebuildDetail(){
  const coverage=td?.coverage?.tao?.scope==='cumulative_since_observed_start'?'cumulative depuis le début observé, pas depuis la genèse':'fenêtre de collecte disponible';
  $('map-count').textContent=fmtInt.format(nodes.length)+' nœuds affichés · '+fmtInt.format(edges.length)+' relations actives · '+clusterCount+' clusters Alpha';
  $('info').innerHTML='<strong>'+fmtInt.format(subnet.count)+' détenteurs recensés</strong> · '+fmtInt.format(visible.length)+' portefeuilles affichés (Top '+limit+') · '+fmt.format(subnet.total_stake||0)+' Alpha<br>'+(valid?'Transferts chargés depuis '+source+' ('+coverage+').':'Relations non affichées : historique absent, incomplet ou non vérifié.')+'<br><strong>'+clusterCount+' clusters</strong> · '+edges.length+' liaisons TAO / Alpha affichées.<br>Les flèches indiquent le sens du transfert observé ; une liaison ne prouve pas une propriété commune.';
- $('legend').innerHTML='<span><b class="legend-mark legend-crown">♛</b> Owner du subnet</span><span><svg class="legend-lock-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="10" width="8" height="7" rx=".5" fill="#f2c86d" stroke="#101a29" stroke-width="1.35"/><path d="M9.8 10 A2.2 2.2 0 0 1 14.2 10" fill="none" stroke="#f2c86d" stroke-width="1.35"/></svg> Alpha entièrement verrouillé</span><span><svg class="legend-lock-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="10" width="8" height="7" rx=".5" fill="#e5a65a" stroke="#101a29" stroke-width="1.35"/><path d="M9.8 10 A2.2 2.2 0 0 1 13.9 8.3" fill="none" stroke="#e5a65a" stroke-width="1.35"/></svg> Alpha partiellement verrouillé</span><span><svg class="legend-lock-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="10" width="8" height="7" rx=".5" fill="#83b8e8" stroke="#101a29" stroke-width="1.35"/><path d="M8.9 10 A2.2 2.2 0 0 1 13.1 8.3" fill="none" stroke="#83b8e8" stroke-width="1.35"/></svg> Alpha non verrouillé</span><span><svg class="legend-lock-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3" fill="#8795a8" stroke="#101a29" stroke-width="1.35"/><text x="12" y="14" text-anchor="middle" font-size="6" font-weight="700" fill="#101a29">?</text></svg> Conviction indisponible</span>';
+  $('legend').innerHTML='<span><b class="legend-mark legend-crown">♛</b> Owner du subnet</span>'+
+  '<span><svg class="legend-lock-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="10" width="8" height="7" rx=".5" fill="#f2c86d" stroke="#101a29" stroke-width="1.35"/><path d="M9.8 10 A2.2 2.2 0 0 1 14.2 10" fill="none" stroke="#f2c86d" stroke-width="1.35"/></svg> Lock perpétuel</span>'+
+  '<span><svg class="legend-lock-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="10" width="8" height="7" rx=".5" fill="#e5a65a" stroke="#101a29" stroke-width="1.35"/><path d="M9.8 10 A2.2 2.2 0 0 1 13.9 8.3" fill="none" stroke="#e5a65a" stroke-width="1.35"/></svg> Lock non perpétuel</span>'+
+  '<span><svg class="legend-lock-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="10" width="8" height="7" rx=".5" fill="#a78bfa" stroke="#101a29" stroke-width="1.35"/><path d="M9.8 10 A2.2 2.2 0 0 1 14.2 10" fill="none" stroke="#a78bfa" stroke-width="1.35"/></svg> Locks perpétuels et non perpétuels</span>'+
+  '<span><svg class="legend-lock-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3" fill="#8795a8" stroke="#101a29" stroke-width="1.35"/><text x="12" y="14" text-anchor="middle" font-size="6" font-weight="700" fill="#101a29">?</text></svg> Type de lock ou données Conviction indisponibles</span>';;
  const toggle=$('toggle-tao');toggle.disabled=!valid||taoEdges.length===0;toggle.textContent=showTaoLinks?'Masquer les relations TAO ('+taoEdges.length+')':'Afficher les relations TAO ('+taoEdges.length+')';toggle.setAttribute('aria-pressed',String(showTaoLinks));
 }
 
