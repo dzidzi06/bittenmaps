@@ -90,7 +90,7 @@ const { chromium } = require('playwright');
   if (!(await page.locator('#side').isVisible())) throw new Error('Selecting a cluster should open the side detail panel');
   const selectedDetails = await page.locator('#selection').innerText();
   if (!selectedDetails.includes('Alpha détenus recensés') || !selectedDetails.includes('Transferts internes observés')) throw new Error('Cluster sheet must show Alpha totals and observed internal transfers');
-  if (!selectedDetails.includes('Principaux holders du cluster')) throw new Error('Cluster sheet must show its main holders');
+  if (!selectedDetails.includes('Tous les holders du cluster')) throw new Error('Cluster sheet must show the full available holder list');
   if (await page.locator('#holder-list').isVisible()) throw new Error('Holder ranking must be hidden while the cluster sheet is open');
   if (!(await page.locator('#back-ranking').isVisible())) throw new Error('A return control should be visible in the cluster sheet');
   const memberButton = page.locator('.cluster-member').first();
