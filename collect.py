@@ -275,7 +275,7 @@ def main():
                 "unit": "alpha",
                 "accounts": alpha_accounts,
                 "coverage": {
-                    "status": "verified" if netuid in good else "rejected",
+                    "status": ("verified" if netuid in good else "no_expected_alpha" if float(expected.get(netuid, 0.0)) <= 0 else "rejected"),
                     "expected_alpha": round(float(expected.get(netuid, 0.0)), 12),
                     "observed_alpha": round(float(sum(stakes[netuid].values())), 12),
                 },
