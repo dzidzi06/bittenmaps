@@ -10,8 +10,8 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: bittenmaps-collect-test
-  cancel-in-progress: true
+  group: bittenmaps-data-collection-test
+  cancel-in-progress: false
 jobs:
   collect-test:
     runs-on: ubuntu-latest
