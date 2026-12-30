@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: bittenmaps-conviction-taoswap-test
+  group: bittenmaps-data-collection-test
   cancel-in-progress: false
 jobs:
   collect:
