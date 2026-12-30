@@ -1,0 +1,41 @@
+name: Collect Conviction locks from TaoSwap (TEST)
+on:
+  push:
+    branches: ["bittenmaps-redesign"]
+    paths:
+      - "collect_conviction_taoswap.py"
+      - ".github/workflows/collect-conviction-taoswap.yml"
+  schedule:
+    - cron: "17 */8 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: bittenmaps-conviction-taoswap-test
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bittenmaps-redesign
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install collector dependency
+        run: pip install "requests>=2.31,<3"
+      - name: Collect every subnet's perpetual and decaying Conviction lockers
+        run: python collect_conviction_taoswap.py
+      - name: Commit verified TaoSwap Conviction snapshot to TEST only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/conviction-locks.json
+          if git diff --cached --quiet; then
+            echo "Conviction snapshot unchanged."
+            exit 0
+          fi
+          git commit -m "Collect TaoSwap Conviction lockers for TEST"
+          git push origin HEAD:refs/heads/bittenmaps-redesign
