@@ -394,7 +394,7 @@ async function loadRanking(){
  if(rankingPromise)return rankingPromise;
  const list=indexData.subnets.filter(s=>s.quality!=='rejected'&&s.count>0);
  rankingPromise=(async()=>{
-  // Précharge la photographie TaoStats avant les requêtes parallèles pour éviter les appels initiaux concurrents.
+  // Précharge la photographie Conviction avant les requêtes parallèles pour éviter les appels initiaux concurrents.
   if(list.length){try{await json('/api/conviction-v2/'+list[0].netuid);}catch(e){console.warn('Owner conviction snapshot unavailable',e);}}
   let done=0,next=0;
   const rows=new Array(list.length);
