@@ -532,8 +532,8 @@ canvas.addEventListener('pointerdown',e=>{const p=point(e);pointers.set(e.pointe
 function distance(){const a=[...pointers.values()];return a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):1;}
 canvas.addEventListener('pointermove',e=>{const p=point(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,p);if(pointers.size>1&&gesture?.type==='pinch'){const a=[...pointers.values()],cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2,k=Math.max(.35,Math.min(7,gesture.scale*distance()/gesture.startDistance));transform.k=k;transform.x=cx-gesture.wx*k;transform.y=cy-gesture.wy*k;draw();return;}if(!gesture)return;const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;if(gesture.type==='pan'){transform.x+=dx;transform.y+=dy;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>6;}else if(gesture.type==='node'){const mx=dx/transform.k,my=dy/transform.k;gesture.node.x+=mx;gesture.node.y+=my;}else if(gesture.type==='cluster'){const mx=dx/transform.k,my=dy/transform.k;for(const member of gesture.group.members){member.x+=mx;member.y+=my;member.homeX+=mx;member.homeY+=my;}gesture.group.cx+=mx;gesture.group.cy+=my;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>8;}gesture.last=p;draw();});
 function selectedClusterDetails(n){
- const clusterId=n.id;
- const members=nodes.filter(x=>x.address&&x.id===clusterId).sort((a,b)=>(b.stake||0)-(a.stake||0));
+ const clusterId=n.group?.id||n.groupKey||n.id;
+ const members=(n.group?.members||nodes.filter(x=>x.address&&x.id===clusterId)).filter(x=>x.address).sort((a,b)=>(b.stake||0)-(a.stake||0));
  if(members.length<2){selectedDetails(n);return;}
  const addresses=new Set(members.map(x=>x.address));
  const clusterEdges=(detailState?.td?.edges||[]).filter(e=>e.from&&e.to&&(addresses.has(e.from)||addresses.has(e.to)));
