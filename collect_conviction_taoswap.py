@@ -31,8 +31,13 @@ def unwrap(payload):
     if isinstance(payload, dict):
         if isinstance(payload.get("results"), list):
             return payload["results"]
+        if isinstance(payload.get("data"), list):
+            return payload["data"]
         if isinstance(payload.get("result"), dict):
-            return payload["result"]
+            result = payload["result"]
+            if isinstance(result.get("results"), list):
+                return result["results"]
+            return result
     return payload
 
 
@@ -49,8 +54,18 @@ def main():
             netuid = int(row.get("id", row.get("netuid")))
         except (TypeError, ValueError):
             continue
-        if float(row.get("total_locked") or 0) > 0:
+        conviction = row.get("conviction") if isinstance(row.get("conviction"), dict) else {}
+        total_locked = row.get("total_locked", conviction.get("total_locked", 0))
+        if float(total_locked or 0) > 0:
             targets.append((netuid, row))
+
+    print(f"TaoSwap subnet list rows: {len(listing)}; rows with positive total_locked: {len(targets)}")
+    if listing:
+        first = listing[0]
+        print("First subnet keys:", sorted(first.keys()) if isinstance(first, dict) else type(first).__name__)
+        print("First subnet lock fields:", {k: first.get(k) for k in ("id", "netuid", "total_locked", "conviction") if isinstance(first, dict) and k in first})
+    if not targets:
+        raise RuntimeError("TaoSwap list returned no positive total_locked subnets; inspect schema before accepting an empty snapshot")
 
     subnets = {}
     total_addresses = total_rows = truncated_total = 0
@@ -59,7 +74,7 @@ def main():
     for index, (netuid, summary) in enumerate(targets, 1):
         detail = unwrap(get_json(f"/v2/subnets/{netuid}/"))
         if not isinstance(detail, dict) or not isinstance(detail.get("holders"), list):
-            raise RuntimeError(f"Subnet {netuid}: invalid detail response or missing holders[]")
+            raise RuntimeError(f"Subnet {netuid}: invalid detail response or missing holders[]; keys={sorted(detail.keys()) if isinstance(detail, dict) else type(detail).__name__}")
 
         locks = {}
         truncated_hotkeys = []
