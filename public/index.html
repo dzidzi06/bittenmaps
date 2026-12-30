@@ -201,21 +201,23 @@ function drawBubble(n){
  if((secondary||external)&&!clustered){ctx.beginPath();ctx.arc(n.x,n.y,n.r+(external?1.5:2.5),0,Math.PI*2);ctx.strokeStyle=external?'rgba(190,202,218,.55)':'rgba(190,202,218,.62)';ctx.lineWidth=external?.65:1;ctx.stroke();}
  if(n.isOwner){ctx.save();ctx.fillStyle='#f3c969';ctx.strokeStyle='rgba(20,25,35,.9)';ctx.lineWidth=2/transform.k;ctx.font='700 '+Math.max(10,Math.min(15,n.r*.92))+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeText('♛',n.x+n.r*.55,n.y-n.r*.62);ctx.fillText('♛',n.x+n.r*.55,n.y-n.r*.62);ctx.restore();}
  if(mode==='detail'&&detailState&&n.address){
-  const status=n.lockStatus||'unavailable',s=Math.max(5,Math.min(10,n.r*.42)),x=n.x+n.r*.58,y=n.y-n.r*.58;
-  const colors={locked:'#f2c86d',partial:'#e5a65a',unlocked:'#83b8e8',unavailable:'#8795a8'};
-  ctx.save();ctx.lineWidth=Math.max(1,1.35/transform.k);ctx.strokeStyle='#101a29';ctx.fillStyle=colors[status]||colors.unavailable;
-  if(status==='unavailable'){
-   ctx.beginPath();ctx.arc(x,y+s*.12,s*.48,0,Math.PI*2);ctx.fill();ctx.stroke();
-   ctx.fillStyle='#101a29';ctx.font='700 '+Math.max(7,s*.9)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x,y+s*.1);
-  }else{
-   ctx.beginPath();ctx.rect(x-s*.34,y-s*.08,s*.68,s*.62);ctx.fill();ctx.stroke();
-   ctx.beginPath();
-   if(status==='locked')ctx.arc(x,y-s*.08,s*.24,Math.PI,0);
-   else if(status==='partial'){ctx.arc(x-s*.04,y-s*.08,s*.24,Math.PI,Math.PI*1.82);}
-   else{ctx.arc(x-s*.11,y-s*.08,s*.24,Math.PI*1.12,Math.PI*1.92);}
-   ctx.stroke();
+  const lock=n.lock,s=Math.max(5,Math.min(10,n.r*.42)),x=n.x+n.r*.58,y=n.y-n.r*.58;
+  const entries=Array.isArray(lock?.locks)?lock.locks:[];
+  const hasPerpetual=entries.some(entry=>entry.perpetual===true),hasTimed=entries.some(entry=>entry.perpetual!==true);
+  const status=n.lockStatus||'unavailable';
+  // No icon for a verified wallet without an active lock: the blue padlock previously looked like a lock indicator.
+  if(status==='unavailable'||entries.length){
+   const color=status==='unavailable'?'#8795a8':hasPerpetual&&hasTimed?'#a78bfa':hasPerpetual?'#f2c86d':'#e5a65a';
+   ctx.save();ctx.lineWidth=Math.max(1,1.35/transform.k);ctx.strokeStyle='#101a29';ctx.fillStyle=color;
+   if(status==='unavailable'){
+    ctx.beginPath();ctx.arc(x,y+s*.12,s*.48,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#101a29';ctx.font='700 '+Math.max(7,s*.9)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',x,y+s*.1);
+   }else{
+    ctx.beginPath();ctx.rect(x-s*.34,y-s*.08,s*.68,s*.62);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y-s*.08,s*.24,Math.PI,0);ctx.stroke();
+   }
+   ctx.restore();
   }
-  ctx.restore();
  }
  if(n.label){ctx.fillStyle='#fff';ctx.font='700 '+Math.max(9,Math.min(14,n.r*.75))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.label,n.x,n.y);}
 }
@@ -293,9 +295,18 @@ function selectedDetails(n){
  const lockedPercent=lock&&Number(n.stake)>0?Math.min(100,lockedAlpha/Number(n.stake)*100):null;
  const convictionVerified=detailState?.convictionSnapshot?.snapshot_complete===true;
  const lockEntries=Array.isArray(lock?.locks)?lock.locks:[];
+ const perpetualLocks=lockEntries.filter(entry=>entry.perpetual===true),timedLocks=lockEntries.filter(entry=>entry.perpetual!==true);
+ const perpetualAlpha=perpetualLocks.reduce((sum,entry)=>sum+(Number(entry.amount_locked)||0),0),timedAlpha=timedLocks.reduce((sum,entry)=>sum+(Number(entry.amount_locked)||0),0);
+ const perpetualConviction=perpetualLocks.reduce((sum,entry)=>sum+(Number(entry.conviction)||0),0),timedConviction=timedLocks.reduce((sum,entry)=>sum+(Number(entry.conviction)||0),0);
  const convictionDetails='<section class="cluster-summary" style="margin-top:10px"><b>Détail du Conviction</b>'+
-  '<div class="detail-grid"><div class="detail-stat"><small>Statut vérifié</small><b>'+lockStatusLabel(n.lockStatus)+'</b></div>'+
-  '<div class="detail-stat"><small>Nombre de locks actifs</small><b>'+(convictionVerified?fmtInt.format(lockEntries.length):'Indisponible')+'</b></div></div>'+
+  '<div class="detail-grid"><div class="detail-stat"><small>Conviction totale</small><b>'+(convictionVerified?fmt.format(perpetualConviction+timedConviction):'Indisponible')+'</b></div>'+
+  '<div class="detail-stat"><small>Conviction perpétuelle</small><b>'+(convictionVerified?fmt.format(perpetualConviction):'Indisponible')+'</b></div>'+
+  '<div class="detail-stat"><small>Conviction non perpétuelle</small><b>'+(convictionVerified?fmt.format(timedConviction):'Indisponible')+'</b></div>'+
+  '<div class="detail-stat"><small>Alpha verrouillés au total</small><b>'+(convictionVerified?fmt.format(lockedAlpha)+' α':'Indisponible')+'</b></div>'+
+  '<div class="detail-stat"><small>Alpha en lock perpétuel</small><b>'+(convictionVerified?fmt.format(perpetualAlpha)+' α':'Indisponible')+'</b></div>'+
+  '<div class="detail-stat"><small>Alpha en lock temporaire</small><b>'+(convictionVerified?fmt.format(timedAlpha)+' α':'Indisponible')+'</b></div>'+
+  '<div class="detail-stat"><small>Locks actifs</small><b>'+(convictionVerified?fmtInt.format(lockEntries.length):'Indisponible')+'</b></div>'+
+  '<div class="detail-stat"><small>Locks perpétuels / non perpétuels</small><b>'+(convictionVerified?fmtInt.format(perpetualLocks.length)+' / '+fmtInt.format(timedLocks.length):'Indisponible')+'</b></div></div>'+
   (lockEntries.length?lockEntries.map((entry,i)=>'<div class="detail-stat" style="margin-top:8px"><b>Lock '+(i+1)+'</b>'+
    '<div class="muted" style="margin-top:5px">Hotkey</div><div class="address">'+escapeHtml(entry.hotkey||'Non fournie')+'</div>'+
    '<div class="detail-grid"><div><small class="muted">Alpha verrouillés</small><b>'+fmt.format(Number(entry.amount_locked)||0)+' α</b></div>'+
