@@ -482,7 +482,7 @@ async function showDetail(netuid,address=null){
   const verifiedNative=sameBlock&&nativeBalances.coverage?.complete===true?nativeBalances:null;
   const verifiedRoot=sameBlock&&rootBalances.coverage?.status==='verified'?rootBalances:null;
   const verifiedAlpha=alphaBalances?.coverage?.status==='verified'?alphaBalances:null;
-  const verifiedConviction=convictionSnapshot?.source==='taostats'&&convictionSnapshot?.snapshot_complete===true&&convictionSnapshot?.locks_by_coldkey&&typeof convictionSnapshot.locks_by_coldkey==='object'?convictionSnapshot:null;
+  const verifiedConviction=convictionSnapshot?.source==='taoswap'&&convictionSnapshot?.snapshot_complete===true&&convictionSnapshot?.locks_by_coldkey&&typeof convictionSnapshot.locks_by_coldkey==='object'?convictionSnapshot:null;
   const balanceState={nativeBalances:verifiedNative,rootBalances:verifiedRoot,alphaBalances:verifiedAlpha,convictionSnapshot:verifiedConviction};
   detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
   nodes=makeNodes([...visible,...holders.filter(h=>h.kind==='aggregate')],true);
