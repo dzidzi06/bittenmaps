@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
       { from: addresses[3], to: taoOnlyCounterparty, transfer_count: 9, assets: ['tao'] }
     ]
   };
-  await page.route('**/api/conviction-v2/1', route => route.fulfill({ json: { source: 'taostats', snapshot_complete: true, updated_at: '2026-12-30T08:00:00Z', locks_by_coldkey: { [addresses[0]]: { locked_alpha: 20, locks: [{ amount_locked: 20, conviction: 1.5, perpetual: true }] } } } }));
+  await page.route('**/api/conviction-v2/1', route => route.fulfill({ json: { source: 'taoswap', snapshot_complete: true, updated_at: '2026-12-30T08:00:00Z', locks_by_coldkey: { [addresses[0]]: { locked_alpha: 20, locks: [{ amount_locked: 20, conviction: 1.5, perpetual: true }] } } } }));
   await page.route('**/data/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/data/index.json') return route.fulfill({ json: index });
