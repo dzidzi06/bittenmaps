@@ -44,6 +44,18 @@ Le snapshot des positions distingue le nombre total de détenteurs, les position
 - Le Worker officiel `bittenmaps` n'est pas déployé par le workflow de refonte.
 - Le workflow `.github/workflows/deploy-redesign.yml` lance les tests, vérifie le JavaScript embarqué, contrôle les manifestes, puis déploie et vérifie uniquement le Worker TEST.
 
+### Workflows GitHub Actions
+
+| Workflow | Branche cible | Rôle | Statut |
+|---|---|---|---|
+| `.github/workflows/deploy-redesign.yml` | `bittenmaps-redesign` | Tests Python/JS, tests navigateur, déploiement et vérification du Worker TEST uniquement | Actif |
+| `.github/workflows/collect-redesign.yml` | `bittenmaps-redesign` | Collecte des positions Alpha et soldes TAO cohérents sur un même bloc | Actif |
+| `.github/workflows/collect-alpha-test.yml` | `bittenmaps-redesign` | Collecte de l'historique des transferts Alpha TaoSwap pour TEST | Actif |
+| `.github/workflows/deploy.yml` | `main` | Déploiement du Worker officiel | Production, conservé hors de cette branche |
+| `.github/workflows/collect.yml` | `main` | Collecte planifiée de production | Production, conservé hors de cette branche |
+
+Les anciens outils de diagnostic TaoSwap liés à la branche de migration ne font pas partie du circuit actuel de TEST ou de production et sont retirés de cette branche. Les scripts de collecte historiques non supprimés restent en place tant que leur remplacement complet n'est pas démontré.
+
 ### Tests locaux
 
 ```bash
