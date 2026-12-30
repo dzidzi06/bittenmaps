@@ -17,6 +17,18 @@ const { chromium } = require('playwright');
     const firstMapMs = Date.now() - startedAt;
     await page.waitForFunction(() => document.querySelector('#info')?.textContent.includes('détenteurs recensés'), { timeout: 30000 });
     await page.waitForFunction(() => /Transferts chargés depuis|Relations non affichées/.test(document.querySelector('#info')?.textContent || ''), { timeout: 30000 });
+    if (netuid === 17) {
+      const conviction = await page.evaluate(async () => fetch('/api/conviction-v2/17?live-check='+Date.now(), { cache: 'no-store' }).then(r => r.json()));
+      if (conviction.source !== 'taoswap' || conviction.snapshot_complete !== true) {
+        throw new Error('Subnet 17 Conviction must be served from a complete TaoSwap snapshot: '+JSON.stringify({ source: conviction.source, complete: conviction.snapshot_complete, reason: conviction.reason }));
+      }
+      const lockEntries = Object.values(conviction.locks_by_coldkey || {});
+      if (!lockEntries.length || !lockEntries.some(lock => Number(lock.perpetual_alpha) > 0) || !lockEntries.some(lock => Number(lock.decaying_alpha) > 0)) {
+        throw new Error('TaoSwap snapshot must expose individual perpetual and decaying lock addresses on subnet 17');
+      }
+      const visibleLocks = await page.evaluate(() => (window.__bittenMapsDebug?.()?.nodes || []).filter(node => node.lock && node.lockStatus !== 'unavailable').length);
+      if (visibleLocks < 1) throw new Error('Subnet 17 map did not apply TaoSwap lock data to any visible bubble');
+    }
     const fullLoadMs = Date.now() - startedAt;
     const result = await page.evaluate(async id => {
       const [transfers, debug] = await Promise.all([
