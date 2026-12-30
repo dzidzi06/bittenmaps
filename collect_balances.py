@@ -170,6 +170,7 @@ def _load_known_addresses(data_root: str = "public/data") -> set[str]:
 def main() -> None:
     import json
     import os
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     import bittensor as bt
 
     data_root = "public/data"
@@ -210,15 +211,74 @@ def main() -> None:
         if isinstance(accounts, dict):
             addresses.update(a for a in accounts if isinstance(a, str) and a)
 
-    subtensor = bt.Subtensor(network="archive")
-    native = fetch_native_balances(
-        subtensor.substrate, addresses, block_hash=block_hash
+    ordered_addresses = sorted(addresses)
+    worker_count = max(1, min(
+        int(os.environ.get("NATIVE_TAO_WORKERS", "4")),
+        len(ordered_addresses) or 1
+    ))
+    shards = [ordered_addresses[i::worker_count] for i in range(worker_count)]
+    print(
+        f"Native TAO collection: {len(ordered_addresses)} addresses, "
+        f"{worker_count} parallel RPC workers, fixed block {block_hash}",
+        flush=True,
     )
-    native["block"] = snapshots[0].get("block")
-    native["alpha_snapshot_count"] = len(snapshots)
-    native["coverage"]["address_sources"] = [
-        "holder-addresses", "transfer-counterparties", "all-alpha-holders"
-    ]
+
+    def collect_shard(index: int, shard: list[str]) -> dict:
+        # Each worker owns a separate Subtensor/RPC client; no shared connection
+        # is used across threads. All workers query the exact same finalized hash.
+        client = bt.Subtensor(network="archive")
+        print(
+            f"Native TAO worker {index + 1}/{worker_count}: "
+            f"{len(shard)} addresses",
+            flush=True,
+        )
+        result = fetch_native_balances(
+            client.substrate, shard, block_hash=block_hash
+        )
+        return result["accounts"]
+
+    accounts = {}
+    with ThreadPoolExecutor(max_workers=worker_count) as executor:
+        futures = {
+            executor.submit(collect_shard, index, shard): index
+            for index, shard in enumerate(shards) if shard
+        }
+        for future in as_completed(futures):
+            shard_accounts = future.result()
+            overlap = accounts.keys() & shard_accounts.keys()
+            if overlap:
+                raise RuntimeError("Duplicate addresses returned across TAO shards")
+            accounts.update(shard_accounts)
+            print(
+                f"Native TAO progress: {len(accounts)}/{len(ordered_addresses)} "
+                f"addresses completed",
+                flush=True,
+            )
+
+    if len(accounts) != len(ordered_addresses):
+        raise RuntimeError(
+            f"Native TAO coverage incomplete: {len(accounts)}/{len(ordered_addresses)}"
+        )
+
+    native = {
+        "source": "subtensor:System.Account",
+        "block_hash": block_hash,
+        "unit": "rao",
+        "rao_per_tao": RAO_PER_TAO,
+        "updated": datetime.now(timezone.utc).isoformat(),
+        "coverage": {
+            "requested": len(ordered_addresses),
+            "received": len(accounts),
+            "complete": True,
+            "address_sources": [
+                "holder-addresses", "transfer-counterparties", "all-alpha-holders"
+            ],
+            "parallel_workers": worker_count,
+        },
+        "accounts": accounts,
+        "block": snapshots[0].get("block"),
+        "alpha_snapshot_count": len(snapshots),
+    }
 
     output = os.path.join(data_root, "balances-native.json")
     temporary = output + ".tmp"
