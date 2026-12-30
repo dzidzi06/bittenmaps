@@ -85,7 +85,7 @@ function makeNodes(items,isDetail){
   }
   const identity=identityByAddress.get(data.address)||identityByAddress.get(identityAccessMap[data.address]);
   const roles=isDetail?(metagraphRolesCache.get(Number(detailState?.subnet?.netuid))?.get(data.address)||[]):[];
-  const lock=isDetail&&data.address?detailState?.convictionSnapshot?.locks_by_coldkey?.[data.address]||null:null;
+  const lock=isDetail&&data.address?(detailState?.convictionSnapshot?.locks_by_hotkey?.[data.address]||detailState?.convictionSnapshot?.locks_by_coldkey?.[data.address]||null):null;
   const lockSnapshotOk=detailState?.convictionSnapshot?.snapshot_complete===true;
   const lockedAlpha=lock&&Number.isFinite(Number(lock.locked_alpha))?Number(lock.locked_alpha):0;
   const lockStatus=lock&&lockedAlpha>0?(Number(data.stake)>0&&lockedAlpha>=Number(data.stake)*.995?'locked':'partial'):(lockSnapshotOk?'unlocked':'unavailable');
@@ -483,16 +483,21 @@ async function showDetail(netuid,address=null){
    const lockFile=await optionalJson('/data/conviction-locks.json');
    const subnetLocks=lockFile?.subnets?.[String(s.netuid)];
    if(lockFile?.source==='taoswap'&&lockFile?.complete===true&&subnetLocks?.complete===true){
-    const locks_by_coldkey={};
+    const locks_by_coldkey={},locks_by_hotkey={};
     for(const [coldkey,item] of Object.entries(subnetLocks.locks_by_coldkey||{})){
      const perpetual=Math.max(0,Number(item.perpetual_alpha)||0);
      const decaying=Math.max(0,Number(item.decaying_alpha)||0);
      const locks=[];
      if(perpetual>0)locks.push({amount_locked:perpetual,perpetual:true});
      if(decaying>0)locks.push({amount_locked:decaying,perpetual:false});
-     locks_by_coldkey[coldkey]={...item,locked_alpha:Math.max(0,Number(item.locked_alpha)||perpetual+decaying),locks};
+     const normalized={...item,coldkey,locked_alpha:Math.max(0,Number(item.locked_alpha)||perpetual+decaying),locks};
+     locks_by_coldkey[coldkey]=normalized;
+     for(const hotkey of Array.isArray(item.hotkeys)?item.hotkeys:[]){
+      if(!locks_by_hotkey[hotkey])locks_by_hotkey[hotkey]={...normalized,hotkeys:[hotkey]};
+      else{const prev=locks_by_hotkey[hotkey];prev.locked_alpha+=normalized.locked_alpha;prev.perpetual_alpha+=perpetual;prev.decaying_alpha+=decaying;prev.locks.push(...locks);prev.coldkeys=[...(prev.coldkeys||[prev.coldkey]),coldkey];}
+     }
     }
-    convictionSnapshot={netuid:s.netuid,source:'taoswap',snapshot_complete:true,locks_by_coldkey,updated_at:lockFile.updated_at};
+    convictionSnapshot={netuid:s.netuid,source:'taoswap',snapshot_complete:true,locks_by_coldkey,locks_by_hotkey,updated_at:lockFile.updated_at};
    }
   }
   if(token!==requestId)return;
