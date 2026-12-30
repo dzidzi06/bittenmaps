@@ -304,7 +304,11 @@ function selectedDetails(n){
  const memberRows=members.map(x=>{
   const memberName=x.name||identityByAddress.get(identityAccessMap[x.address]||x.address)?.name||'';
   const memberBalance=balanceAmount(x.address);
-  return '<div class="cluster-member"><div class="cluster-member-main">'+(memberName?'<b class="cluster-member-name">'+escapeHtml(memberName)+'</b>':'')+'<span class="address">'+escapeHtml(x.address)+'</span></div><div class="cluster-member-stats"><b>'+(x.stake>0?fmt.format(x.stake)+' α':'Non recensé')+'</b><small>'+(x.share>0?fmt.format(x.share)+' % supply':'—')+'</small><small>'+(memberBalance.taoTotalOk?fmt.format(memberBalance.taoTotal)+' τ':'TAO indisponible')+'</small></div></div>';
+  const alphaLabel=memberBalance.alphaOk?fmt.format(memberBalance.alpha)+' α':'Alpha indisponible';
+  const nativeLabel=memberBalance.nativeOk?'Libres '+fmt.format(memberBalance.freeTao)+' τ · réservés '+fmt.format(memberBalance.reservedTao)+' τ':'TAO natifs indisponibles';
+  const rootLabel=memberBalance.rootOk?'Root '+fmt.format(memberBalance.rootTao)+' τ':'Root indisponible';
+  const totalLabel=memberBalance.taoTotalOk?'Total '+fmt.format(memberBalance.taoTotal)+' τ':'Total TAO indisponible';
+  return '<div class="cluster-member"><div class="cluster-member-main">'+(memberName?'<b class="cluster-member-name">'+escapeHtml(memberName)+'</b>':'')+'<span class="address">'+escapeHtml(x.address)+'</span></div><div class="cluster-member-stats"><b>'+alphaLabel+'</b><small>'+(memberBalance.alphaOk?fmt.format(x.share||0)+' % supply':'Part supply indisponible')+'</small><small>'+nativeLabel+'</small><small>'+rootLabel+'</small><small>'+totalLabel+'</small></div></div>';
  }).join('');
  $('selection').innerHTML=
   '<div class="selected-wallet-label">'+(h.is_owner?'Owner du subnet':h.kind==='transfer_only'||h.kind==='unknown_counterparty'?'Adresse intermédiaire observée':'Adresse sélectionnée')+'</div>'+
