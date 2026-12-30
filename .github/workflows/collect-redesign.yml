@@ -59,8 +59,15 @@ jobs:
               item = json.loads(path.read_text())
               if item.get("block_hash") != native.get("block_hash"):
                   raise SystemExit(f"Block mismatch in {path.name}")
-              if item.get("coverage", {}).get("status") != "verified":
-                  raise SystemExit(f"Alpha coverage rejected in {path.name}")
+              coverage = item.get("coverage", {})
+              status = coverage.get("status")
+              if status == "verified":
+                  continue
+              # A subnet with no observed Alpha pool is explicitly unknown,
+              # not a verified zero and not a reason to discard other snapshots.
+              if status == "no_expected_alpha" and float(coverage.get("expected_alpha", 0)) == 0 and not item.get("accounts"):
+                  continue
+              raise SystemExit(f"Alpha coverage rejected in {path.name}: {status}")
           print(f"Verified one block across {len(alpha_files)} Alpha files and {native['coverage']['received']} native accounts.")
           PY
       - name: Commit TEST snapshots to the TEST branch only
