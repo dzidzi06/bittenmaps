@@ -471,12 +471,30 @@ async function showDetail(netuid,address=null){
   const limit=Number($('holder-limit').value)||250;
   const visible=holders.filter(h=>h.kind!=='aggregate').slice(0,limit);
   const optionalJson=async path=>{try{return await json(path+(path.includes('?')?'&':'?')+'v=balances-20261230');}catch(error){console.warn('BittenMaps snapshot load failed:',path,error);return null;}};
-  const [nativeBalances,rootBalances,alphaBalances,convictionSnapshot]=await Promise.all([
+  const [nativeBalances,rootBalances,alphaBalances,convictionResult]=await Promise.all([
    optionalJson('/data/balances-native.json'),
    optionalJson('/data/root-holdings.json'),
    optionalJson('/data/alpha-holdings/'+s.netuid+'.json'),
    optionalJson('/api/conviction-v2/'+s.netuid)
   ]);
+  let convictionSnapshot=convictionResult;
+  // Secours direct sur le snapshot statique si l'endpoint API est momentanement indisponible.
+  if(!convictionSnapshot?.snapshot_complete){
+   const lockFile=await optionalJson('/data/conviction-locks.json');
+   const subnetLocks=lockFile?.subnets?.[String(s.netuid)];
+   if(lockFile?.source==='taoswap'&&lockFile?.complete===true&&subnetLocks?.complete===true){
+    const locks_by_coldkey={};
+    for(const [coldkey,item] of Object.entries(subnetLocks.locks_by_coldkey||{})){
+     const perpetual=Math.max(0,Number(item.perpetual_alpha)||0);
+     const decaying=Math.max(0,Number(item.decaying_alpha)||0);
+     const locks=[];
+     if(perpetual>0)locks.push({amount_locked:perpetual,perpetual:true});
+     if(decaying>0)locks.push({amount_locked:decaying,perpetual:false});
+     locks_by_coldkey[coldkey]={...item,locked_alpha:Math.max(0,Number(item.locked_alpha)||perpetual+decaying),locks};
+    }
+    convictionSnapshot={netuid:s.netuid,source:'taoswap',snapshot_complete:true,locks_by_coldkey,updated_at:lockFile.updated_at};
+   }
+  }
   if(token!==requestId)return;
   const sameBlock=nativeBalances&&rootBalances&&nativeBalances.block_hash&&nativeBalances.block_hash===rootBalances.block_hash;
   const verifiedNative=sameBlock&&nativeBalances.coverage?.complete===true?nativeBalances:null;
@@ -521,8 +539,8 @@ function selectedClusterDetails(n){
  const share=members.reduce((sum,x)=>sum+(Number(x.share)||0),0);
  const lockKnown=detailState?.convictionSnapshot?.snapshot_complete===true;
  const locked=members.reduce((sum,x)=>sum+(Number(x.lock?.locked_alpha)||0),0);
- const perpetual=members.reduce((sum,x)=>sum+(Array.isArray(x.lock?.locks)?x.lock.locks.filter(v=>v.perpetual===true).reduce((a,v)=>a+(Number(v.amount_locked)||0),0):0),0);
- const temporary=members.reduce((sum,x)=>sum+(Array.isArray(x.lock?.locks)?x.lock.locks.filter(v=>v.perpetual===false).reduce((a,v)=>a+(Number(v.amount_locked)||0),0):0),0);
+ const perpetual=members.reduce((sum,x)=>sum+(Number(x.lock?.perpetual_alpha)||((Array.isArray(x.lock?.locks)?x.lock.locks.filter(v=>v.perpetual===true).reduce((a,v)=>a+(Number(v.amount_locked)||0),0):0))),0);
+ const temporary=members.reduce((sum,x)=>sum+(Number(x.lock?.decaying_alpha)||((Array.isArray(x.lock?.locks)?x.lock.locks.filter(v=>v.perpetual===false).reduce((a,v)=>a+(Number(v.amount_locked)||0),0):0))),0);
  const memberRows=members.map((x,i)=>{
   const label=x.name||identityByAddress.get(identityAccessMap[x.address]||x.address)?.name||x.address;
   return '<button type="button" class="cluster-member holder-row" data-address="'+escapeHtml(x.address)+'"><span class="holder-rank">'+(i+1)+'.</span><span class="cluster-member-main"><b class="cluster-member-name">'+escapeHtml(label)+'</b><span class="address">'+escapeHtml(x.address)+'</span><small class="holder-meta">'+fmt.format(x.stake||0)+' α · '+lockStatusLabel(x.lockStatus)+'</small></span><b class="holder-amount">'+fmt.format(x.share||0)+' %</b></button>';
