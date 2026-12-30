@@ -26,6 +26,13 @@ const { chromium } = require('playwright');
       if (!lockEntries.length || !lockEntries.some(lock => Number(lock.perpetual_alpha) > 0) || !lockEntries.some(lock => Number(lock.decaying_alpha) > 0)) {
         throw new Error('TaoSwap snapshot must expose individual perpetual and decaying lock addresses on subnet 17');
       }
+      if (!conviction.locks_by_hotkey || typeof conviction.locks_by_hotkey !== 'object') {
+        throw new Error('Conviction API must expose snake_case locks_by_hotkey for the frontend');
+      }
+      const hotkeyEntries = Object.values(conviction.locks_by_hotkey);
+      if (!hotkeyEntries.length || !hotkeyEntries.some(lock => Number(lock.locked_alpha) > 0)) {
+        throw new Error('Conviction API must map coldkey lock records to holder hotkeys');
+      }
       const visibleLocks = await page.evaluate(() => (window.__bittenMapsDebug?.()?.nodes || []).filter(node => node.lock && node.lockStatus !== 'unavailable').length);
       if (visibleLocks < 1) throw new Error('Subnet 17 map did not apply TaoSwap lock data to any visible bubble');
     }
