@@ -51,7 +51,7 @@ export default {
           snapshot_addresses: Number(subnet?.address_count) || 0,
           updated_at: snapshot.updated_at
         }, {
-          headers: { "Cache-Control": "public, max-age=300, s-maxage=300", "Access-Control-Allow-Origin": "*" }
+          headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "Access-Control-Allow-Origin": "*" }
         });
       } catch (error) {
         return Response.json({ netuid, source: "taoswap", snapshot_complete: false, reason: "taoswap_snapshot_read_failed" }, {
