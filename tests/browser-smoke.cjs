@@ -95,11 +95,14 @@ const { chromium } = require('playwright');
   if (await page.locator('#cluster-member-search').count()) throw new Error('Cluster member search should be removed');
   if (await page.locator('#holder-list').isVisible()) throw new Error('Holder ranking must be hidden while the cluster sheet is open');
   if (!(await page.locator('#back-ranking').isVisible())) throw new Error('A return control should be visible in the cluster sheet');
-  const memberButton = page.locator('.cluster-member').first();
+  const memberButton = page.locator('.cluster-member').filter({ hasText: addresses[0] }).first();
   if (await memberButton.count()) {
     await memberButton.click();
     await page.waitForFunction(() => document.querySelector('#selection')?.textContent.includes('Adresse sélectionnée'));
-    if (!((await page.locator('#selection').innerText()).includes('Alpha détenus'))) throw new Error('Cluster member should open its address detail');
+    const holderDetail = await page.locator('#selection').innerText();
+    if (!holderDetail.includes('Alpha détenus')) throw new Error('Cluster member should open its address detail');
+    if (!holderDetail.includes('Part verrouillée estimée') || !holderDetail.includes('50 %')) throw new Error('Holder detail should show the locked Alpha percentage');
+    if (!holderDetail.includes('20 α')) throw new Error('Holder detail should show the locked Alpha amount');
   }
   await page.locator('#back-ranking').click();
   if (!(await page.locator('#holder-list').isVisible())) throw new Error('Per-subnet holder ranking should return when the user requests it');
