@@ -146,7 +146,7 @@ function layout(){
  }
  for(const n of nodes)if(!n.group){n.homeX=n.x;n.homeY=n.y;}
  resize();
- window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,transform:{...transform},edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id,group:n.groupKey,dragging:!!n.dragging}))});
+ window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,transform:{...transform},edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id,group:n.groupKey,dragging:!!n.dragging,hasLock:!!n.lock,lockStatus:n.lockStatus}))});
 }
 let introFrame=0;
 function startIntroAnimation(){
@@ -447,7 +447,7 @@ function rebuildDetail(){
  layout();startIntroAnimation();draw();renderList();
  const activeEdgeSnapshot=edges.slice();
  const debugLayout=window.__bittenMapsDebug;
- window.__bittenMapsDebug=()=>{const base=debugLayout?.()||{};return {...base,edges:activeEdgeSnapshot.length,allEdges:detailState?.allEdges.length||0,showTaoLinks,relations:activeEdgeSnapshot.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id}))};};
+ window.__bittenMapsDebug=()=>{const base=debugLayout?.()||{};return {...base,edges:activeEdgeSnapshot.length,allEdges:detailState?.allEdges.length||0,showTaoLinks,relations:activeEdgeSnapshot.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id,hasLock:!!n.lock,lockStatus:n.lockStatus}))};};
  const clusterCount=new Set(components.values()).size;
  const source=td?.source==='taoswap'?'TaoSwap':'source de secours';
  const coverage=td?.coverage?.tao?.scope==='cumulative_since_observed_start'?'cumulative depuis le début observé, pas depuis la genèse':'fenêtre de collecte disponible';
