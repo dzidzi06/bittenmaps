@@ -50,14 +50,8 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(180);
   const initialMap = await page.evaluate(() => window.__bittenMapsDebug?.());
   if (!initialMap || initialMap.nodes.length !== 5) throw new Error('Alpha-first map should contain the five current holders only');
-  const hoverTarget = initialMap.nodes.find(n => n.address);
-  const hoverPoint = await page.evaluate(address => {
-    const c=document.querySelector('#map'), n=window.__bittenMapsDebug().nodes.find(x=>x.address===address), r=c.getBoundingClientRect(), d=window.__bittenMapsDebug();
-    return {x:n.x*d.transform.k+d.transform.x+r.left,y:n.y*d.transform.k+d.transform.y+r.top};
-  }, hoverTarget.address);
-  await page.mouse.move(hoverPoint.x, hoverPoint.y);
-  await page.locator('#map-tooltip').waitFor({state:'visible',timeout:3000});
-  if (!(await page.locator('#map-tooltip').textContent()).includes(hoverTarget.address.slice(0,10))) throw new Error('Hover tooltip should identify the selected holder');
+  if (await page.locator('#map-tooltip').count()) throw new Error('Map hover tooltip must not exist');
+  if (await page.locator('[data-hover-preview], .hover-preview').count()) throw new Error('Map hover preview elements must not exist');
   if (initialMap.edges !== 2) throw new Error('Alpha-first map should draw only the two Alpha relations: '+initialMap.edges);
   if (initialMap.nodes.some(n => n.address === taoOnlyCounterparty)) throw new Error('TAO-only counterparty should stay out of the default Alpha map');
   if (initialMap.relations.filter(e => e.assets.includes('alpha')).length !== 2) throw new Error('Alpha relation count is incorrect');
