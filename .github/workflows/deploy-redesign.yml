@@ -10,10 +10,12 @@ on:
       - "wrangler.jsonc"
       - "worker.js"
       - "tests/**"
-      - ".github/workflows/deploy-redesign.yml"
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: bittenmaps-test-deploy
+  cancel-in-progress: false
 jobs:
   deploy-test:
     runs-on: ubuntu-latest
