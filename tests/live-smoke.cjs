@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
       if (!hotkeyEntries.length || !hotkeyEntries.some(lock => Number(lock.locked_alpha) > 0)) {
         throw new Error('Conviction API must map coldkey lock records to holder hotkeys');
       }
-      const visibleLocks = await page.evaluate(() => (window.__bittenMapsDebug?.()?.nodes || []).filter(node => node.lock && node.lockStatus !== 'unavailable').length);
+      const visibleLocks = await page.evaluate(() => (window.__bittenMapsDebug?.()?.nodes || []).filter(node => node.hasLock && node.lockStatus !== 'unavailable').length);
       if (visibleLocks < 1) throw new Error('Subnet 17 map did not apply TaoSwap lock data to any visible bubble');
     }
     const fullLoadMs = Date.now() - startedAt;
