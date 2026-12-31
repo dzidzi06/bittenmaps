@@ -40,6 +40,7 @@ const $=id=>document.getElementById(id),select=$('subnet'),canvas=$('map'),ctx=c
 const fmt=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}),fmtInt=new Intl.NumberFormat('fr-FR'),short=n=>new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2}).format(Number(n)||0);
 let indexData=null,subnets=new Map(),mode='global',requestId=0,nodes=[],edges=[],components=new Map(),componentSizes=new Map(),colors=new Map(),selected=null,transform={x:0,y:0,k:1},viewport={w:1000,h:760,dpr:1},gesture=null,pointers=new Map(),walletCache=new Map(),detailState=null,showTaoLinks=false,layoutGroups=[],identityByAddress=new Map(),identityAccessMap={},metagraphCache=new Map(),metagraphRolesCache=new Map();
 let clusterTradeHotkeyCache=new Map(),clusterTradeStateCache=new Map(),tradeRequestQueue=Promise.resolve(),lastTradeRequestAt=0,activeClusterKey=null,activeClusterNode=null;
+let walletTradeStateCache=new Map();
 let alphaPriceMap=new Map(),alphaPricePromise=null,alphaPriceUpdated=0;
 const clusterColor=i=>'hsl('+((i*137.508+174)%360)+' 66% '+(58+(i%2)*4)+'%)';
 // Prix spot TAO par Alpha lus en une requête groupée TaoSwap, conservés en mémoire 5 minutes.
@@ -404,6 +405,59 @@ function renderClusterTradePanel(state){
  '</section>';
 }
 
+
+function renderWalletTradePanel(state){
+ const selectedWindow=state?.window||'30j';
+ const cutoff=Date.now()-(CLUSTER_TRADE_WINDOWS[selectedWindow]||CLUSTER_TRADE_WINDOWS['30j']);
+ const rows=(state?.trades||[]).filter(row=>Date.parse(row.timestamp)>=cutoff);
+ const buys=rows.filter(row=>row.side==='buy'),sells=rows.filter(row=>row.side==='sell');
+ const total=(list,field)=>list.reduce((sum,row)=>sum+Math.max(0,Number(row[field])||0),0);
+ const buyTao=total(buys,'tao_rao')/1e9,sellTao=total(sells,'tao_rao')/1e9;
+ const buyAlpha=total(buys,'alpha')/1e9,sellAlpha=total(sells,'alpha')/1e9;
+ const last=list=>list.length?new Date(Math.max(...list.map(row=>Date.parse(row.timestamp)))).toLocaleString('fr-FR'):'Aucune';
+ const tao=value=>fmt.format(value)+' τ',alpha=value=>fmt.format(value)+' α';
+ let statusText='Données TaoSwap · opérations réussies add/remove contre le pool. Les transferts sont exclus.';
+ let statusClass='cluster-trade-status';
+ if(state?.status==='loading')statusText='Analyse de cette adresse…';
+ else if(state?.status==='error'){statusText='Données TaoSwap indisponibles pour cette adresse. Réessaie plus tard.';statusClass+=' error';}
+ else if(state?.truncated){statusText='Historique partiel : la pagination TaoSwap a atteint sa limite. Les compteurs couvrent uniquement les opérations récupérées.';statusClass+=' partial';}
+ const filters=[['24h','24 h'],['7j','7 jours'],['30j','30 jours'],['120j','120 jours']].map(([value,label])=>'<button type="button" data-wallet-trade-window="'+value+'" class="'+(selectedWindow===value?'active':'')+'">'+label+'</button>').join('');
+ return '<section class="cluster-trade-panel" id="wallet-trade-panel">'+
+  '<div class="cluster-trade-head"><b>Achats / ventes de cette adresse</b><span class="cluster-trade-source">TaoSwap · '+(selectedWindow==='24h'?'24 h':selectedWindow==='7j'?'7 jours':selectedWindow==='30j'?'30 jours':'120 jours')+'</span></div>'+
+  '<div class="cluster-trade-filters">'+filters+'</div>'+
+  '<div class="cluster-trade-grid">'+
+   '<div class="cluster-trade-card buy"><div class="cluster-trade-label">ACHATS</div><div class="cluster-trade-count">'+(state?.status==='loading'?'—':fmtInt.format(buys.length))+'</div><div>Volume : '+(state?.status==='loading'?'—':tao(buyTao))+'</div><div>Alpha acquis : '+(state?.status==='loading'?'—':alpha(buyAlpha))+'</div><small>Dernier achat : '+(state?.status==='loading'?'—':last(buys))+'</small></div>'+
+   '<div class="cluster-trade-card sell"><div class="cluster-trade-label">VENTES</div><div class="cluster-trade-count">'+(state?.status==='loading'?'—':fmtInt.format(sells.length))+'</div><div>Volume : '+(state?.status==='loading'?'—':tao(sellTao))+'</div><div>Alpha vendu : '+(state?.status==='loading'?'—':alpha(sellAlpha))+'</div><small>Dernière vente : '+(state?.status==='loading'?'—':last(sells))+'</small></div>'+
+  '</div>'+
+  '<div class="cluster-trade-net">Flux net TAO (ventes − achats) : <b>'+(state?.status==='loading'?'—':tao(sellTao-buyTao))+'</b></div>'+
+  '<div class="'+statusClass+'">'+statusText+'</div></section>';
+}
+function ensureWalletTradeState(address,netuid){
+ const key=String(netuid)+':'+address,previous=walletTradeStateCache.get(key);
+ if(previous&&(previous.status==='loading'||previous.expiresAt>Date.now()))return {key,state:previous};
+ const state={status:'loading',trades:[],window:previous?.window||'30j',expiresAt:0,truncated:false};
+ walletTradeStateCache.set(key,state);
+ fetchClusterTradesForHotkey(netuid,address).then(result=>{
+  state.trades=result.rows;state.truncated=result.truncated;state.status='ready';state.expiresAt=Date.now()+CLUSTER_TRADE_TTL_MS;
+  if(selected===address&&Number(detailState?.subnet?.netuid)===Number(netuid)){
+   const panel=$('wallet-trade-panel');if(panel){panel.outerHTML=renderWalletTradePanel(state);bindWalletTradeFilters(address,netuid,key);}
+  }
+ }).catch(error=>{
+  state.status='error';state.error=error?.message||String(error);state.expiresAt=Date.now()+30000;
+  if(selected===address&&Number(detailState?.subnet?.netuid)===Number(netuid)){
+   const panel=$('wallet-trade-panel');if(panel){panel.outerHTML=renderWalletTradePanel(state);bindWalletTradeFilters(address,netuid,key);}
+  }
+ });
+ return {key,state};
+}
+function bindWalletTradeFilters(address,netuid,key){
+ $('selection').querySelectorAll('[data-wallet-trade-window]').forEach(button=>button.addEventListener('click',()=>{
+  const state=walletTradeStateCache.get(key);if(!state)return;
+  state.window=button.dataset.walletTradeWindow;
+  const panel=$('wallet-trade-panel');if(panel){panel.outerHTML=renderWalletTradePanel(state);bindWalletTradeFilters(address,netuid,key);}
+ }));
+}
+
 function selectedDetails(n){
  activeClusterKey=null;activeClusterNode=null;
  $('side').classList.add('open','has-selection');
@@ -465,7 +519,9 @@ function selectedDetails(n){
   '<div class="selected-wallet-label">'+(h.is_owner?'Owner du subnet':h.kind==='transfer_only'||h.kind==='unknown_counterparty'?'Adresse intermédiaire observée':'Adresse sélectionnée')+'</div>'+
   (name?'<div class="identity-name">'+escapeHtml(name)+'</div>':'')+
   '<div class="address selected-address">'+escapeHtml(h.address||n.address||'')+'</div>'+
+  renderWalletTradePanel(ensureWalletTradeState(n.address,detailState?.subnet?.netuid).state)+
   '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(balances.alphaOk?fmt.format(balances.alpha)+' α':n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b><small class="alpha-tao-value">'+alphaValueLabel(detailState?.subnet?.netuid,balances.alphaOk?balances.alpha:n.stake)+'</small></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Verrouillage Conviction</small><b>'+(lockStatusLabel(n.lockStatus))+'</b></div><div class="detail-stat"><small>Alpha verrouillés</small><b>'+(lock?fmt.format(lockedAlpha)+' α':convictionVerified?'0 α':'—')+'</b></div><div class="detail-stat"><small>Alpha disponibles estimés</small><b>'+(convictionVerified?fmt.format(Math.max(0,Number(n.stake||0)-lockedAlpha))+' α':'—')+'</b></div><div class="detail-stat"><small>Part verrouillée estimée</small><b>'+(lock&&Number(n.stake)>0?fmt.format(lockedPercent)+' %':convictionVerified&&Number(n.stake)>0?'0 %':'—')+'</b></div><div class="detail-stat"><small>TAO libres</small><b>'+(balances.nativeOk?fmt.format(balances.freeTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO réservés</small><b>'+(balances.nativeOk?fmt.format(balances.reservedTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO stakés Root</small><b>'+(balances.rootOk?fmt.format(balances.rootTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>Total TAO (hors valeur Alpha)</small><b>'+(balances.taoTotalOk?fmt.format(balances.taoTotal)+' τ':'Non disponible')+'</b></div></div>';
+ bindWalletTradeFilters(n.address,detailState?.subnet?.netuid,String(detailState?.subnet?.netuid)+':'+n.address);
  if(n.group&&n.group.members.filter(x=>x.address).length>1){const clusterButton=document.createElement('button');clusterButton.type='button';clusterButton.className='cluster-open-button';clusterButton.textContent='Voir la fiche du cluster ('+n.group.members.filter(x=>x.address).length+' adresses)';clusterButton.addEventListener('click',()=>selectedClusterDetails(n));$('selection').append(clusterButton);}
  draw();
  document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));
