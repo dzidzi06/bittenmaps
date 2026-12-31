@@ -59,11 +59,12 @@ const { chromium } = require('playwright');
   });
 
   await page.goto('http://127.0.0.1:8765/', { waitUntil: 'networkidle' });
+  await page.locator('#tab-detail').click();
+  await page.locator('#toggle-panel').click();
   await page.locator('#show-general-holders').click();
   await page.waitForFunction(() => document.querySelector('#holder-list .holder-row')?.innerText.includes('SN1 40 α'));
   if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('≈ 10 τ')) throw new Error('General holder ranking must show each subnet position value in TAO');
   await page.locator('#show-subnet-holders').click();
-  await page.locator('#tab-detail').click();
   await page.locator('#subnet').selectOption('1');
   await page.waitForFunction(() => document.querySelector('#info')?.textContent.includes('5 détenteurs recensés'));
   await page.waitForFunction(() => document.querySelectorAll('#holder-list .holder-row').length === 5);
