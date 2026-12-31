@@ -79,29 +79,31 @@ class HolderSerializationTests(unittest.TestCase):
         self.assertEqual(summary["count"], 1)
         self.assertEqual(summary["total_stake"], 10.0)
 class WorkflowConfigurationTests(unittest.TestCase):
-    def test_collection_runs_daily_and_has_manual_trigger(self):
-        workflow = Path(".github/workflows/collect.yml").read_text(encoding="utf-8")
-        self.assertIn('schedule:', workflow)
-        self.assertIn('cron: "17 5 * * *"', workflow)
-        self.assertIn("workflow_dispatch:", workflow)
+    def test_balance_collection_is_scoped_to_test_branch(self):
+        workflow = Path(".github/workflows/collect-redesign.yml").read_text(encoding="utf-8")
+        self.assertIn('branches: ["bittenmaps-redesign"]', workflow)
+        self.assertIn("git fetch origin bittenmaps-redesign", workflow)
+        self.assertIn("git push origin HEAD:refs/heads/bittenmaps-redesign", workflow)
+        self.assertNotIn("refs/heads/main", workflow)
 
-    def test_collection_does_not_deploy_twice(self):
-        workflow = Path(".github/workflows/collect.yml").read_text(encoding="utf-8")
-        self.assertNotIn("wrangler", workflow)
-        self.assertNotIn("CLOUDFLARE_API_TOKEN", workflow)
+    def test_transfer_collection_deploys_test_only_after_publishing(self):
+        workflow = Path(".github/workflows/collect-alpha-test.yml").read_text(encoding="utf-8")
+        self.assertIn('branches: ["bittenmaps-redesign"]', workflow)
+        self.assertIn("git push origin HEAD:bittenmaps-redesign", workflow)
+        self.assertIn("deploy-redesign.yml/dispatches", workflow)
+        self.assertIn('"ref":"bittenmaps-redesign"', workflow)
 
-    def test_collection_rebases_generated_data_onto_latest_main_safely(self):
-        workflow = Path(".github/workflows/collect.yml").read_text(encoding="utf-8")
-        self.assertIn("git fetch origin main", workflow)
-        self.assertIn("git reset --mixed origin/main", workflow)
-        self.assertIn("for attempt in 1 2 3", workflow)
-        self.assertIn("git push origin HEAD:main", workflow)
-        self.assertNotIn("git pull --rebase", workflow)
+    def test_conviction_collection_is_scoped_to_test_branch(self):
+        workflow = Path(".github/workflows/collect-conviction-taoswap.yml").read_text(encoding="utf-8")
+        self.assertIn('branches: ["bittenmaps-redesign"]', workflow)
+        self.assertIn("git push origin HEAD:refs/heads/bittenmaps-redesign", workflow)
+        self.assertIn("public/data/conviction-locks.json", workflow)
 
-    def test_production_deploy_fails_when_credentials_are_missing(self):
-        workflow = Path(".github/workflows/deploy.yml").read_text(encoding="utf-8")
-        self.assertIn("Cloudflare deployment credentials are missing", workflow)
-        self.assertIn("exit 1", workflow)
+    def test_deployment_targets_only_the_test_worker(self):
+        workflow = Path(".github/workflows/deploy-redesign.yml").read_text(encoding="utf-8")
+        self.assertIn("bittenmaps-redesign-test", workflow)
+        self.assertNotIn("wrangler@4 deploy --name bittenmaps\\n", workflow)
+        self.assertIn("BITTENMAPS_TEST_URL", workflow)
 
 
 
