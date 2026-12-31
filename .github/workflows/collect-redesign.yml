@@ -5,8 +5,6 @@ on:
     paths:
       - "collect.py"
       - "collect_balances.py"
-      - ".github/workflows/collect-redesign.yml"
-      - "tests/**"
 permissions:
   contents: write
 concurrency:
@@ -58,16 +56,11 @@ jobs:
               if status == "verified":
                   verified += 1
                   continue
-              # collect.py applies the global >=90% subnet coverage gate.
-              # Individual subnets outside the 95-105% tolerance are retained
-              # only as explicitly rejected/empty snapshots and must never be
-              # represented as verified holdings in the UI.
               if status == "rejected":
                   quarantined += 1
                   if item.get("accounts"):
                       raise SystemExit(f"Rejected Alpha snapshot contains published accounts: {path.name}")
                   continue
-              # No observed pool is unknown, not a verified zero.
               if status == "no_expected_alpha" and float(coverage.get("expected_alpha", 0)) == 0 and not item.get("accounts"):
                   no_pool += 1
                   continue
