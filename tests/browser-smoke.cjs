@@ -39,7 +39,7 @@ const { chromium } = require('playwright');
     { block: 187, timestamp: new Date(now - 4 * 60 * 60 * 1000).toISOString(), extrinsic_id: 5, extrinsic_idx: 5, success: true, side: 'buy', netuid: 1, hotkey: addresses[0], tao_rao: '9000000000', alpha: '40000000000', operation: 'transfer' },
     { block: 186, timestamp: new Date(now - 5 * 60 * 60 * 1000).toISOString(), extrinsic_id: 6, extrinsic_idx: 6, success: false, side: 'sell', netuid: 1, hotkey: addresses[1], tao_rao: '7000000000', alpha: '20000000000', operation: 'remove' }
   ];
-  await page.route('https://api.taoswap.org/v2/subnets/', route => route.fulfill({ json: { results: [{ netuid: 1, price: 0.25 }] } }));
+  await page.route('https://api.taoswap.org/v2/subnets/', route => route.fulfill({ json: { results: [{ id: 1, price: 0.25 }] } }));
   await page.route('https://api.taoswap.org/identities/**', route => route.fulfill({ json: { results: {}, access_map: {} } }));
   await page.route('https://api.taoswap.org/trades/**', route => {
     const url = new URL(route.request().url());
