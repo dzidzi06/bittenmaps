@@ -5,7 +5,6 @@ on:
     branches: ["bittenmaps-redesign"]
     paths:
       - "public/**"
-      - "collect_balances.py"
       - "collect.py"
       - "collect_conviction_taoswap.py"
       - "collect_transfers_taoswap.py"
@@ -34,7 +33,7 @@ jobs:
         run: pip install 'requests>=2.31,<3'
       - name: Run data collector tests
         run: |
-          python -m py_compile collect.py collect_balances.py collect_conviction_taoswap.py collect_transfers_taoswap.py
+          python -m py_compile collect.py collect_conviction_taoswap.py collect_transfers_taoswap.py
           python -m unittest discover -s tests -v
       - name: Validate inline JavaScript
         run: |
@@ -46,7 +45,7 @@ jobs:
           if len(scripts) != 1:
               raise SystemExit(f"Expected one inline script, got {len(scripts)}")
           Path("/tmp/bittenmaps.js").write_text(scripts[0], encoding="utf-8")
-          if re.search(r"#map\s*\{[^}]*border-radius\s*:\s*50%", html):
+          if re.search(r"#map\\s*\\{[^}]*border-radius\\s*:\\s*50%", html):
               raise SystemExit("Circular map styling is forbidden")
           for required in ("holder-list", "selection", "zoom-in", "zoom-reset", "clusterize"):
               if required not in html:
