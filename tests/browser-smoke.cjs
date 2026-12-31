@@ -70,6 +70,8 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.querySelectorAll('#holder-list .holder-row').length === 5);
   await page.waitForFunction(() => document.querySelector('#holder-list .holder-row .holder-amount small')?.textContent.includes('10'));
   if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('10')) throw new Error('Subnet holder list should show estimated TAO value beside Alpha');
+  await page.locator('#toggle-panel').click();
+  await page.waitForFunction(() => !document.querySelector('#side')?.classList.contains('open'));
 
   await page.waitForTimeout(180);
   const initialMap = await page.evaluate(() => window.__bittenMapsDebug?.());
