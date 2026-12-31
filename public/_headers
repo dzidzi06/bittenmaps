@@ -1,8 +1,8 @@
 /index.html
-  Cache-Control: public, max-age=86400, s-maxage=86400
+  Cache-Control: no-cache, max-age=0, must-revalidate
 
 /data/*
-  Cache-Control: public, max-age=86400, s-maxage=86400
+  Cache-Control: public, max-age=300, s-maxage=300, stale-while-revalidate=60
 
 /data/transfers/index.json
-  Cache-Control: public, max-age=86400, s-maxage=86400
+  Cache-Control: no-cache, max-age=0, s-maxage=0, must-revalidate
