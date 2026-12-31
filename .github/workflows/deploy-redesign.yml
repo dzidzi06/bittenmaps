@@ -1,3 +1,4 @@
+# TEST deployment workflow; this update intentionally redeploys the latest validated TEST snapshot.
 name: Deploy BittenMaps redesign TEST
 on:
   push:
@@ -111,4 +112,3 @@ jobs:
         env:
           BITTENMAPS_TEST_URL: https://bittenmaps-redesign-test.belgasmiramzi.workers.dev
         run: node tests/live-smoke.cjs
-
