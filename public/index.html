@@ -532,30 +532,60 @@ canvas.addEventListener('pointerdown',e=>{const p=point(e);pointers.set(e.pointe
 function distance(){const a=[...pointers.values()];return a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):1;}
 canvas.addEventListener('pointermove',e=>{const p=point(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,p);if(pointers.size>1&&gesture?.type==='pinch'){const a=[...pointers.values()],cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2,k=Math.max(.35,Math.min(7,gesture.scale*distance()/gesture.startDistance));transform.k=k;transform.x=cx-gesture.wx*k;transform.y=cy-gesture.wy*k;draw();return;}if(!gesture)return;const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;if(gesture.type==='pan'){transform.x+=dx;transform.y+=dy;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>6;}else if(gesture.type==='node'){const mx=dx/transform.k,my=dy/transform.k;gesture.node.x+=mx;gesture.node.y+=my;}else if(gesture.type==='cluster'){const mx=dx/transform.k,my=dy/transform.k;for(const member of gesture.group.members){member.x+=mx;member.y+=my;member.homeX+=mx;member.homeY+=my;}gesture.group.cx+=mx;gesture.group.cy+=my;gesture.moved||=Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>8;}gesture.last=p;draw();});
 function selectedClusterDetails(n){
- const clusterId=n.group?.id||n.groupKey||n.id;
- const members=(n.group?.members||nodes.filter(x=>x.address&&x.id===clusterId)).filter(x=>x.address).sort((a,b)=>(b.stake||0)-(a.stake||0));
+ const members=(n.group?.members||[]).filter(x=>x.address).sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0));
  if(members.length<2){selectedDetails(n);return;}
  const addresses=new Set(members.map(x=>x.address));
- const clusterEdges=(detailState?.td?.edges||[]).filter(e=>e.from&&e.to&&(addresses.has(e.from)||addresses.has(e.to)));
+ const allEdges=(detailState?.allEdges||detailState?.td?.edges||[]).filter(e=>e.from&&e.to);
+ const clusterEdges=allEdges.filter(e=>addresses.has(e.from)||addresses.has(e.to));
  const internal=clusterEdges.filter(e=>addresses.has(e.from)&&addresses.has(e.to));
  const inbound=clusterEdges.filter(e=>!addresses.has(e.from)&&addresses.has(e.to));
  const outbound=clusterEdges.filter(e=>addresses.has(e.from)&&!addresses.has(e.to));
  const transferCount=list=>list.reduce((sum,e)=>sum+(Number(e.transfer_count)||1),0);
  const alpha=members.reduce((sum,x)=>sum+(Number(x.stake)||0),0);
  const share=members.reduce((sum,x)=>sum+(Number(x.share)||0),0);
+ const concentration=(count)=>alpha>0?members.slice(0,count).reduce((sum,x)=>sum+(Number(x.stake)||0),0)/alpha*100:null;
+ const top1=concentration(1),top5=concentration(5),top10=concentration(10);
+ const alphaRao=internal.reduce((sum,e)=>sum+(Number(e.amounts_rao?.alpha)||0),0);
+ const taoRao=internal.reduce((sum,e)=>sum+(Number(e.amounts_rao?.tao)||0),0);
+ const eventTimes=internal.flatMap(e=>[e.first_time,e.last_time,e.time]).filter(v=>v&&Number.isFinite(Date.parse(v))).map(v=>Date.parse(v));
+ const firstActivity=eventTimes.length?new Date(Math.min(...eventTimes)).toLocaleString('fr-FR'):'Non disponible';
+ const lastActivity=eventTimes.length?new Date(Math.max(...eventTimes)).toLocaleString('fr-FR'):'Non disponible';
  const lockKnown=detailState?.convictionSnapshot?.snapshot_complete===true;
  const locked=members.reduce((sum,x)=>sum+(Number(x.lock?.locked_alpha)||0),0);
- const perpetual=members.reduce((sum,x)=>sum+(Number(x.lock?.perpetual_alpha)||((Array.isArray(x.lock?.locks)?x.lock.locks.filter(v=>v.perpetual===true).reduce((a,v)=>a+(Number(v.amount_locked)||0),0):0))),0);
- const temporary=members.reduce((sum,x)=>sum+(Number(x.lock?.decaying_alpha)||((Array.isArray(x.lock?.locks)?x.lock.locks.filter(v=>v.perpetual===false).reduce((a,v)=>a+(Number(v.amount_locked)||0),0):0))),0);
+ const perpetual=members.reduce((sum,x)=>sum+(Number(x.lock?.perpetual_alpha)||0),0);
+ const temporary=members.reduce((sum,x)=>sum+(Number(x.lock?.decaying_alpha)||0),0);
  const memberRows=members.map((x,i)=>{
   const label=x.name||identityByAddress.get(identityAccessMap[x.address]||x.address)?.name||x.address;
-  return '<button type="button" class="cluster-member holder-row" data-address="'+escapeHtml(x.address)+'"><span class="holder-rank">'+(i+1)+'.</span><span class="cluster-member-main"><b class="cluster-member-name">'+escapeHtml(label)+'</b><span class="address">'+escapeHtml(x.address)+'</span><small class="holder-meta">'+fmt.format(x.stake||0)+' α · '+lockStatusLabel(x.lockStatus)+'</small></span><b class="holder-amount">'+fmt.format(x.share||0)+' %</b></button>';
+  return '<button type="button" class="cluster-member holder-row" data-address="'+escapeHtml(x.address)+'"><span class="holder-rank">'+(i+1)+'.</span><span class="cluster-member-main"><b class="cluster-member-name">'+escapeHtml(label)+'</b><span class="address">'+escapeHtml(x.address)+'</span><small class="holder-meta">'+fmt.format(x.stake||0)+' α · '+fmt.format(x.share||0)+' % supply · '+lockStatusLabel(x.lockStatus)+'</small></span><b class="holder-amount">'+fmt.format(x.stake||0)+' α</b></button>';
  }).join('');
+ const stat=(label,value)=>'<div class="detail-stat"><small>'+label+'</small><b>'+value+'</b></div>';
  $('side').classList.add('open','has-selection');
  $('side-title').textContent='Fiche du cluster';
  $('back-ranking').classList.remove('hidden');
  selected=null;
- $('selection').innerHTML='<div class="selected-wallet-label">Cluster Alpha · subnet '+escapeHtml(String(detailState?.subnet?.netuid??'—'))+'</div><div class="detail-grid"><div class="detail-stat"><small>Adresses dans le cluster</small><b>'+fmtInt.format(members.length)+'</b></div><div class="detail-stat"><small>Alpha détenus recensés</small><b>'+fmt.format(alpha)+' α</b></div><div class="detail-stat"><small>Part cumulée de la supply</small><b>'+fmt.format(share)+' %</b></div><div class="detail-stat"><small>Transferts internes observés</small><b>'+fmtInt.format(transferCount(internal))+'</b></div><div class="detail-stat"><small>Relations entrantes</small><b>'+fmtInt.format(transferCount(inbound))+'</b></div><div class="detail-stat"><small>Relations sortantes</small><b>'+fmtInt.format(transferCount(outbound))+'</b></div><div class="detail-stat"><small>Alpha verrouillés Conviction</small><b>'+(lockKnown?fmt.format(locked)+' α':'Indisponible')+'</b></div><div class="detail-stat"><small>Locks perpétuels / temporaires</small><b>'+(lockKnown?fmt.format(perpetual)+' / '+fmt.format(temporary)+' α':'Indisponible')+'</b></div></div><small class="muted">Les relations affichées correspondent aux transferts observés dans les données disponibles. Elles ne prouvent pas une propriété commune. Les totaux portent sur les adresses actuellement présentes dans ce cluster.</small><section class="cluster-members"><b>Tous les holders du cluster · '+fmtInt.format(members.length)+'</b>'+memberRows+'</section>';
+ $('selection').innerHTML=
+  '<div class="selected-wallet-label">Synthèse du cluster Alpha · subnet '+escapeHtml(String(detailState?.subnet?.netuid??'—'))+'</div>'+
+  '<div class="detail-grid">'+
+  stat('Adresses dans le cluster',fmtInt.format(members.length))+
+  stat('Alpha détenus cumulés',fmt.format(alpha)+' α')+
+  stat('Part cumulée de la supply',fmt.format(share)+' %')+
+  stat('Stake moyen par adresse',fmt.format(alpha/members.length)+' α')+
+  stat('Concentration du 1er holder',top1===null?'Indisponible':fmt.format(top1)+' %')+
+  stat('Concentration du Top 5',top5===null?'Indisponible':fmt.format(top5)+' %')+
+  stat('Concentration du Top 10',top10===null?'Indisponible':fmt.format(top10)+' %')+
+  stat('Transferts internes observés',fmtInt.format(transferCount(internal)))+
+  stat('Relations entrantes',fmtInt.format(transferCount(inbound)))+
+  stat('Relations sortantes',fmtInt.format(transferCount(outbound)))+
+  stat('Alpha transférés en interne',alphaRao>0?fmt.format(alphaRao/1e9)+' α':'Non disponible')+
+  stat('TAO transférés en interne',taoRao>0?fmt.format(taoRao/1e9)+' τ':'Non disponible')+
+  stat('Première activité interne',firstActivity)+
+  stat('Dernière activité interne',lastActivity)+
+  stat('Alpha verrouillés Conviction',lockKnown?fmt.format(locked)+' α':'Indisponible')+
+  stat('Locks perpétuels',lockKnown?fmt.format(perpetual)+' α':'Indisponible')+
+  stat('Locks temporaires',lockKnown?fmt.format(temporary)+' α':'Indisponible')+
+  '</div>'+
+  '<small class="muted">Les indicateurs de transferts reposent sur les événements présents dans l’historique disponible. Les volumes sont affichés uniquement lorsque les montants sont fournis. Un cluster décrit des adresses reliées par des transferts observés ; il ne prouve pas une propriété commune.</small>'+
+  '<section class="cluster-members"><b>Classement des holders du cluster · '+fmtInt.format(members.length)+' adresses</b>'+memberRows+'</section>';
  $('selection').querySelectorAll('[data-address]').forEach(row=>row.addEventListener('click',()=>{const member=members.find(x=>x.address===row.dataset.address);if(member)selectedDetails(member);}));
  $('list-count').textContent=members.length+' adresses dans ce cluster';
 }
