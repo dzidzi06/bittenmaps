@@ -12,6 +12,7 @@ on:
       - "worker.js"
       - "tests/**"
       - "README.md"
+      - ".github/workflows/deploy-redesign.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,7 +46,7 @@ jobs:
           if len(scripts) != 1:
               raise SystemExit(f"Expected one inline script, got {len(scripts)}")
           Path("/tmp/bittenmaps.js").write_text(scripts[0], encoding="utf-8")
-          if re.search(r"#map\\s*\\{[^}]*border-radius\\s*:\\s*50%", html):
+          if re.search(r"#map\s*\{[^}]*border-radius\s*:\s*50%", html):
               raise SystemExit("Circular map styling is forbidden")
           for required in ("holder-list", "selection", "zoom-in", "zoom-reset", "clusterize"):
               if required not in html:
