@@ -753,11 +753,6 @@ function selectedClusterDetails(n){
  const share=members.reduce((sum,x)=>sum+(Number(x.share)||0),0);
  const concentration=(count)=>alpha>0?members.slice(0,count).reduce((sum,x)=>sum+(Number(x.stake)||0),0)/alpha*100:null;
  const top1=concentration(1),top5=concentration(5),top10=concentration(10);
- const alphaRao=internal.reduce((sum,e)=>sum+(Number(e.amounts_rao?.alpha)||0),0);
- const taoRao=internal.reduce((sum,e)=>sum+(Number(e.amounts_rao?.tao)||0),0);
- const eventTimes=internal.flatMap(e=>[e.first_time,e.last_time,e.time]).filter(v=>v&&Number.isFinite(Date.parse(v))).map(v=>Date.parse(v));
- const firstActivity=eventTimes.length?new Date(Math.min(...eventTimes)).toLocaleString('fr-FR'):'Non disponible';
- const lastActivity=eventTimes.length?new Date(Math.max(...eventTimes)).toLocaleString('fr-FR'):'Non disponible';
  const lockKnown=detailState?.convictionSnapshot?.snapshot_complete===true;
  const locked=members.reduce((sum,x)=>sum+(Number(x.lock?.locked_alpha)||0),0);
  const perpetual=members.reduce((sum,x)=>sum+(Number(x.lock?.perpetual_alpha)||0),0);
@@ -785,10 +780,6 @@ function selectedClusterDetails(n){
   stat('Transferts internes observés',fmtInt.format(transferCount(internal)))+
   stat('Relations entrantes',fmtInt.format(transferCount(inbound)))+
   stat('Relations sortantes',fmtInt.format(transferCount(outbound)))+
-  stat('Alpha transférés en interne',alphaRao>0?fmt.format(alphaRao/1e9)+' α':'Non disponible')+
-  stat('TAO transférés en interne',taoRao>0?fmt.format(taoRao/1e9)+' τ':'Non disponible')+
-  stat('Première activité interne',firstActivity)+
-  stat('Dernière activité interne',lastActivity)+
   stat('Alpha verrouillés Conviction',lockKnown?fmt.format(locked)+' α':'Indisponible')+
   stat('Locks perpétuels',lockKnown?fmt.format(perpetual)+' α':'Indisponible')+
   stat('Locks temporaires',lockKnown?fmt.format(temporary)+' α':'Indisponible')+
