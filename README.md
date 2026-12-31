@@ -51,11 +51,14 @@ Le snapshot des positions distingue le nombre total de détenteurs, les position
 | `.github/workflows/deploy-redesign.yml` | `bittenmaps-redesign` | Tests Python/JS, tests navigateur, déploiement et vérification du Worker TEST uniquement | Actif |
 | `.github/workflows/collect-redesign.yml` | `bittenmaps-redesign` | Collecte des positions Alpha et soldes TAO cohérents sur un même bloc | Actif |
 | `.github/workflows/collect-alpha-test.yml` | `bittenmaps-redesign` | Collecte de l'historique des transferts Alpha TaoSwap pour TEST | Actif |
-| `.github/workflows/collect-conviction-taoswap.yml` | `bittenmaps-redesign` | Collecte périodique des données Conviction TaoSwap pour TEST | Actif |
+| `.github/workflows/collect-conviction-taoswap.yml` | `bittenmaps-redesign` | Collecte Conviction TaoSwap pour TEST, déclenchable manuellement | Actif |
 | `.github/workflows/deploy.yml` | `main` | Déploiement du Worker officiel | Production, conservé hors de cette branche |
 | `.github/workflows/collect.yml` | `main` | Collecte planifiée de production | Production, conservé hors de cette branche |
 
 Les anciens outils de diagnostic TaoSwap liés à la branche de migration ne font pas partie du circuit actuel de TEST ou de production et sont retirés de cette branche. Les scripts de collecte historiques non supprimés restent en place tant que leur remplacement complet n'est pas démontré.
+
+
+Sur TEST, les collecteurs disposent d'un déclenchement manuel (`workflow_dispatch`) et de déclencheurs lors des modifications de leur code. Les événements planifiés GitHub Actions ne s'exécutent que depuis la branche par défaut du dépôt ; comme `main` reste la branche de production et n'est pas modifiée, aucune cadence automatique TEST n'est annoncée ici. Une planification périodique de TEST nécessitera un ordonnanceur externe autorisé.
 
 ### Tests locaux
 
