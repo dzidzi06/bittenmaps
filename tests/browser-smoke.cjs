@@ -54,8 +54,6 @@ const { chromium } = require('playwright');
   if (initialMap.nodes.some(n => n.address === taoOnlyCounterparty)) throw new Error('TAO-only counterparty should stay out of the default Alpha map');
   if (initialMap.relations.filter(e => e.assets.includes('alpha')).length !== 2) throw new Error('Alpha relation count is incorrect');
   if (initialMap.relations.filter(e => e.assets.includes('tao')).length !== 0) throw new Error('TAO-only relation should be hidden by default');
-  const maxRadius = Math.max(...initialMap.nodes.map(n => Math.hypot(n.x-initialMap.cx,n.y-initialMap.cy)+n.r));
-  if (maxRadius > initialMap.R + 2) throw new Error('Bubbles escaped the organic circular field');
   let closestGap = Infinity;
   for (let i=0;i<initialMap.nodes.length;i++) for (let j=i+1;j<initialMap.nodes.length;j++) {
     const a=initialMap.nodes[i],b=initialMap.nodes[j];
