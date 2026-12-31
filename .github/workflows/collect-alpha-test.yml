@@ -4,7 +4,6 @@ on:
     branches: ["bittenmaps-redesign"]
     paths:
       - "collect_transfers_taoswap.py"
-      - ".github/workflows/collect-alpha-test.yml"
   workflow_dispatch:
 permissions:
   contents: write
