@@ -4,8 +4,7 @@ on:
     branches: ["bittenmaps-redesign"]
     paths:
       - "collect_conviction_taoswap.py"
-  schedule:
-    - cron: "17 */8 * * *"
+  workflow_dispatch:
 permissions:
   contents: write
   actions: write
