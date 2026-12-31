@@ -85,6 +85,7 @@ class WorkflowConfigurationTests(unittest.TestCase):
         self.assertIn("git fetch origin bittenmaps-redesign", workflow)
         self.assertIn("git push origin HEAD:refs/heads/bittenmaps-redesign", workflow)
         self.assertIn("actions: write", workflow)
+        self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("deploy-redesign.yml/dispatches", workflow)
         self.assertNotIn("refs/heads/main", workflow)
         self.assertNotIn(".github/workflows/collect-redesign.yml", workflow)
@@ -102,7 +103,9 @@ class WorkflowConfigurationTests(unittest.TestCase):
         self.assertIn("git push origin HEAD:refs/heads/bittenmaps-redesign", workflow)
         self.assertIn("public/data/conviction-locks.json", workflow)
         self.assertIn("actions: write", workflow)
+        self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("deploy-redesign.yml/dispatches", workflow)
+        self.assertNotIn("schedule:", workflow)
         self.assertNotIn(".github/workflows/collect-conviction-taoswap.yml", workflow)
 
     def test_deployment_targets_only_the_test_worker(self):
