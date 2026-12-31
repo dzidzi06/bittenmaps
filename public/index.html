@@ -195,7 +195,7 @@ function startIntroAnimation(){
 function drawBubble(n){
  const external=n.kind==='unknown_counterparty',secondary=n.kind==='hidden_holder'||n.kind==='transfer_only',clustered=!n.id.startsWith('solo:');
  ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);ctx.fillStyle=clustered?n.fill:external?'#8795a8':n.fill;
- const dimmed=!!(hoveredNode?.groupKey&&n.groupKey!==hoveredNode.groupKey);ctx.globalAlpha=(clustered?.96:external?.38:secondary?.72:.96)*(dimmed?.2:1);ctx.fill();ctx.globalAlpha=1;
+ const dimmed=!!(hoveredNode?.groupKey&&n.groupKey!==hoveredNode.groupKey);ctx.globalAlpha=(clustered ? .96 : external ? .38 : secondary ? .72 : .96) * (dimmed ? .2 : 1);ctx.fill();ctx.globalAlpha=1;
  ctx.lineWidth=n.address===selected?3:external&&!clustered?.55:secondary&&!clustered?.85:1.2;
  ctx.strokeStyle=n.address===selected?'#fff':clustered?'rgba(255,255,255,.88)':external?'rgba(210,220,232,.5)':'#91a7c7';ctx.stroke();
  if((secondary||external)&&!clustered){ctx.beginPath();ctx.arc(n.x,n.y,n.r+(external?1.5:2.5),0,Math.PI*2);ctx.strokeStyle=external?'rgba(190,202,218,.55)':'rgba(190,202,218,.62)';ctx.lineWidth=external?.65:1;ctx.stroke();}
@@ -232,7 +232,7 @@ function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0
   const start=a.r+1,end=d-b.r-1;if(end<=start)continue;
   const x1=a.x+ux*start,y1=a.y+uy*start,x2=b.x-ux*end,y2=b.y-uy*end;
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
-  ctx.setLineDash([]);ctx.lineWidth=.75/transform.k;ctx.globalAlpha=hoveredNode&&hoveredNode.groupKey?(a.groupKey===hoveredNode.groupKey&&b.groupKey===hoveredNode.groupKey?.78:.035):.24;ctx.strokeStyle='#a9b8ca';ctx.stroke();
+  ctx.setLineDash([]);ctx.lineWidth=.75/transform.k;ctx.globalAlpha=hoveredNode&&hoveredNode.groupKey?((a.groupKey===hoveredNode.groupKey&&b.groupKey===hoveredNode.groupKey) ? .78 : .035):.24;ctx.strokeStyle='#a9b8ca';ctx.stroke();
   const t=.64,ax=a.x+dx*t,ay=a.y+dy*t,size=Math.max(2.2,3/transform.k);
   ctx.beginPath();ctx.moveTo(ax+ux*size,ay+uy*size);ctx.lineTo(ax-ux*size*.8+px*size*.72,ay-uy*size*.8+py*size*.72);ctx.lineTo(ax-ux*size*.8-px*size*.72,ay-uy*size*.8-py*size*.72);ctx.closePath();ctx.fillStyle='#c2cfdd';ctx.globalAlpha=.58;ctx.fill();
  }
