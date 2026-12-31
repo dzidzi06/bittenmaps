@@ -5,6 +5,7 @@ on:
     paths:
       - "collect.py"
       - "collect_balances.py"
+  workflow_dispatch:
 permissions:
   contents: write
   actions: write
