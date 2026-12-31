@@ -5,7 +5,6 @@ on:
     branches: ["bittenmaps-redesign"]
     paths:
       - "collect.py"
-      - "collect_balances.py"
       - ".github/workflows/collect-redesign.yml"
   workflow_dispatch:
 permissions:
@@ -38,9 +37,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Collect subnet Alpha and Root positions at one chain block
         run: timeout --signal=TERM --kill-after=30s 45m python -u collect.py
-      - name: Collect native TAO balances at the same verified chain block
-        run: timeout --signal=TERM --kill-after=30s 75m python -u collect_balances.py
-      - name: Validate coherent balance snapshots
+      - name: Validate Alpha and Root snapshots
         run: |
           python - <<'PY'
           import json
@@ -55,33 +52,22 @@ jobs:
           if not alpha_files:
               raise SystemExit("No subnet Alpha snapshots were generated")
           verified = 0
-          quarantined = 0
-          no_pool = 0
           for path in alpha_files:
               item = json.loads(path.read_text())
               if item.get("block_hash") != root_data.get("block_hash"):
                   raise SystemExit(f"Block mismatch in {path.name}")
-              coverage = item.get("coverage", {})
-              status = coverage.get("status")
+              status = item.get("coverage", {}).get("status")
               if status == "verified":
                   verified += 1
+              elif status == "rejected" and not item.get("accounts"):
                   continue
-              if status == "rejected":
-                  quarantined += 1
-                  if item.get("accounts"):
-                      raise SystemExit(f"Rejected Alpha snapshot contains published accounts: {path.name}")
+              elif status == "no_expected_alpha" and float(item.get("coverage", {}).get("expected_alpha", 0)) == 0 and not item.get("accounts"):
                   continue
-              if status == "no_expected_alpha" and float(coverage.get("expected_alpha", 0)) == 0 and not item.get("accounts"):
-                  no_pool += 1
-                  continue
-              raise SystemExit(f"Invalid Alpha coverage status in {path.name}: {status}")
+              else:
+                  raise SystemExit(f"Invalid Alpha coverage status in {path.name}: {status}")
           if verified == 0:
               raise SystemExit("No verified Alpha subnet snapshots were generated")
-          print(
-              f"Verified one block across {len(alpha_files)} Alpha files: "
-              f"{verified} verified, {quarantined} quarantined, {no_pool} without expected pool; "
-              f"Root and Alpha snapshots share block {root_data['block']}."
-          )
+          print(f"Verified Alpha and Root snapshots at block {root_data['block']}.")
           PY
       - name: Commit TEST snapshots to the TEST branch only
         shell: bash
