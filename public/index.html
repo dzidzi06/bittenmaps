@@ -759,4 +759,6 @@ $('subnet-search').addEventListener('keydown',e=>{if(e.key!=='Enter')return;cons
 resize();
 loadIdentities();
 json('/data/index.json').then(data=>{indexData=data;for(const s of data.subnets){subnets.set(Number(s.netuid),s);const o=new Option(s.netuid+' — '+s.name,s.netuid);if(s.quality==='rejected')o.disabled=true;select.add(o);}const usable=data.subnets.filter(s=>s.quality!=='rejected');$('stat-subnets').textContent=fmtInt.format(usable.length);$('stat-holders').textContent=fmtInt.format(usable.reduce((a,s)=>a+(Number(s.count)||0),0));$('stat-block').textContent=data.block?fmtInt.format(data.block):'—';$('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';$('footnote').textContent='Snapshot '+(data.version||'—')+' · '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+' · Bloc '+(data.block||'—')+'. Les clusters reflètent uniquement les transferts observés dans la couverture disponible ; ils ne prouvent pas une propriété commune.';const requested=location.hash.match(/^#subnet=(\d+)$/),initial=requested?Number(requested[1]):null;if(initial&&subnets.has(initial)){select.value=String(initial);setMode('detail');}else showGlobal();}).catch(e=>{$('info').textContent='Données indisponibles : '+e.message;});
-</script></body></html>
+</script><!-- TEST deploy validation marker -->
+</body>
+</html>
