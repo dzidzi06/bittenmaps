@@ -264,9 +264,9 @@ function selectedDetails(n){
  selected=n.address;
  const h=n.data;
  const name=n.name||identityByAddress.get(identityAccessMap[n.address]||n.address)?.name||'';
- const isCluster=false; // Une bulle ouvre d'abord sa fiche individuelle.
- const members=isCluster?nodes.filter(x=>x.address&&x.id===n.id&&x.address!==n.address).sort((a,b)=>b.stake-a.stake):[];
- const clusterNodes=isCluster?nodes.filter(x=>x.address&&x.id===n.id):[];
+ const clusterNodes=(n.group?.members||[]).filter(x=>x.address);
+ const isCluster=clusterNodes.length>1;
+ const members=isCluster?clusterNodes.filter(x=>x.address!==n.address).sort((a,b)=>b.stake-a.stake):[];
  const clusterAlpha=clusterNodes.reduce((sum,x)=>sum+(Number(x.stake)>0?Number(x.stake):0),0);
  const clusterShare=clusterNodes.reduce((sum,x)=>sum+(Number(x.share)>0?Number(x.share):0),0);
  const clusterAddresses=new Set(clusterNodes.map(x=>x.address));
