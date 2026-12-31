@@ -289,12 +289,17 @@ def main():
         for address in addresses:
             subnets_by_address[address].add(netuid)
 
-    previous={}; event_ids={}
+    previous={}; event_ids={}; previous_ledger={}
     for n in verified:
         try: previous[n]=json.loads((OUTPUT_ROOT/f"{n}.json").read_text(encoding="utf-8"))
         except (OSError,ValueError): previous[n]={}
         try: event_ids[n]=set(json.loads((OUTPUT_ROOT/"events"/f"{n}.json").read_text(encoding="utf-8")))
         except (OSError,ValueError): event_ids[n]=set()
+        try:
+            ledger_doc=json.loads((OUTPUT_ROOT/"ledger"/f"{n}.json").read_text(encoding="utf-8"))
+            previous_ledger[n]={item["identity"]:item for item in ledger_doc.get("events",[]) if item.get("identity")}
+        except (OSError,ValueError):
+            previous_ledger[n]={}
     previous_heads={n:int((previous[n].get("coverage") or {}).get("to_block") or 0) for n in verified}
     session = requests.Session()
     # Keep the global bounded feed for TAO transfers, then query Alpha
@@ -313,6 +318,7 @@ def main():
               f"from block {alpha_stats[netuid]['from_block'] or '—'} to {head}.", flush=True)
 
     edges = defaultdict(dict)
+    ledger = {n: dict(previous_ledger[n]) for n in verified}
     seen_transfers = set()
     tao_continuity={n:(not previous_heads[n] or stats["from_block"]<=previous_heads[n]+1) for n in verified}
     # Each subnet query spans the full requested block interval; a successful
@@ -348,6 +354,13 @@ def main():
                     relevant = True
                 if relevant:
                     add_edge(edges, netuid, transfer)
+                    if transfer["asset"] == "alpha":
+                        ledger[netuid][transfer["identity"]] = {
+                            "identity": transfer["identity"], "from": transfer["from"], "to": transfer["to"],
+                            "netuid": int(netuid), "amount_rao": transfer.get("amount_rao"),
+                            "block": transfer["block"], "time": transfer["time"],
+                            "call": str(leg.get("call") or row.get("call") or ""),
+                            "extrinsic_hash": row.get("hash"), "extrinsic_index": row.get("idx")}
 
     updated = datetime.now(timezone.utc).isoformat()
     (OUTPUT_ROOT / "events").mkdir(parents=True,exist_ok=True)
@@ -367,6 +380,16 @@ def main():
                          "continuity_verified":bool(oldcov.get("continuity_verified",not previous_heads[netuid])) and tao_continuity[netuid] and alpha_continuity[netuid]},
              "stats":{"extrinsics_scanned_latest_window":stats["rows"],"alpha_extrinsics_scanned":alpha_window["rows"],"cumulative_event_ids":len(event_ids[netuid]),"linked_pairs":len(records)},"edges":records}
         (OUTPUT_ROOT/f"{netuid}.json").write_text(json.dumps(doc,separators=(",",":"),ensure_ascii=False),encoding="utf-8")
+        ledger_rows=sorted(ledger[netuid].values(),key=lambda item:(int(item.get("block") or 0),int(item.get("extrinsic_index") or 0),item["identity"]))
+        ledger_doc={"version":1,"netuid":netuid,"source":"taoswap","updated":updated,
+                    "complete":True,"event_count":len(ledger_rows),
+                    "coverage":{"query_from_block":alpha_from_block,"to_block":head,
+                                "lookback_blocks":ALPHA_LOOKBACK_BLOCKS,
+                                "scope":"cumulative_since_first_successful_collection",
+                                "historical_start_verified":False},
+                    "events":ledger_rows}
+        (OUTPUT_ROOT/"ledger").mkdir(parents=True,exist_ok=True)
+        (OUTPUT_ROOT/"ledger"/f"{netuid}.json").write_text(json.dumps(ledger_doc,separators=(",",":"),ensure_ascii=False),encoding="utf-8")
         (OUTPUT_ROOT/"events"/f"{netuid}.json").write_text(json.dumps(sorted(event_ids[netuid]),separators=(",",":")),encoding="utf-8")
     oldmanifest={}
     try: oldmanifest=json.loads((OUTPUT_ROOT/"index.json").read_text(encoding="utf-8"))
