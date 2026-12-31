@@ -4,8 +4,8 @@ from collect_transfers_taoswap import normalized_transfer, transfer_legs, add_ed
 
 
 class TaoSwapNormalizationTests(unittest.TestCase):
-    def test_alpha_lookback_targets_180_days(self):
-        self.assertEqual(tao.ALPHA_LOOKBACK_BLOCKS, 1_300_000)
+    def test_alpha_lookback_targets_365_days(self):
+        self.assertEqual(tao.ALPHA_LOOKBACK_BLOCKS, 2_600_000)
 
     def test_tao_transfer(self):
         row = {"block": 10, "idx": 2, "hash": "0xabc", "timestamp": "t", "signer": "A",
