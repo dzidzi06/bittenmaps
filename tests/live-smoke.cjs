@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\D/g, '')) > 0, { timeout: 30000 });
   await page.locator('#tab-detail').click();
   const checked = [];
-  for (const netuid of [1, 64, 75]) {
+  for (const netuid of [1, 17, 64, 75]) {
     const startedAt = Date.now();
     await page.locator('#subnet').selectOption(String(netuid));
     await page.waitForFunction(() => Number(window.__bittenMapsDebug?.()?.nodes?.length || 0) > 0, { timeout: 30000 });
