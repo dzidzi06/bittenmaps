@@ -15,7 +15,7 @@ concurrency:
 jobs:
   collect-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 135
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +33,9 @@ jobs:
       - name: Collect subnet Alpha and Root positions at one chain block
         run: timeout --signal=TERM --kill-after=30s 45m python -u collect.py
       - name: Collect native TAO balances at the same chain block
-        run: timeout --signal=TERM --kill-after=30s 25m python -u collect_balances.py
+        env:
+          NATIVE_TAO_WORKERS: "2"
+        run: timeout --signal=TERM --kill-after=30s 75m python -u collect_balances.py
       - name: Validate coherent balance snapshots
         run: |
           python - <<'PY'
