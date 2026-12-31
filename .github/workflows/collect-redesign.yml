@@ -1,4 +1,5 @@
 name: Collect BittenMaps Alpha and Root TEST only
+# Re-run after collector workflow test correction.
 on:
   push:
     branches: ["bittenmaps-redesign"]
