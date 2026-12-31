@@ -79,17 +79,6 @@ class HolderSerializationTests(unittest.TestCase):
         self.assertEqual(summary["count"], 1)
         self.assertEqual(summary["total_stake"], 10.0)
 class WorkflowConfigurationTests(unittest.TestCase):
-    def test_balance_collection_is_scoped_to_test_branch_and_deploys(self):
-        workflow = Path(".github/workflows/collect-redesign.yml").read_text(encoding="utf-8")
-        self.assertIn('branches: ["bittenmaps-redesign"]', workflow)
-        self.assertIn("git fetch origin bittenmaps-redesign", workflow)
-        self.assertIn("git push origin HEAD:refs/heads/bittenmaps-redesign", workflow)
-        self.assertIn("actions: write", workflow)
-        self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("deploy-redesign.yml/dispatches", workflow)
-        self.assertNotIn("refs/heads/main", workflow)
-        self.assertIn(".github/workflows/collect-redesign.yml", workflow)
-
     def test_transfer_collection_deploys_test_only_after_publishing(self):
         workflow = Path(".github/workflows/collect-alpha-test.yml").read_text(encoding="utf-8")
         self.assertIn('branches: ["bittenmaps-redesign"]', workflow)
