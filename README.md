@@ -65,7 +65,7 @@ Sur TEST, les collecteurs disposent d'un déclenchement manuel (`workflow_dispat
 
 ```bash
 pip install "requests>=2.31,<3"
-python -m py_compile collect.py
+python -m py_compile collect.py collect_balances.py collect_conviction_taoswap.py collect_transfers_taoswap.py
 python -m unittest discover -s tests -v
 ```
 
