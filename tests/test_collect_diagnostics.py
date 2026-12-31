@@ -88,7 +88,7 @@ class WorkflowConfigurationTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("deploy-redesign.yml/dispatches", workflow)
         self.assertNotIn("refs/heads/main", workflow)
-        self.assertNotIn(".github/workflows/collect-redesign.yml", workflow)
+        self.assertIn(".github/workflows/collect-redesign.yml", workflow)
 
     def test_transfer_collection_deploys_test_only_after_publishing(self):
         workflow = Path(".github/workflows/collect-alpha-test.yml").read_text(encoding="utf-8")
