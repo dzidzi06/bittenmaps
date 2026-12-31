@@ -10,7 +10,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: bittenmaps-data-collection-test
+  group: bittenmaps-transfers-test
   cancel-in-progress: false
 jobs:
   collect-alpha-test:
