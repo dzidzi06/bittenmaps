@@ -39,7 +39,7 @@ const { chromium } = require('playwright');
     { block: 187, timestamp: new Date(now - 4 * 60 * 60 * 1000).toISOString(), extrinsic_id: 5, extrinsic_idx: 5, success: true, side: 'buy', netuid: 1, hotkey: addresses[0], tao_rao: '9000000000', alpha: '40000000000', operation: 'transfer' },
     { block: 186, timestamp: new Date(now - 5 * 60 * 60 * 1000).toISOString(), extrinsic_id: 6, extrinsic_idx: 6, success: false, side: 'sell', netuid: 1, hotkey: addresses[1], tao_rao: '7000000000', alpha: '20000000000', operation: 'remove' }
   ];
-  await page.route('https://api.taoswap.org/v2/subnets/', route => route.fulfill({ json: { results: [{ id: 1, price: 0.25 }] } }));
+  await page.route('**/v2/subnets/**', route => route.fulfill({ json: { results: [{ id: 1, price: 0.25 }] } }));
   await page.route('https://api.taoswap.org/identities/**', route => route.fulfill({ json: { results: {}, access_map: {} } }));
   await page.route('https://api.taoswap.org/trades/**', route => {
     const url = new URL(route.request().url());
@@ -117,7 +117,7 @@ const { chromium } = require('playwright');
   if (!(await page.locator('#side').isVisible())) throw new Error('Selecting an individual bubble should open the holder detail panel');
   let selectedDetails = await page.locator('#selection').innerText();
   if (!selectedDetails.includes('Adresse sélectionnée') || !selectedDetails.includes(selectedClusterAddress)) throw new Error('A bubble click must show the selected individual address first');
-  if (!selectedDetails.includes('10 τ')) throw new Error('Individual holder details should show estimated TAO value for Alpha');
+  for (const obsolete of ['TAO libres','TAO réservés','TAO stakés Root','Total TAO']) if (selectedDetails.includes(obsolete)) throw new Error('Individual holder sheet must not show removed TAO balance field: '+obsolete);
   for (const obsolete of ['Alpha transférés en interne','TAO transférés en interne','Première activité interne','Dernière activité interne']) if (selectedDetails.includes(obsolete)) throw new Error('Individual holder sheet must not show obsolete internal transfer field: '+obsolete);
   const openCluster = page.locator('#selection .cluster-open-button');
   if (!(await openCluster.isVisible())) throw new Error('Individual detail must provide an explicit button to open its cluster');
@@ -127,7 +127,7 @@ const { chromium } = require('playwright');
   if (!selectedDetails.includes('Alpha détenus recensés') || !selectedDetails.includes('Transferts internes observés')) throw new Error('Cluster sheet must show Alpha totals and observed internal transfers');
   for (const obsolete of ['Alpha transférés en interne','TAO transférés en interne','Première activité interne','Dernière activité interne']) if (selectedDetails.includes(obsolete)) throw Error('Cluster sheet must not show obsolete internal transfer field: '+obsolete);
   if (!selectedDetails.includes('Tous les holders du cluster')) throw new Error('Cluster sheet must show the full available holder list');
-  if (!selectedDetails.includes('Valeur estimée') && !selectedDetails.includes('≈')) throw new Error('Cluster sheet should show estimated TAO values beside member Alpha balances');
+  for (const obsolete of ['TAO libres','TAO réservés','TAO stakés Root','Total TAO']) if (selectedDetails.includes(obsolete)) throw new Error('Cluster sheet must not show removed TAO balance field: '+obsolete);
   await page.waitForFunction(() => document.querySelector('#cluster-trade-status')?.textContent.includes('opérations réussies') || document.querySelector('#cluster-trade-status')?.textContent.includes('adresses chargées'));
   selectedDetails = await page.locator('#selection').innerText();
   if (!selectedDetails.includes('Achats / ventes réels') || !selectedDetails.includes('ACHATS') || !selectedDetails.includes('VENTES')) throw new Error('Cluster sheet must show separate buy and sell statistics');
