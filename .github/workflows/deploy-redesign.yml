@@ -10,6 +10,7 @@ on:
       - "wrangler.jsonc"
       - "worker.js"
       - "tests/**"
+      - "README.md"
   workflow_dispatch:
 permissions:
   contents: read
