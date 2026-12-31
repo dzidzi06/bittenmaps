@@ -262,26 +262,6 @@ function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0
   ctx.beginPath();ctx.moveTo(ax+ux*size,ay+uy*size);ctx.lineTo(ax-ux*size*.8+px*size*.72,ay-uy*size*.8+py*size*.72);ctx.lineTo(ax-ux*size*.8-px*size*.72,ay-uy*size*.8-py*size*.72);ctx.closePath();ctx.fillStyle='#c2cfdd';ctx.globalAlpha=.58;ctx.fill();
  }
  ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
-function balanceAmount(address){
- const native=detailState?.nativeBalances?.accounts?.[address];
- const rootSnapshot=detailState?.rootBalances;
- const alphaSnapshot=detailState?.alphaBalances;
- const root=rootSnapshot?.accounts?.[address];
- const alpha=alphaSnapshot?.accounts?.[address];
- const nativeOk=!!native&&Number.isFinite(Number(native.free_rao))&&Number.isFinite(Number(native.reserved_rao));
- const rootOk=!!rootSnapshot&&(!Object.prototype.hasOwnProperty.call(rootSnapshot.accounts||{},address)||Number.isFinite(Number(root)));
- const alphaOk=!!alphaSnapshot&&(!Object.prototype.hasOwnProperty.call(alphaSnapshot.accounts||{},address)||Number.isFinite(Number(alpha)));
- const rootValue=rootOk?Number(root||0):null;
- const alphaValue=alphaOk?Number(alpha||0):null;
- return {
-  nativeOk,freeTao:nativeOk?Number(native.free_rao)/1e9:null,
-  reservedTao:nativeOk?Number(native.reserved_rao)/1e9:null,
-  rootOk,rootTao:rootValue,
-  taoTotalOk:nativeOk&&rootOk,
-  taoTotal:nativeOk&&rootOk?(Number(native.free_rao)+Number(native.reserved_rao))/1e9+rootValue:null,
-  alphaOk,alpha:alphaValue
- };
-}
 function lockStatusLabel(status){return status==='locked'?'Verrouillé':status==='partial'?'Partiellement verrouillé':status==='unlocked'?'Aucun verrou actif':'Indisponible';}
 
 const CLUSTER_TRADE_TTL_MS=5*60*1000;
@@ -502,19 +482,14 @@ function selectedDetails(n){
  const clusterTao=taoClusterRao/1e9;
  const memberRows=members.map(x=>{
   const memberName=x.name||identityByAddress.get(identityAccessMap[x.address]||x.address)?.name||'';
-  const memberBalance=balanceAmount(x.address);
-  const alphaAmount=memberBalance.alphaOk?memberBalance.alpha:Number(x.stake)||0;const alphaLabel=(memberBalance.alphaOk?fmt.format(memberBalance.alpha)+' α':'Alpha indisponible')+' · '+alphaValueLabel(detailState?.subnet?.netuid,alphaAmount);
-  const nativeLabel=memberBalance.nativeOk?'Libres '+fmt.format(memberBalance.freeTao)+' τ · réservés '+fmt.format(memberBalance.reservedTao)+' τ':'TAO natifs indisponibles';
-  const rootLabel=memberBalance.rootOk?'Root '+fmt.format(memberBalance.rootTao)+' τ':'Root indisponible';
-  const totalLabel=memberBalance.taoTotalOk?'Total '+fmt.format(memberBalance.taoTotal)+' τ':'Total TAO indisponible';
-  return '<div class="cluster-member"><div class="cluster-member-main">'+(memberName?'<b class="cluster-member-name">'+escapeHtml(memberName)+'</b>':'')+'<span class="address">'+escapeHtml(x.address)+'</span></div><div class="cluster-member-stats"><b>'+alphaLabel+'</b><small>'+(memberBalance.alphaOk?fmt.format(x.share||0)+' % supply':'Part supply indisponible')+'</small><small>'+nativeLabel+'</small><small>'+rootLabel+'</small><small>'+totalLabel+'</small></div></div>';
+undefined
  }).join('');
  $('selection').innerHTML=
   '<div class="selected-wallet-label">'+(h.is_owner?'Owner du subnet':h.kind==='transfer_only'||h.kind==='unknown_counterparty'?'Adresse intermédiaire observée':'Adresse sélectionnée')+'</div>'+
   (name?'<div class="identity-name">'+escapeHtml(name)+'</div>':'')+
   '<div class="address selected-address">'+escapeHtml(h.address||n.address||'')+'</div>'+
   renderWalletTradePanel(ensureWalletTradeState(n.address,detailState?.subnet?.netuid).state)+
-  '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(balances.alphaOk?fmt.format(balances.alpha)+' α':n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b><small class="alpha-tao-value">'+alphaValueLabel(detailState?.subnet?.netuid,balances.alphaOk?balances.alpha:n.stake)+'</small></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Verrouillage Conviction</small><b>'+(lockStatusLabel(n.lockStatus))+'</b></div><div class="detail-stat"><small>Alpha verrouillés</small><b>'+(lock?fmt.format(lockedAlpha)+' α':convictionVerified?'0 α':'—')+'</b></div><div class="detail-stat"><small>Alpha disponibles estimés</small><b>'+(convictionVerified?fmt.format(Math.max(0,Number(n.stake||0)-lockedAlpha))+' α':'—')+'</b></div><div class="detail-stat"><small>Part verrouillée estimée</small><b>'+(lock&&Number(n.stake)>0?fmt.format(lockedPercent)+' %':convictionVerified&&Number(n.stake)>0?'0 %':'—')+'</b></div><div class="detail-stat"><small>TAO libres</small><b>'+(balances.nativeOk?fmt.format(balances.freeTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO réservés</small><b>'+(balances.nativeOk?fmt.format(balances.reservedTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>TAO stakés Root</small><b>'+(balances.rootOk?fmt.format(balances.rootTao)+' τ':'Non disponible')+'</b></div><div class="detail-stat"><small>Total TAO (hors valeur Alpha)</small><b>'+(balances.taoTotalOk?fmt.format(balances.taoTotal)+' τ':'Non disponible')+'</b></div></div>';
+  '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(balances.alphaOk?fmt.format(balances.alpha)+' α':n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b><small class="alpha-tao-value">'+alphaValueLabel(detailState?.subnet?.netuid,balances.alphaOk?balances.alpha:n.stake)+'</small></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Verrouillage Conviction</small><b>'+(lockStatusLabel(n.lockStatus))+'</b></div><div class="detail-stat"><small>Alpha verrouillés</small><b>'+(lock?fmt.format(lockedAlpha)+' α':convictionVerified?'0 α':'—')+'</b></div><div class="detail-stat"><small>Alpha disponibles estimés</small><b>'+(convictionVerified?fmt.format(Math.max(0,Number(n.stake||0)-lockedAlpha))+' α':'—')+'</b></div><div class="detail-stat"><small>Part verrouillée estimée</small><b>'+(lock&&Number(n.stake)>0?fmt.format(lockedPercent)+' %':convictionVerified&&Number(n.stake)>0?'0 %':'—')+'</b></div>undefined</div>';
  bindWalletTradeFilters(n.address,detailState?.subnet?.netuid,String(detailState?.subnet?.netuid)+':'+n.address);
  if(n.group&&n.group.members.filter(x=>x.address).length>1){const clusterButton=document.createElement('button');clusterButton.type='button';clusterButton.className='cluster-open-button';clusterButton.textContent='Voir la fiche du cluster ('+n.group.members.filter(x=>x.address).length+' adresses)';clusterButton.addEventListener('click',()=>selectedClusterDetails(n));$('selection').append(clusterButton);}
  draw();
@@ -667,14 +642,7 @@ async function showDetail(netuid,address=null){
   const holders=await json('/data/'+s.netuid+'.json');if(token!==requestId)return;
   const limit=Number($('holder-limit').value)||250;
   const visible=holders.filter(h=>h.kind!=='aggregate').slice(0,limit);
-  const optionalJson=async path=>{try{return await json(path+(path.includes('?')?'&':'?')+'v=balances-20261230');}catch(error){console.warn('BittenMaps snapshot load failed:',path,error);return null;}};
-  const [nativeBalances,rootBalances,alphaBalances,convictionResult]=await Promise.all([
-   optionalJson('/data/balances-native.json'),
-   optionalJson('/data/root-holdings.json'),
-   optionalJson('/data/alpha-holdings/'+s.netuid+'.json'),
-   optionalJson('/api/conviction-v2/'+s.netuid+'?v=conviction-20261231'),
-   loadAlphaPrices()
-  ]).then(values=>values.slice(0,4));
+undefined
   let convictionSnapshot=convictionResult;
   // Secours direct sur le snapshot statique si l'endpoint API est momentanement indisponible.
   if(!convictionSnapshot?.snapshot_complete){
@@ -699,12 +667,9 @@ async function showDetail(netuid,address=null){
    }
   }
   if(token!==requestId)return;
-  const sameBlock=nativeBalances&&rootBalances&&nativeBalances.block_hash&&nativeBalances.block_hash===rootBalances.block_hash;
-  const verifiedNative=sameBlock&&nativeBalances.coverage?.complete===true?nativeBalances:null;
-  const verifiedRoot=sameBlock&&rootBalances.coverage?.status==='verified'?rootBalances:null;
-  const verifiedAlpha=alphaBalances?.coverage?.status==='verified'?alphaBalances:null;
+undefined
   const verifiedConviction=convictionSnapshot?.source==='taoswap'&&convictionSnapshot?.snapshot_complete===true&&convictionSnapshot?.locks_by_coldkey&&typeof convictionSnapshot.locks_by_coldkey==='object'?convictionSnapshot:null;
-  const balanceState={nativeBalances:verifiedNative,rootBalances:verifiedRoot,alphaBalances:verifiedAlpha,convictionSnapshot:verifiedConviction};
+undefined
   detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
   nodes=makeNodes([...visible,...holders.filter(h=>h.kind==='aggregate')],true);
   edges=[];layout();startIntroAnimation();draw();renderList();
