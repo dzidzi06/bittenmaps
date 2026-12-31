@@ -342,9 +342,10 @@ def main():
                 if transfer["asset"] == "tao":
                     relevant = transfer["from"] in holders or transfer["to"] in holders
                 else:
-                    # Alpha transfer belongs to its source/destination subnet even
-                    # when the counterparty is not in the top displayed holders.
-                    relevant = transfer["from"] in holders or transfer["to"] in holders
+                    # Preserve every subnet-scoped Alpha transfer in the requested
+                    # history window, including addresses that are no longer holders.
+                    # Current-holder membership is a display concern, not a history filter.
+                    relevant = True
                 if relevant:
                     add_edge(edges, netuid, transfer)
 
