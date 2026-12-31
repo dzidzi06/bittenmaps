@@ -10,8 +10,8 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: bittenmaps-alpha-backfill-test
-  cancel-in-progress: true
+  group: bittenmaps-data-collection-test
+  cancel-in-progress: false
 jobs:
   collect-alpha-test:
     runs-on: ubuntu-latest
