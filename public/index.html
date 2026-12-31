@@ -20,6 +20,8 @@ main{padding:0 22px 28px}.stats{display:grid;grid-template-columns:repeat(4,minm
 footer{padding:0 22px 22px;color:#7789a2;font-size:11px}
 @media(max-width:1050px){.workspace{display:block}.side{right:14px;top:50%;transform:translateY(-50%);width:min(520px,calc(100% - 28px));height:min(76vh,760px);min-height:340px}}
 @media(max-width:760px){.map-toolbar{gap:4px}.map-toolbar>.muted{display:none}.map-toolbar .actions{width:100%;justify-content:space-between;gap:4px}.actions button{padding:6px 8px;font-size:11px}.actions #holder-limit{min-width:0;flex:1 1 auto;max-width:112px;padding:6px 5px;font-size:11px}.side{height:78vh;max-height:78vh;min-height:0;padding:13px 14px}.side:not(.has-selection) #selection{display:none}.side.has-selection #selection{max-height:24%;min-height:54px;flex:0 1 24%;overflow:auto}.side-head{padding-bottom:7px}.side-head small{font-size:10px}.list-tools{gap:6px;margin:7px 0}.list-tools input{min-width:0}.holder-row{padding:6px 3px}.holder-meta{font-size:9px}.holder-address{font-size:10px}header{padding:12px 13px 8px}main{padding:0 8px 8px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.stat{padding:9px}.stat-value{font-size:19px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1}.picker{width:100%;min-width:0}.workspace{display:block;min-height:calc(100vh - 80px)}.side{position:fixed;right:8px;left:8px;top:50%;bottom:auto;transform:translateY(-50%);width:auto;height:70vh;max-height:70vh;min-height:0;border-radius:14px;z-index:30}#global-ranking{margin-top:4px}.global-view .map-panel{padding-top:4px}.side.has-selection{top:50%;bottom:auto;transform:translateY(-50%);height:70vh;max-height:70vh}.side.has-selection #selection{max-height:none;min-height:0;flex:1 1 auto;padding:8px 0;overflow:auto}.side.has-selection .list-tools,.side.has-selection #holder-list{display:none!important}.map-panel{padding:7px;min-height:calc(100vh - 80px)}#map{height:calc(100vh - 150px);min-height:420px;max-height:none}footer{padding:0 13px 18px}}
+
+.cluster-trade-panel{margin:10px 0 12px;padding:11px;border:1px solid rgba(148,170,205,.24);border-radius:10px;background:linear-gradient(145deg,rgba(26,48,75,.72),rgba(10,22,38,.9))}.cluster-trade-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}.cluster-trade-head b{font-size:13px;color:#edf3ff}.cluster-trade-source{font-size:10px;color:var(--muted)}.cluster-trade-filters{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 9px}.cluster-trade-filters button{font-size:10px;padding:5px 9px;background:#102039;border-color:#344a67}.cluster-trade-filters button.active{background:#285aa5;border-color:#80afff}.cluster-trade-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cluster-trade-card{min-width:0;padding:10px;border-radius:8px;border:1px solid #2b405b;background:#0b1728}.cluster-trade-card.buy{border-color:rgba(76,198,173,.45)}.cluster-trade-card.sell{border-color:rgba(239,112,123,.45)}.cluster-trade-label{font-size:10px;font-weight:800;letter-spacing:.1em}.cluster-trade-card.buy .cluster-trade-label{color:#65d5bb}.cluster-trade-card.sell .cluster-trade-label{color:#ff929b}.cluster-trade-count{font-size:24px;font-weight:800;line-height:1.2;margin:4px 0 7px;font-variant-numeric:tabular-nums}.cluster-trade-card>div:not(.cluster-trade-label):not(.cluster-trade-count){font-size:11px;color:#c3d1e4;margin-top:3px}.cluster-trade-card small{display:block;color:var(--muted);font-size:10px;margin-top:6px}.cluster-trade-net{font-size:11px;color:#dce7f8;padding:8px 2px 2px}.cluster-trade-status{font-size:10px;color:var(--muted);line-height:1.45;margin-top:6px}.cluster-trade-status.partial{color:#f3c969}.cluster-trade-status.error{color:#ff929b}@media(max-width:420px){.cluster-trade-grid{gap:6px}.cluster-trade-card{padding:8px}.cluster-trade-count{font-size:21px}}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
@@ -37,6 +39,7 @@ footer{padding:0 22px 22px;color:#7789a2;font-size:11px}
 const $=id=>document.getElementById(id),select=$('subnet'),canvas=$('map'),ctx=canvas.getContext('2d'),info=$('info');
 const fmt=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}),fmtInt=new Intl.NumberFormat('fr-FR'),short=n=>new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:2}).format(Number(n)||0);
 let indexData=null,subnets=new Map(),mode='global',requestId=0,nodes=[],edges=[],components=new Map(),componentSizes=new Map(),colors=new Map(),selected=null,transform={x:0,y:0,k:1},viewport={w:1000,h:760,dpr:1},gesture=null,pointers=new Map(),walletCache=new Map(),detailState=null,showTaoLinks=false,layoutGroups=[],identityByAddress=new Map(),identityAccessMap={},metagraphCache=new Map(),metagraphRolesCache=new Map();
+let clusterTradeHotkeyCache=new Map(),clusterTradeStateCache=new Map(),tradeRequestQueue=Promise.resolve(),lastTradeRequestAt=0,activeClusterKey=null,activeClusterNode=null;
 const clusterColor=i=>'hsl('+((i*137.508+174)%360)+' 66% '+(58+(i%2)*4)+'%)';
 async function json(url){const r=await fetch(url,{cache:'default'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
@@ -258,7 +261,130 @@ function balanceAmount(address){
  };
 }
 function lockStatusLabel(status){return status==='locked'?'Verrouillé':status==='partial'?'Partiellement verrouillé':status==='unlocked'?'Aucun verrou actif':'Indisponible';}
+
+const CLUSTER_TRADE_TTL_MS=5*60*1000;
+const CLUSTER_TRADE_LOOKBACK_MS=120*24*60*60*1000;
+const CLUSTER_TRADE_WINDOWS={'24h':24*60*60*1000,'7j':7*24*60*60*1000,'30j':30*24*60*60*1000,'120j':120*24*60*60*1000};
+async function reserveClusterTradeRequest(){
+ const slot=tradeRequestQueue.then(async()=>{
+  const wait=Math.max(0,250-(Date.now()-lastTradeRequestAt));
+  if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+  lastTradeRequestAt=Date.now();
+ });
+ tradeRequestQueue=slot.catch(()=>{});
+ await slot;
+}
+async function fetchClusterTradesForHotkey(netuid,hotkey){
+ const cacheKey=String(netuid)+':'+hotkey;
+ const cached=clusterTradeHotkeyCache.get(cacheKey);
+ if(cached&&cached.expiresAt>Date.now())return cached.promise||cached.data;
+ const entry={expiresAt:Date.now()+CLUSTER_TRADE_TTL_MS,promise:null,data:null};
+ entry.promise=(async()=>{
+  const params=new URLSearchParams({netuid:String(netuid),hotkey,date_from:new Date(Date.now()-CLUSTER_TRADE_LOOKBACK_MS).toISOString(),date_to:new Date().toISOString(),success:'true',operation:'plain',page_size:'200'});
+  const rows=[];let page=1,before=null,hasNext=true,truncated=false,pages=0;
+  while(hasNext&&pages<100){
+   await reserveClusterTradeRequest();
+   if(before)params.set('before',before);else params.set('page',String(page));
+   const payload=await json('https://api.taoswap.org/trades/?'+params.toString());
+   if(payload?.error)throw Error(payload.message||'Réponse TaoSwap invalide');
+   if(!Array.isArray(payload?.results))throw Error('Format de trades TaoSwap invalide');
+   for(const row of payload.results){
+    const side=row?.side,operation=row?.operation;
+    if(row?.success!==true||Number(row.netuid)!==Number(netuid)||row.hotkey!==hotkey||!['buy','sell'].includes(side)||!((side==='buy'&&operation==='add')||(side==='sell'&&operation==='remove'))||!Number.isFinite(Date.parse(row.timestamp)))continue;
+    rows.push(row);
+   }
+   const pagination=payload.pagination||{};
+   hasNext=Boolean(pagination.has_next);
+   if(!hasNext)break;
+   if(pagination.next_before&&(pagination.truncated||before)){before=pagination.next_before;}
+   else if(pagination.truncated&&pagination.next_before){before=pagination.next_before;}
+   else{page++;if(page>50){truncated=true;break;}}
+   pages++;
+  }
+  if(hasNext)truncated=true;
+  const unique=new Map();
+  for(const row of rows){
+   const key=[row.block,row.extrinsic_id,row.extrinsic_idx,row.netuid,row.hotkey,row.side].join(':');
+   unique.set(key,row);
+  }
+  return {rows:[...unique.values()],truncated};
+ })();
+ clusterTradeHotkeyCache.set(cacheKey,entry);
+ try{entry.data=await entry.promise;entry.promise=null;entry.expiresAt=Date.now()+CLUSTER_TRADE_TTL_MS;return entry.data;}
+ catch(error){clusterTradeHotkeyCache.delete(cacheKey);throw error;}
+}
+function ensureClusterTradeState(key,members,netuid){
+ const previous=clusterTradeStateCache.get(key);
+ if(previous&&(previous.status==='loading'||previous.expiresAt>Date.now()))return previous;
+ const state={status:'loading',trades:[],completed:0,total:members.length,errors:0,truncated:0,window:previous?.window||'30j',expiresAt:0};
+ clusterTradeStateCache.set(key,state);
+ const queue=[...new Set(members.map(member=>member.address).filter(Boolean))];
+ state.total=queue.length;
+ const worker=async()=>{
+  while(queue.length){
+   const hotkey=queue.shift();
+   try{
+    const result=await fetchClusterTradesForHotkey(netuid,hotkey);
+    state.trades.push(...result.rows);
+    if(result.truncated)state.truncated++;
+   }catch(error){state.errors++;state.lastError=error?.message||String(error);}
+   finally{
+    state.completed++;
+    if(activeClusterKey===key){
+     const status=$('cluster-trade-status');
+     if(status)status.textContent='Analyse des achats et ventes : '+state.completed+'/'+state.total+' adresses vérifiées…';
+    }
+   }
+  }
+ };
+ Promise.all(Array.from({length:Math.min(4,queue.length)},()=>worker())).then(()=>{
+  const unique=new Map();
+  for(const row of state.trades){
+   const id=[row.block,row.extrinsic_id,row.extrinsic_idx,row.netuid,row.hotkey,row.side].join(':');
+   unique.set(id,row);
+  }
+  state.trades=[...unique.values()].sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp));
+  state.status=state.errors===state.total&&state.total>0?'error':'ready';
+  state.expiresAt=Date.now()+CLUSTER_TRADE_TTL_MS;
+  if(activeClusterKey===key&&activeClusterNode)selectedClusterDetails(activeClusterNode);
+ }).catch(error=>{
+  state.status='error';state.lastError=error?.message||String(error);state.expiresAt=Date.now()+30000;
+  if(activeClusterKey===key&&activeClusterNode)selectedClusterDetails(activeClusterNode);
+ });
+ return state;
+}
+function renderClusterTradePanel(state){
+ const selectedWindow=state?.window||'30j';
+ const cutoff=Date.now()-(CLUSTER_TRADE_WINDOWS[selectedWindow]||CLUSTER_TRADE_WINDOWS['30j']);
+ const rows=(state?.trades||[]).filter(row=>Date.parse(row.timestamp)>=cutoff);
+ const buys=rows.filter(row=>row.side==='buy'),sells=rows.filter(row=>row.side==='sell');
+ const total=(list,field)=>list.reduce((sum,row)=>sum+Math.max(0,Number(row[field])||0),0);
+ const buyTao=total(buys,'tao_rao')/1e9,sellTao=total(sells,'tao_rao')/1e9;
+ const buyAlpha=total(buys,'alpha')/1e9,sellAlpha=total(sells,'alpha')/1e9;
+ const buyers=new Set(buys.map(row=>row.hotkey)).size,sellers=new Set(sells.map(row=>row.hotkey)).size;
+ const last=list=>list.length?new Date(Math.max(...list.map(row=>Date.parse(row.timestamp)))).toLocaleString('fr-FR'):'Aucune';
+ const tao=value=>fmt.format(value)+' τ',alpha=value=>fmt.format(value)+' α';
+ let statusText='';
+ let statusClass='cluster-trade-status';
+ if(state?.status==='loading')statusText='Analyse des achats et ventes : '+state.completed+'/'+state.total+' adresses vérifiées…';
+ else if(state?.status==='error') {statusText='Données TaoSwap indisponibles pour ce cluster. Réessaie plus tard.';statusClass+=' error';}
+ else if(state?.errors||state?.truncated){statusText='Données partielles : '+(state.total-state.errors)+'/'+state.total+' adresses chargées'+(state.truncated?' · historique tronqué pour '+state.truncated+' adresse(s)':'')+'. Les compteurs ne couvrent que les données reçues.';statusClass+=' partial';}
+ else statusText='Données TaoSwap · opérations réussies add/remove contre le pool. Les transferts et mouvements inter-subnets sont exclus.';
+ const filters=[['24h','24 h'],['7j','7 jours'],['30j','30 jours'],['120j','120 jours']].map(([value,label])=>'<button type="button" data-trade-window="'+value+'" class="'+(selectedWindow===value?'active':'')+'">'+label+'</button>').join('');
+ return '<section class="cluster-trade-panel" id="cluster-trade-panel">'+
+  '<div class="cluster-trade-head"><b>Achats / ventes réels</b><span class="cluster-trade-source">TaoSwap · '+(selectedWindow==='24h'?'24 h':selectedWindow==='7j'?'7 jours':selectedWindow==='30j'?'30 jours':'120 jours')+'</span></div>'+
+  '<div class="cluster-trade-filters">'+filters+'</div>'+
+  '<div class="cluster-trade-grid">'+
+   '<div class="cluster-trade-card buy"><div class="cluster-trade-label">ACHATS</div><div class="cluster-trade-count">'+(state?.status==='loading'?'—':fmtInt.format(buys.length))+'</div><div>Volume : '+(state?.status==='loading'?'—':tao(buyTao))+'</div><div>Alpha acquis : '+(state?.status==='loading'?'—':alpha(buyAlpha))+'</div><small>'+fmtInt.format(buyers)+' wallets acheteurs · dernier : '+last(buys)+'</small></div>'+
+   '<div class="cluster-trade-card sell"><div class="cluster-trade-label">VENTES</div><div class="cluster-trade-count">'+(state?.status==='loading'?'—':fmtInt.format(sells.length))+'</div><div>Volume : '+(state?.status==='loading'?'—':tao(sellTao))+'</div><div>Alpha vendu : '+(state?.status==='loading'?'—':alpha(sellAlpha))+'</div><small>'+fmtInt.format(sellers)+' wallets vendeurs · dernière : '+last(sells)+'</small></div>'+
+  '</div>'+
+  '<div class="cluster-trade-net">Flux net TAO (ventes − achats) : <b>'+(state?.status==='loading'?'—':tao(sellTao-buyTao))+'</b></div>'+
+  '<div id="cluster-trade-status" class="'+statusClass+'">'+statusText+'</div>'+
+ '</section>';
+}
+
 function selectedDetails(n){
+ activeClusterKey=null;activeClusterNode=null;
  $('side').classList.add('open','has-selection');
  $('side-title').textContent='Détail du holder';$('back-ranking').classList.remove('hidden');
  selected=n.address;
@@ -534,6 +660,10 @@ canvas.addEventListener('pointermove',e=>{const p=point(e);if(pointers.has(e.poi
 function selectedClusterDetails(n){
  const members=(n.group?.members||[]).filter(x=>x.address).sort((a,b)=>(Number(b.stake)||0)-(Number(a.stake)||0));
  if(members.length<2){selectedDetails(n);return;}
+ const netuid=Number(detailState?.subnet?.netuid);
+ const tradeKey=String(netuid)+':'+members.map(x=>x.address).sort().join('|');
+ activeClusterKey=tradeKey;activeClusterNode=n;
+ const tradeState=ensureClusterTradeState(tradeKey,members,netuid);
  const addresses=new Set(members.map(x=>x.address));
  const allEdges=(detailState?.allEdges||detailState?.td?.edges||[]).filter(e=>e.from&&e.to);
  const clusterEdges=allEdges.filter(e=>addresses.has(e.from)||addresses.has(e.to));
@@ -565,6 +695,7 @@ function selectedClusterDetails(n){
  selected=null;
  $('selection').innerHTML=
   '<div class="selected-wallet-label">Synthèse du cluster Alpha · subnet '+escapeHtml(String(detailState?.subnet?.netuid??'—'))+'</div>'+
+  renderClusterTradePanel(tradeState)+
   '<div class="detail-grid">'+
   stat('Adresses dans le cluster',fmtInt.format(members.length))+
   stat('Alpha détenus recensés',fmt.format(alpha)+' α')+
@@ -586,6 +717,7 @@ function selectedClusterDetails(n){
   '</div>'+
   '<small class="muted">Les indicateurs de transferts reposent sur les événements présents dans l’historique disponible. Les volumes sont affichés uniquement lorsque les montants sont fournis. Un cluster décrit des adresses reliées par des transferts observés ; il ne prouve pas une propriété commune.</small>'+
   '<section class="cluster-members"><b>Tous les holders du cluster · '+fmtInt.format(members.length)+' adresses</b>'+memberRows+'</section>';
+ $('selection').querySelectorAll('[data-trade-window]').forEach(button=>button.addEventListener('click',()=>{const state=clusterTradeStateCache.get(tradeKey);if(state){state.window=button.dataset.tradeWindow;selectedClusterDetails(n);}}));
  $('selection').querySelectorAll('[data-address]').forEach(row=>row.addEventListener('click',()=>{const member=members.find(x=>x.address===row.dataset.address);if(member)selectedDetails(member);}));
  $('list-count').textContent=members.length+' adresses dans ce cluster';
 }
