@@ -50,6 +50,7 @@ const { chromium } = require('playwright');
   await page.route('**/data/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/data/index.json') return route.fulfill({ json: index });
+    if (url.pathname.startsWith('/data/wallet-index/')) return route.fulfill({ json: url.pathname.endsWith('/5C.json') ? { [addresses[0]]: [{ netuid: 1, stake: 40 }] } : {} });
     if (url.pathname === '/data/transfers/index.json') return route.fulfill({ json: { version: 3, updated: '2026-12-28T15:35:08.695286+00:00' } });
     if (url.pathname === '/data/1.json') return route.fulfill({ json: holders });
     if (url.pathname === '/data/transfers/1.json') return route.fulfill({ json: transfers });
@@ -58,6 +59,10 @@ const { chromium } = require('playwright');
   });
 
   await page.goto('http://127.0.0.1:8765/', { waitUntil: 'networkidle' });
+  await page.locator('#show-general-holders').click();
+  await page.waitForFunction(() => document.querySelector('#holder-list .holder-row')?.innerText.includes('SN1 40 α'));
+  if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('≈ 10 τ')) throw new Error('General holder ranking must show each subnet position value in TAO');
+  await page.locator('#show-subnet-holders').click();
   await page.locator('#tab-detail').click();
   await page.locator('#subnet').selectOption('1');
   await page.waitForFunction(() => document.querySelector('#info')?.textContent.includes('5 détenteurs recensés'));
