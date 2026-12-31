@@ -65,22 +65,45 @@ jobs:
           import json
           from pathlib import Path
           root = Path("public/data")
+          json_files = sorted(root.rglob("*.json"))
+          for path in json_files:
+              try:
+                  json.loads(path.read_text(encoding="utf-8"))
+              except Exception as error:
+                  raise SystemExit(f"Invalid JSON in {path}: {error}")
           index = json.loads((root / "index.json").read_text(encoding="utf-8"))
           if not index.get("subnets"):
               raise SystemExit("Subnet index is empty")
-          for s in index["subnets"]:
-              path = root / f"{s['netuid']}.json"
+          for subnet in index["subnets"]:
+              path = root / f"{subnet['netuid']}.json"
               if not path.is_file():
-                  raise SystemExit(f"Missing holder file for subnet {s['netuid']}")
+                  raise SystemExit(f"Missing holder file for subnet {subnet['netuid']}")
               rows = json.loads(path.read_text(encoding="utf-8"))
               if not isinstance(rows, list):
-                  raise SystemExit(f"Invalid holder data for subnet {s['netuid']}")
+                  raise SystemExit(f"Invalid holder data for subnet {subnet['netuid']}")
           transfer_index = root / "transfers" / "index.json"
-          if transfer_index.exists():
-              manifest = json.loads(transfer_index.read_text(encoding="utf-8"))
-              if manifest.get("source") == "taoswap" and manifest.get("coverage", {}).get("historical_start_verified") is not False:
-                  print("Transfer history coverage metadata present.")
-          print(f"Snapshot v{index.get('version')} validated: {len(index['subnets'])} subnets.")
+          if not transfer_index.is_file():
+              raise SystemExit("Transfer index is missing")
+          manifest = json.loads(transfer_index.read_text(encoding="utf-8"))
+          if manifest.get("source") != "taoswap" or manifest.get("complete") is not True:
+              raise SystemExit("Transfer manifest is not a complete TaoSwap snapshot")
+          if manifest.get("coverage", {}).get("continuity_verified") is not True:
+              raise SystemExit("Transfer history continuity is not verified")
+          conviction_path = root / "conviction-locks.json"
+          if not conviction_path.is_file():
+              raise SystemExit("Conviction snapshot is missing")
+          conviction = json.loads(conviction_path.read_text(encoding="utf-8"))
+          if conviction.get("source") != "taoswap" or conviction.get("complete") is not True:
+              raise SystemExit("Conviction snapshot is not complete TaoSwap data")
+          if conviction.get("truncated_hotkeys", 0) != 0:
+              raise SystemExit("Conviction snapshot contains truncated hotkey lists")
+          if conviction.get("subnet_count") != len(conviction.get("subnets", {})):
+              raise SystemExit("Conviction subnet count does not match its records")
+          print(
+              f"Snapshot v{index.get('version')} validated: {len(index['subnets'])} subnets, "
+              f"{len(json_files)} valid JSON files, {manifest.get('subnets')} transfer subnets, "
+              f"{conviction.get('subnet_count')} Conviction subnets."
+          )
           PY
       - name: Validate Cloudflare credentials
         env:
