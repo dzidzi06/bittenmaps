@@ -585,7 +585,7 @@ function selectedClusterDetails(n){
   stat('Locks temporaires',lockKnown?fmt.format(temporary)+' α':'Indisponible')+
   '</div>'+
   '<small class="muted">Les indicateurs de transferts reposent sur les événements présents dans l’historique disponible. Les volumes sont affichés uniquement lorsque les montants sont fournis. Un cluster décrit des adresses reliées par des transferts observés ; il ne prouve pas une propriété commune.</small>'+
-  '<section class="cluster-members"><b>Classement des holders du cluster · '+fmtInt.format(members.length)+' adresses</b>'+memberRows+'</section>';
+  '<section class="cluster-members"><b>Tous les holders du cluster · '+fmtInt.format(members.length)+' adresses</b>'+memberRows+'</section>';
  $('selection').querySelectorAll('[data-address]').forEach(row=>row.addEventListener('click',()=>{const member=members.find(x=>x.address===row.dataset.address);if(member)selectedDetails(member);}));
  $('list-count').textContent=members.length+' adresses dans ce cluster';
 }
