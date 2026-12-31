@@ -5,6 +5,7 @@ on:
     paths:
       - "collect.py"
       - "collect_balances.py"
+      - ".github/workflows/collect-redesign.yml"
 permissions:
   contents: write
 concurrency:
