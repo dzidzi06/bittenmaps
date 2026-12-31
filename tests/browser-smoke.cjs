@@ -30,6 +30,21 @@ const { chromium } = require('playwright');
       { from: addresses[3], to: taoOnlyCounterparty, transfer_count: 9, assets: ['tao'] }
     ]
   };
+  const now = Date.now();
+  const tradeRows = [
+    { block: 190, timestamp: new Date(now - 60 * 60 * 1000).toISOString(), extrinsic_id: 1, extrinsic_idx: 1, success: true, side: 'buy', netuid: 1, hotkey: addresses[0], tao_rao: '10000000000', alpha: '50000000000', operation: 'add' },
+    { block: 189, timestamp: new Date(now - 2 * 60 * 60 * 1000).toISOString(), extrinsic_id: 2, extrinsic_idx: 2, success: true, side: 'sell', netuid: 1, hotkey: addresses[1], tao_rao: '4000000000', alpha: '15000000000', operation: 'remove' },
+    { block: 188, timestamp: new Date(now - 3 * 60 * 60 * 1000).toISOString(), extrinsic_id: 3, extrinsic_idx: 3, success: true, side: 'buy', netuid: 1, hotkey: addresses[2], tao_rao: '2000000000', alpha: '8000000000', operation: 'add' },
+    { block: 100, timestamp: new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString(), extrinsic_id: 4, extrinsic_idx: 4, success: true, side: 'buy', netuid: 1, hotkey: addresses[1], tao_rao: '3000000000', alpha: '12000000000', operation: 'add' },
+    { block: 187, timestamp: new Date(now - 4 * 60 * 60 * 1000).toISOString(), extrinsic_id: 5, extrinsic_idx: 5, success: true, side: 'buy', netuid: 1, hotkey: addresses[0], tao_rao: '9000000000', alpha: '40000000000', operation: 'transfer' },
+    { block: 186, timestamp: new Date(now - 5 * 60 * 60 * 1000).toISOString(), extrinsic_id: 6, extrinsic_idx: 6, success: false, side: 'sell', netuid: 1, hotkey: addresses[1], tao_rao: '7000000000', alpha: '20000000000', operation: 'remove' }
+  ];
+  await page.route('https://api.taoswap.org/identities/**', route => route.fulfill({ json: { results: {}, access_map: {} } }));
+  await page.route('https://api.taoswap.org/trades/**', route => {
+    const url = new URL(route.request().url());
+    const hotkey = url.searchParams.get('hotkey');
+    return route.fulfill({ json: { results: tradeRows.filter(row => row.hotkey === hotkey), pagination: { has_next: false, truncated: false, next_before: null } } });
+  });
   await page.route('**/api/conviction-v2/1', route => route.fulfill({ json: { source: 'taoswap', snapshot_complete: true, updated_at: '2026-12-30T08:00:00Z', locks_by_coldkey: { [addresses[0]]: { locked_alpha: 20, locks: [{ amount_locked: 20, conviction: 1.5, perpetual: true }] } } } }));
   await page.route('**/data/**', async route => {
     const url = new URL(route.request().url());
@@ -98,6 +113,15 @@ const { chromium } = require('playwright');
   selectedDetails = await page.locator('#selection').innerText();
   if (!selectedDetails.includes('Alpha détenus recensés') || !selectedDetails.includes('Transferts internes observés')) throw new Error('Cluster sheet must show Alpha totals and observed internal transfers');
   if (!selectedDetails.includes('Tous les holders du cluster')) throw new Error('Cluster sheet must show the full available holder list');
+  await page.waitForFunction(() => document.querySelector('#cluster-trade-status')?.textContent.includes('opérations réussies') || document.querySelector('#cluster-trade-status')?.textContent.includes('adresses chargées'));
+  selectedDetails = await page.locator('#selection').innerText();
+  if (!selectedDetails.includes('Achats / ventes réels') || !selectedDetails.includes('ACHATS') || !selectedDetails.includes('VENTES')) throw new Error('Cluster sheet must show separate buy and sell statistics');
+  if (!selectedDetails.includes('2') || !selectedDetails.includes('1')) throw new Error('Cluster trade counts should include the two recent buys and one recent sell');
+  if (!selectedDetails.includes('12') || !selectedDetails.includes('4')) throw new Error('Cluster trade volumes should display TAO buy and sell totals');
+  await page.locator('[data-trade-window="120j"]').click();
+  selectedDetails = await page.locator('#selection').innerText();
+  if (!selectedDetails.includes('120 jours')) throw new Error('Cluster trade timeframe selector should update the displayed period');
+  if (!selectedDetails.includes('3')) throw new Error('120-day cluster stats should include the older buy');
   if (await page.locator('#cluster-member-search').count()) throw new Error('Cluster member search should be removed');
   if (await page.locator('#holder-list').isVisible()) throw new Error('Holder ranking must be hidden while the cluster sheet is open');
   if (!(await page.locator('#back-ranking').isVisible())) throw new Error('A return control should be visible in the cluster sheet');
