@@ -51,6 +51,7 @@ Le snapshot des positions distingue le nombre total de détenteurs, les position
 | `.github/workflows/deploy-redesign.yml` | `bittenmaps-redesign` | Tests Python/JS, tests navigateur, déploiement et vérification du Worker TEST uniquement | Actif |
 | `.github/workflows/collect-redesign.yml` | `bittenmaps-redesign` | Collecte des positions Alpha et soldes TAO cohérents sur un même bloc | Actif |
 | `.github/workflows/collect-alpha-test.yml` | `bittenmaps-redesign` | Collecte de l'historique des transferts Alpha TaoSwap pour TEST | Actif |
+| `.github/workflows/collect-conviction-taoswap.yml` | `bittenmaps-redesign` | Collecte périodique des données Conviction TaoSwap pour TEST | Actif |
 | `.github/workflows/deploy.yml` | `main` | Déploiement du Worker officiel | Production, conservé hors de cette branche |
 | `.github/workflows/collect.yml` | `main` | Collecte planifiée de production | Production, conservé hors de cette branche |
 
