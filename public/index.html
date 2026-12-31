@@ -479,16 +479,10 @@ function selectedDetails(n){
  const clusterTransferCount=sumTransfers(internalClusterEdges);
  const clusterInboundCount=sumTransfers(inboundClusterEdges);
  const clusterOutboundCount=sumTransfers(outboundClusterEdges);
- const edgeTimes=internalClusterEdges.flatMap(e=>[e.first_time,e.last_time]).filter(v=>v&&Number.isFinite(Date.parse(v))).map(v=>Date.parse(v));
- const firstClusterActivity=edgeTimes.length?new Date(Math.min(...edgeTimes)).toLocaleString('fr-FR'):'Non disponible';
- const lastClusterActivity=edgeTimes.length?new Date(Math.max(...edgeTimes)).toLocaleString('fr-FR'):'Non disponible';
  const concentrationRows=clusterNodes.filter(x=>x.address&&x.stake>0).sort((a,b)=>b.stake-a.stake);
  const concentrationTotal=concentrationRows.reduce((sum,x)=>sum+x.stake,0);
  const topShare=n=>concentrationTotal>0?concentrationRows.slice(0,n).reduce((sum,x)=>sum+x.stake,0)/concentrationTotal*100:null;
  const top1Share=topShare(1),top5Share=topShare(5),top10Share=topShare(10);
- const clusterAmountsAvailable=internalClusterEdges.some(e=>Number(e.amounts_rao?.tao)>0||Number(e.amounts_rao?.alpha)>0);
- const clusterAlphaTransfers=internalClusterEdges.reduce((sum,e)=>sum+(Number(e.amounts_rao?.alpha)||0),0)/1e9;
- const clusterTaoTransfers=internalClusterEdges.reduce((sum,e)=>sum+(Number(e.amounts_rao?.tao)||0),0)/1e9;
  const balances=balanceAmount(n.address);
  const lock=n.lock;
  const lockedAlpha=lock?Number(lock.locked_alpha)||0:0;
