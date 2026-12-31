@@ -42,6 +42,7 @@ let indexData=null,subnets=new Map(),mode='global',requestId=0,nodes=[],edges=[]
 let clusterTradeHotkeyCache=new Map(),clusterTradeStateCache=new Map(),tradeRequestQueue=Promise.resolve(),lastTradeRequestAt=0,activeClusterKey=null,activeClusterNode=null;
 let alphaPriceMap=new Map(),alphaPricePromise=null,alphaPriceUpdated=0;
 const clusterColor=i=>'hsl('+((i*137.508+174)%360)+' 66% '+(58+(i%2)*4)+'%)';
+// Prix spot TAO par Alpha lus en une requête groupée TaoSwap, conservés en mémoire 5 minutes.
 async function loadAlphaPrices(){
  if(alphaPriceMap.size&&Date.now()-alphaPriceUpdated<5*60*1000)return alphaPriceMap;
  if(alphaPricePromise)return alphaPricePromise;
