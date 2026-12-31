@@ -1,4 +1,4 @@
-name: Collect BittenMaps balances TEST only
+name: Collect BittenMaps Alpha and Root TEST only
 on:
   push:
     branches: ["bittenmaps-redesign"]
@@ -28,30 +28,19 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install "bittensor>=10,<11"
-      - name: Test native TAO collector
+      - name: Test Alpha and Root collector
         run: python -m unittest discover -s tests -v
       - name: Collect subnet Alpha and Root positions at one chain block
         run: timeout --signal=TERM --kill-after=30s 45m python -u collect.py
-      - name: Collect native TAO balances at the same chain block
-        env:
-          NATIVE_TAO_WORKERS: "2"
-        run: timeout --signal=TERM --kill-after=30s 75m python -u collect_balances.py
       - name: Validate coherent balance snapshots
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
           root = Path("public/data")
-          native = json.loads((root / "balances-native.json").read_text())
           root_data = json.loads((root / "root-holdings.json").read_text())
-          if not native.get("coverage", {}).get("complete"):
-              raise SystemExit("Native TAO coverage is incomplete")
-          if not native.get("block_hash"):
-              raise SystemExit("Native TAO snapshot has no block hash")
-          if native.get("block_hash") != root_data.get("block_hash"):
-              raise SystemExit("Native TAO and Root snapshots use different blocks")
-          if native.get("block") != root_data.get("block"):
-              raise SystemExit("Native TAO and Root snapshots use different block numbers")
+          if not root_data.get("block_hash"):
+              raise SystemExit("Root snapshot has no block hash")
           if root_data.get("coverage", {}).get("status") != "verified":
               raise SystemExit("Root snapshot is not verified")
           alpha_files = list((root / "alpha-holdings").glob("*.json"))
@@ -62,7 +51,7 @@ jobs:
           no_pool = 0
           for path in alpha_files:
               item = json.loads(path.read_text())
-              if item.get("block_hash") != native.get("block_hash"):
+              if item.get("block_hash") != root_data.get("block_hash"):
                   raise SystemExit(f"Block mismatch in {path.name}")
               coverage = item.get("coverage", {})
               status = coverage.get("status")
@@ -88,7 +77,7 @@ jobs:
           print(
               f"Verified one block across {len(alpha_files)} Alpha files: "
               f"{verified} verified, {quarantined} quarantined, {no_pool} without expected pool; "
-              f"{native['coverage']['received']} native TAO accounts."
+              f"Root and Alpha snapshots share block {root_data['block']}. "
           )
           PY
       - name: Commit TEST snapshots to the TEST branch only
