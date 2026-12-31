@@ -338,7 +338,18 @@ def main():
             else:
                 candidates = transfer["netuids"]
             for netuid in candidates:
-                if netuid not in event_ids or transfer["identity"] in event_ids[netuid]: continue
+                if netuid not in event_ids: continue
+                # Rebuild the detailed ledger from the full Alpha lookback even
+                # when the aggregate edge/event index already contains the ID.
+                # This backfills individual events without losing prior history.
+                if transfer["asset"] == "alpha":
+                    ledger[netuid][transfer["identity"]] = {
+                        "identity": transfer["identity"], "from": transfer["from"], "to": transfer["to"],
+                        "netuid": int(netuid), "amount_rao": transfer.get("amount_rao"),
+                        "block": transfer["block"], "time": transfer["time"],
+                        "call": str(leg.get("call") or row.get("call") or ""),
+                        "extrinsic_hash": row.get("hash"), "extrinsic_index": row.get("idx")}
+                if transfer["identity"] in event_ids[netuid]: continue
                 # TAO is collected from the rolling global feed. Alpha rows
                 # also arrive from the subnet-scoped historical backfill, so
                 # older unseen Alpha events must be accepted.
