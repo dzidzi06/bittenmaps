@@ -474,7 +474,7 @@ async function showDetail(netuid,address=null){
    optionalJson('/data/balances-native.json'),
    optionalJson('/data/root-holdings.json'),
    optionalJson('/data/alpha-holdings/'+s.netuid+'.json'),
-   optionalJson('/api/conviction-v2/'+s.netuid)
+   optionalJson('/api/conviction-v2/'+s.netuid+'?v=conviction-20261231')
   ]);
   let convictionSnapshot=convictionResult;
   // Secours direct sur le snapshot statique si l'endpoint API est momentanement indisponible.
