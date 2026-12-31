@@ -35,6 +35,8 @@ Le manifeste des transferts indique la plage réellement collectée. Une couvert
 
 Le snapshot des positions distingue le nombre total de détenteurs, les positions détaillées et les positions restantes agrégées. Une bulle « Autres » n'est pas une adresse individuelle et ne doit pas être interprétée comme un portefeuille.
 
+Le collecteur Alpha/Root TEST a terminé avec succès le 31 décembre 2026 : collecte des positions, validation de cohérence des snapshots et publication sur la branche `bittenmaps-redesign`.
+
 ## Développement et déploiement
 
 - Site servi avec Cloudflare Workers Static Assets.
@@ -56,7 +58,6 @@ Le snapshot des positions distingue le nombre total de détenteurs, les position
 | `.github/workflows/collect.yml` | `main` | Collecte planifiée de production | Production, conservé hors de cette branche |
 
 Les anciens outils de diagnostic TaoSwap liés à la branche de migration ne font pas partie du circuit actuel de TEST ou de production et sont retirés de cette branche. Les scripts de collecte historiques non supprimés restent en place tant que leur remplacement complet n'est pas démontré.
-
 
 Sur TEST, les collecteurs disposent d'un déclenchement manuel (`workflow_dispatch`) et de déclencheurs lors des modifications de leur code. Les événements planifiés GitHub Actions ne s'exécutent que depuis la branche par défaut du dépôt ; comme `main` reste la branche de production et n'est pas modifiée, aucune cadence automatique TEST n'est annoncée ici. Une planification périodique de TEST nécessitera un ordonnanceur externe autorisé.
 
