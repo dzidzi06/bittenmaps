@@ -114,6 +114,26 @@ class WorkflowConfigurationTests(unittest.TestCase):
         self.assertNotIn("wrangler@4 deploy --name bittenmaps\\n", workflow)
         self.assertIn("BITTENMAPS_TEST_URL", workflow)
 
+    def test_test_pipelines_have_independent_locks_and_serialized_deployments(self):
+        paths = [
+            ".github/workflows/collect-alpha-test.yml",
+            ".github/workflows/collect-redesign.yml",
+            ".github/workflows/collect-conviction-taoswap.yml",
+        ]
+        workflows = [Path(path).read_text(encoding="utf-8") for path in paths]
+        groups = [
+            next(line.strip().split(":", 1)[1].strip()
+                 for line in workflow.splitlines() if line.strip().startswith("group:"))
+            for workflow in workflows
+        ]
+        self.assertEqual(len(set(groups)), 3)
+        for workflow in workflows:
+            self.assertIn("git rebase origin/bittenmaps-redesign", workflow)
+            self.assertIn("deploy-redesign.yml/dispatches", workflow)
+        deploy = Path(".github/workflows/deploy-redesign.yml").read_text(encoding="utf-8")
+        self.assertIn("group: bittenmaps-test-deploy", deploy)
+        self.assertIn("cancel-in-progress: false", deploy)
+
 
 
 class MapRenderingTests(unittest.TestCase):
