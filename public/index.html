@@ -567,7 +567,7 @@ function selectedClusterDetails(n){
   '<div class="selected-wallet-label">Synthèse du cluster Alpha · subnet '+escapeHtml(String(detailState?.subnet?.netuid??'—'))+'</div>'+
   '<div class="detail-grid">'+
   stat('Adresses dans le cluster',fmtInt.format(members.length))+
-  stat('Alpha détenus cumulés',fmt.format(alpha)+' α')+
+  stat('Alpha détenus recensés',fmt.format(alpha)+' α')+
   stat('Part cumulée de la supply',fmt.format(share)+' %')+
   stat('Stake moyen par adresse',fmt.format(alpha/members.length)+' α')+
   stat('Concentration du 1er holder',top1===null?'Indisponible':fmt.format(top1)+' %')+
