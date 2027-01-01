@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
     title: document.querySelector('#gated-panel h2')?.textContent,
     scenarios: document.querySelectorAll('#gated-selected .gated-scenario').length,
     visibleLegacyControls: [...document.querySelectorAll('.gated-control,.gated-toggle,#gated-reset')].filter(el => getComputedStyle(el).display !== 'none').length,
-    poolReserve: document.querySelector('#gated-selected')?.textContent.match(/Réserve TAO du pool\\s*([0-9,.]+)/)?.[1] || null,
+    poolReserve: [...document.querySelectorAll('#gated-selected .gated-projection-card')].find(el => el.querySelector('small')?.textContent.includes('Réserve TAO du pool'))?.querySelector('strong')?.textContent.trim() || null,
     hasAlphaReserve: document.querySelector('#gated-selected')?.textContent.includes('Réserve Alpha du pool'),
     hasDepth: document.querySelector('#gated-selected')?.textContent.includes('Profondeur achat +2 %'),
     preciseCurrentPrice: /Prix Alpha actuel\\s*[\\d\\s]+,[0-9]{6,8}/.test(document.querySelector('#gated-selected')?.textContent || ''),
