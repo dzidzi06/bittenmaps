@@ -647,7 +647,7 @@ undefined
   let convictionSnapshot=null;
   // Secours direct sur le snapshot statique si l'endpoint API est momentanement indisponible.
   if(!convictionSnapshot?.snapshot_complete){
-   const lockFile=await optionalJson('/data/conviction-locks.json');
+   const lockFile=await json('/data/conviction-locks.json').catch(()=>null);
    const subnetLocks=lockFile?.subnets?.[String(s.netuid)];
    if(lockFile?.source==='taoswap'&&lockFile?.complete===true&&subnetLocks?.complete===true){
     const locks_by_coldkey={},locks_by_hotkey={};
@@ -671,7 +671,7 @@ undefined
 undefined
   const verifiedConviction=convictionSnapshot?.source==='taoswap'&&convictionSnapshot?.snapshot_complete===true&&convictionSnapshot?.locks_by_coldkey&&typeof convictionSnapshot.locks_by_coldkey==='object'?convictionSnapshot:null;
 undefined
-  detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,convictionSnapshot:verifiedConviction,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
+  detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,convictionSnapshot:verifiedConviction,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid))};
   nodes=makeNodes([...visible,...holders.filter(h=>h.kind==='aggregate')],true);
   edges=[];layout();startIntroAnimation();draw();renderList();
   $('map-count').textContent=fmtInt.format(nodes.length)+' détenteurs affichés';
