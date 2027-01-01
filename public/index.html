@@ -22,6 +22,31 @@ footer{padding:0 22px 22px;color:#7789a2;font-size:11px}
 @media(max-width:760px){.map-toolbar{gap:4px}.map-toolbar>.muted{display:none}.map-toolbar .actions{width:100%;justify-content:space-between;gap:4px}.actions button{padding:6px 8px;font-size:11px}.actions #holder-limit{min-width:0;flex:1 1 auto;max-width:112px;padding:6px 5px;font-size:11px}.side{height:78vh;max-height:78vh;min-height:0;padding:13px 14px}.side:not(.has-selection) #selection{display:none}.side.has-selection #selection{max-height:24%;min-height:54px;flex:0 1 24%;overflow:auto}.side-head{padding-bottom:7px}.side-head small{font-size:10px}.list-tools{gap:6px;margin:7px 0}.list-tools input{min-width:0}.holder-row{padding:6px 3px}.holder-meta{font-size:9px}.holder-address{font-size:10px}header{padding:12px 13px 8px}main{padding:0 8px 8px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.stat{padding:9px}.stat-value{font-size:19px}.toolbar{align-items:stretch}.tabs{width:100%}.tabs button{flex:1}.picker{width:100%;min-width:0}.workspace{display:block;min-height:calc(100vh - 80px)}.side{position:fixed;right:8px;left:8px;top:50%;bottom:auto;transform:translateY(-50%);width:auto;height:70vh;max-height:70vh;min-height:0;border-radius:14px;z-index:30}#global-ranking{margin-top:4px}.global-view .map-panel{padding-top:4px}.side.has-selection{top:50%;bottom:auto;transform:translateY(-50%);height:70vh;max-height:70vh}.side.has-selection #selection{max-height:none;min-height:0;flex:1 1 auto;padding:8px 0;overflow:auto}.side.has-selection .list-tools,.side.has-selection #holder-list{display:none!important}.map-panel{padding:7px;min-height:calc(100vh - 80px)}#map{height:calc(100vh - 150px);min-height:420px;max-height:none}footer{padding:0 13px 18px}}
 
 .cluster-trade-panel{margin:10px 0 12px;padding:11px;border:1px solid rgba(148,170,205,.24);border-radius:10px;background:linear-gradient(145deg,rgba(26,48,75,.72),rgba(10,22,38,.9))}.cluster-trade-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}.cluster-trade-head b{font-size:13px;color:#edf3ff}.cluster-trade-source{font-size:10px;color:var(--muted)}.cluster-trade-filters{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 9px}.cluster-trade-filters button{font-size:10px;padding:5px 9px;background:#102039;border-color:#344a67}.cluster-trade-filters button.active{background:#285aa5;border-color:#80afff}.cluster-trade-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cluster-trade-card{min-width:0;padding:10px;border-radius:8px;border:1px solid #2b405b;background:#0b1728}.cluster-trade-card.buy{border-color:rgba(76,198,173,.45)}.cluster-trade-card.sell{border-color:rgba(239,112,123,.45)}.cluster-trade-label{font-size:10px;font-weight:800;letter-spacing:.1em}.cluster-trade-card.buy .cluster-trade-label{color:#65d5bb}.cluster-trade-card.sell .cluster-trade-label{color:#ff929b}.cluster-trade-count{font-size:24px;font-weight:800;line-height:1.2;margin:4px 0 7px;font-variant-numeric:tabular-nums}.cluster-trade-card>div:not(.cluster-trade-label):not(.cluster-trade-count){font-size:11px;color:#c3d1e4;margin-top:3px}.cluster-trade-card small{display:block;color:var(--muted);font-size:10px;margin-top:6px}.cluster-trade-net{font-size:11px;color:#dce7f8;padding:8px 2px 2px}.cluster-trade-status{font-size:10px;color:var(--muted);line-height:1.45;margin-top:6px}.cluster-trade-status.partial{color:#f3c969}.cluster-trade-status.error{color:#ff929b}@media(max-width:420px){.cluster-trade-grid{gap:6px}.cluster-trade-card{padding:8px}.cluster-trade-count{font-size:21px}}
+
+/* Premium responsive polish — first visual pass, map engine untouched */
+.map-panel{background:linear-gradient(155deg,rgba(19,34,55,.98),rgba(9,18,31,.98));border:1px solid rgba(126,157,198,.22);border-radius:16px;box-shadow:0 18px 48px rgba(0,0,0,.2)}
+.panel-head{align-items:center;padding:3px 4px 2px}
+#map{border:1px solid rgba(125,155,194,.13);border-radius:12px;background-color:#071321;background-image:radial-gradient(rgba(139,166,205,.12) .7px,transparent .7px),radial-gradient(ellipse at 50% 48%,rgba(37,76,108,.13),transparent 68%);background-size:18px 18px,100% 100%}
+.map-toolbar{padding:7px 8px;border:1px solid rgba(126,157,198,.17);border-radius:11px;background:rgba(8,18,32,.72)}
+.map-toolbar .actions button,.map-toolbar .actions select{min-height:34px;border-color:rgba(123,157,202,.3);background:linear-gradient(180deg,#1a2c46,#122238);transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.map-toolbar .actions button:hover,.map-toolbar .actions select:hover{border-color:rgba(132,181,255,.72);background:#203957}
+.map-toolbar .actions button:active{transform:translateY(1px)}
+#legend{backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+@media(max-width:760px){
+  .map-panel{padding:8px;border-radius:13px}
+  .panel-head{padding:3px 2px 5px}
+  .map-toolbar{display:block;padding:7px;margin:8px 0 7px}
+  .map-toolbar .actions{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;white-space:normal}
+  .map-toolbar .actions button,.map-toolbar .actions select{width:100%;min-width:0;max-width:none;min-height:38px;padding:7px 5px;font-size:11px;text-align:center}
+  .map-toolbar .actions #holder-limit{width:100%;min-width:0;max-width:none;flex:initial}
+  #map{height:calc(100svh - 190px);min-height:390px;border-radius:10px;background-size:16px 16px,100% 100%}
+  #legend{margin:8px 2px 3px;padding:9px 10px;gap:7px 10px}
+}
+@media(max-width:380px){
+  .map-toolbar .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #map{height:calc(100svh - 205px)}
+}
+
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
