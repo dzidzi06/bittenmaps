@@ -42,7 +42,7 @@ const { chromium } = require('playwright');
   // TaoSwap's grouped subnet-price endpoint is requested with a trailing slash.
   // Match that exact URL as well as nested v2/subnets routes so the browser fixture
   // never falls through to the live network during holder-ranking tests.
-  const taoSwapSubnetFixture = { results: [{ id: 1, netuid: 1, name: 'Test subnet', price: 0.25, tao_in_pool: 1200, flow_net_tao: 125, flow_credited_tao: 90, flow_rank: 1, flow_price_maturity: 0.95, flow_gate_off_percent: 100, flow_gate_on_percent: 100, emission_is_enabled: true }], flow_context: { flow_gate_enabled: true, flow_gate_rank: 48, flow_gate_temperature: 50, flow_maturity_lambda: 1, flow_maturity_blocks: 216000, flow_decay_blocks: 432000, flow_liquidity_k_tao: 3000 }, dereg_context: { current_block: 12345 } };
+  const taoSwapSubnetFixture = { results: [{ id: 1, netuid: 1, name: 'Test subnet', price: 0.25, emission_value: 3.2, emission_percent: 0.5, tao_in_pool: 1200, flow_net_tao: 125, flow_credited_tao: 90, flow_rank: 1, flow_price_maturity: 0.95, flow_gate_off_percent: 100, flow_gate_on_percent: 100, emission_is_enabled: true }], flow_context: { flow_gate_enabled: true, flow_gate_rank: 48, flow_gate_temperature: 50, flow_maturity_lambda: 1, flow_maturity_blocks: 216000, flow_decay_blocks: 432000, flow_liquidity_k_tao: 3000 }, dereg_context: { current_block: 12345 } };
   await page.route('https://api.taoswap.org/v2/subnets/', route => route.fulfill({ json: taoSwapSubnetFixture }));
   await page.route('**/v2/subnets/**', route => route.fulfill({ json: taoSwapSubnetFixture }));
   await page.route('https://api.taoswap.org/identities/**', route => route.fulfill({ json: { results: {}, access_map: {} } }));
@@ -64,6 +64,11 @@ const { chromium } = require('playwright');
   });
 
   await page.goto('http://127.0.0.1:8765/', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => document.body.classList.contains('home-view') && document.querySelectorAll('#home-planets .home-planet').length === 1);
+  const homeState = await page.locator('#home-planets .home-planet').first().evaluate(el => ({ label: el.getAttribute('aria-label'), title: el.title, visible: getComputedStyle(document.querySelector('#home-panel')).display !== 'none' }));
+  if (!homeState.visible || !homeState.title.includes('0,25 τ/α') || !homeState.title.includes('3,2 τ')) throw new Error('Solar home must show live TaoSwap subnet price and emission: '+JSON.stringify(homeState));
+  await page.locator('#home-planets .home-planet').first().click();
+  await page.waitForFunction(() => document.body.classList.contains('detail-view') || document.querySelector('#info')?.textContent.includes('détenteurs recensés'));
   await page.locator('#tab-detail').click();
   await page.locator('#toggle-panel').click();
   await page.locator('#show-subnet-holders').click();
