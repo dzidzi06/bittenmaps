@@ -31,3 +31,10 @@ for method in ("GammaMinted","GammaEmissionMinted"):
 blocks=get("/blocks/",{"page":1,"page_size":1})
 items=blocks.get("results") or {}
 print("LATEST_BLOCKS",json.dumps(items,ensure_ascii=False),flush=True)
+
+for block in (9851248, 9600000):
+    try:
+        detail=get(f"/blocks/{block}/",{})
+        print("BLOCK_DETAIL",block,json.dumps(detail,ensure_ascii=False),flush=True)
+    except Exception as exc:
+        print("BLOCK_DETAIL_ERROR",block,str(exc),flush=True)
