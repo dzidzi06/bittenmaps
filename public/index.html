@@ -1180,11 +1180,11 @@ function startHomeMotion(){
  if(!homeMotionItems.length||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const tick=now=>{
   if(document.hidden){homeFrame=0;return;}
-  const scene=$('home-scene'),w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51,scale=Math.min(w/1200,h/760);
+  const scene=$('home-scene'),w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51;
   for(const item of homeMotionItems){
    const angle=item.angle+now*item.speed;
-   const x=cx+Math.cos(angle)*item.rx*scale-item.size/2;
-   const y=cy+Math.sin(angle)*item.ry*scale-item.size/2;
+   const x=cx+Math.cos(angle)*item.rx-item.size/2;
+   const y=cy+Math.sin(angle)*item.ry-item.size/2;
    item.el.style.left=x+'px';item.el.style.top=y+'px';
   }
   homeFrame=requestAnimationFrame(tick);
@@ -1212,7 +1212,7 @@ function renderHomePlanets(rows){
  const orbitGroups=Array.from({length:orbitCount},()=>[]);
  sorted.forEach((r,rank)=>orbitGroups[Math.min(orbitCount-1,Math.floor(rank/perOrbit))].push({r,rank}));
  orbitGroups.forEach((group,ring)=>{
-  const count=group.length,rx=w*(.12+ring*.045),ry=h*(.10+ring*.047);
+  const count=group.length,rx=w*(.10+ring*.055),ry=h*(.075+ring*.052);
   group.forEach(({r,rank},slot)=>{
    const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
    const ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0;
