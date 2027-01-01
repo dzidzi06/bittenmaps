@@ -268,12 +268,68 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
   .side.has-selection .cluster-trade-grid{grid-template-columns:minmax(0,1fr)}
 }
 
+
+/* Gated Flow workspace — isolated from the map workspace */
+.gated-panel{display:none;margin:0 0 18px;padding:16px;background:linear-gradient(155deg,rgba(17,31,51,.98),rgba(9,18,31,.99));border:1px solid rgba(139,166,205,.2);border-radius:16px}
+.gated-view .workspace,.gated-view .picker,.gated-view .stats{display:none!important}
+.gated-view .gated-panel{display:block}
+.gated-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.gated-head h2{font-size:22px;margin:0}.gated-kicker{color:var(--muted);font-size:12px}
+.gated-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gated-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.8fr);gap:12px}
+.gated-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.gated-card{min-width:0;padding:12px;border:1px solid rgba(139,166,205,.2);border-radius:11px;background:rgba(8,19,34,.72)}
+.gated-card small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.gated-card strong{display:block;margin-top:4px;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.gated-card em{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-style:normal}
+.gated-box{min-width:0;padding:13px;border:1px solid rgba(139,166,205,.18);border-radius:11px;background:rgba(7,17,30,.62)}
+.gated-box h3{margin:0 0 10px;font-size:14px}
+.gated-control{display:grid;gap:6px;margin:12px 0}.gated-control label{display:flex;justify-content:space-between;gap:8px;font-size:12px}.gated-control output{font-weight:750;font-variant-numeric:tabular-nums}
+.gated-control input[type=range]{width:100%;padding:0;accent-color:#9c75ff}
+.gated-toggle{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid rgba(139,166,205,.14);font-size:12px}
+.gated-toggle input{accent-color:#9c75ff}
+.gated-table-wrap{overflow:auto;border:1px solid rgba(139,166,205,.18);border-radius:9px}
+.gated-table{width:100%;min-width:780px;border-collapse:collapse;font-size:11px}
+.gated-table th,.gated-table td{padding:9px 10px;border-bottom:1px solid rgba(139,166,205,.12);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gated-table th{position:sticky;top:0;background:#172841;color:#b9c9df;text-transform:uppercase;font-size:9px;letter-spacing:.04em}
+.gated-table th:nth-child(1),.gated-table td:nth-child(1),.gated-table th:nth-child(2),.gated-table td:nth-child(2){text-align:left}
+.gated-table tbody tr{cursor:pointer}.gated-table tbody tr:hover,.gated-table tbody tr.selected{background:rgba(120,91,190,.18)}
+.gated-positive{color:#65d5bb}.gated-negative{color:#ff929b}.gated-muted{color:var(--muted)}
+.gated-note{margin-top:10px;color:var(--muted);font-size:10px;line-height:1.5}
+.gated-subnet-select{width:100%;margin-bottom:10px}
+.gated-bar{height:7px;border-radius:20px;background:#24354a;overflow:hidden;margin-top:5px}.gated-bar span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#4cc6ad,#9c75ff)}
+.gated-status{padding:8px 10px;border-radius:8px;background:rgba(76,198,173,.09);border:1px solid rgba(76,198,173,.22);font-size:11px;margin:8px 0}
+.gated-status.warn{background:rgba(243,201,105,.08);border-color:rgba(243,201,105,.25);color:#f3c969}
+@media(max-width:900px){.gated-grid{grid-template-columns:1fr}.gated-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.gated-panel{padding:10px;border-radius:12px}.gated-head h2{font-size:19px}.gated-cards{gap:6px}.gated-card{padding:9px}.gated-card strong{font-size:16px}.gated-actions{width:100%}.gated-actions button{flex:1}}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
 <main>
 <section class="stats"><div class="stat"><div class="stat-label">Subnets suivis</div><div class="stat-value" id="stat-subnets">—</div></div><div class="stat"><div class="stat-label">Détenteurs recensés</div><div class="stat-value" id="stat-holders">—</div></div><div class="stat"><div class="stat-label">Bloc analysé</div><div class="stat-value" id="stat-block">—</div></div><div class="stat"><div class="stat-label">Dernière collecte</div><div class="stat-value" id="stat-updated">—</div></div></section>
-<div class="toolbar"><nav class="tabs"><button id="tab-global" class="active" type="button">Vue générale</button><button id="tab-detail" type="button">Analyse d’un subnet</button></nav><div class="picker"><input id="subnet-search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey" autocomplete="off"><select id="subnet"></select></div></div>
+<div class="toolbar"><nav class="tabs"><button id="tab-global" class="active" type="button">Vue générale</button><button id="tab-detail" type="button">Analyse d’un subnet</button><button id="tab-gated-flow" type="button">Gated Flow</button></nav><div class="picker"><input id="subnet-search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey" autocomplete="off"><select id="subnet"></select></div></div>
+
+<section id="gated-panel" class="gated-panel" aria-live="polite">
+ <div class="gated-head"><div><h2>Gated Flow Simulator</h2><div class="gated-kicker">Analyse des émissions et simulation des paramètres TaoFlow v2 · Source unique : TaoSwap</div></div><div class="gated-actions"><button id="gated-refresh" type="button">↻ Actualiser TaoSwap</button><span class="gated-muted" id="gated-block">Bloc —</span></div></div>
+ <div class="gated-cards">
+  <div class="gated-card"><small>Flow Gate réseau</small><strong id="gated-enabled">—</strong><em id="gated-enabled-detail">Statut TaoSwap</em></div>
+  <div class="gated-card"><small>Subnets éligibles</small><strong id="gated-count">—</strong><em>Avec émissions et données Flow</em></div>
+  <div class="gated-card"><small>Flux crédité total</small><strong id="gated-credited">—</strong><em>Somme des flux crédités non nuls</em></div>
+  <div class="gated-card"><small>Paramètres du réseau</small><strong id="gated-params">—</strong><em>Rang cible · température</em></div>
+ </div>
+ <div class="gated-grid">
+  <div class="gated-box"><h3>Classement des subnets — émissions observées et simulées</h3><div class="gated-table-wrap"><table class="gated-table"><thead><tr><th>Rang</th><th>Subnet</th><th>Flow crédité</th><th>Réserve TAO</th><th>Flow Rank</th><th>Part sans gate</th><th>Part TaoSwap avec gate</th><th>Simulation</th><th>Écart</th></tr></thead><tbody id="gated-rows"><tr><td colspan="9" class="gated-muted">Chargement des données TaoSwap…</td></tr></tbody></table></div><div class="gated-note">La part sans gate fournie par TaoSwap sert de base. La simulation applique le multiplicateur Flow Gate aux parts de base puis renormalise le réseau. Les subnets sans données complètes sont exclus et signalés.</div></div>
+  <aside class="gated-box"><h3>Paramètres de simulation</h3><div class="gated-status" id="gated-status">Chargement du statut réel du réseau…</div>
+   <label class="gated-kicker" for="gated-subnet">Subnet à analyser</label><select id="gated-subnet" class="gated-subnet-select"><option value="">Tous les subnets</option></select>
+   <div class="gated-control"><label for="gated-rank">Rang cible K <output id="gated-rank-value">—</output></label><input id="gated-rank" type="range" min="1" max="128" step="1" value="48"></div>
+   <div class="gated-control"><label for="gated-temp">Température T <output id="gated-temp-value">—</output></label><input id="gated-temp" type="range" min="1" max="100" step="1" value="50"></div>
+   <div class="gated-toggle"><label for="gated-switch">Appliquer le Flow Gate</label><input id="gated-switch" type="checkbox" checked></div>
+   <button id="gated-reset" type="button" style="width:100%;margin-top:10px">Réinitialiser les paramètres TaoSwap</button>
+   <div id="gated-selected" class="gated-note">Sélectionne un subnet dans le tableau pour voir son analyse.</div>
+  </aside>
+ </div>
+ <div class="gated-note">Les données affichées proviennent de TaoSwap. Les simulations personnalisées sont des calculs BittenMaps, pas des émissions réellement versées. La part officielle avec gate est calculée par TaoSwap même lorsque le mécanisme est désactivé sur le réseau.</div>
+</section>
 <div class="workspace">
 <section class="panel map-panel"><div class="panel-head"><div><h2 id="map-title">Tous les subnets</h2><div class="muted" id="map-subtitle">Vue d’ensemble des subnets Bittensor.</div></div><div><button id="cluster-back" class="hidden" type="button">← Retour</button><div class="muted" id="map-context"></div></div></div>
 <div id="global-ranking" class="global-ranking hidden"><div class="ranking-summary" id="ranking-summary">Préparation du classement…</div><div class="ranking-scroll"><table class="ranking-table"><thead><tr><th data-sort="rank" role="button" tabindex="0">Rang ↓</th><th data-sort="name" role="button" tabindex="0">Subnet</th><th data-sort="clusters" role="button" tabindex="0">Clusters Alpha ↓</th><th data-sort="linkedAddresses" role="button" tabindex="0">Adresses reliées à l’owner</th><th data-sort="ownerNonLockedPercent" role="button" tabindex="0">Owner — Alpha non verrouillés</th><th data-sort="count" role="button" tabindex="0">Détenteurs</th></tr></thead><tbody id="ranking-body"><tr><td colspan="5">Chargement des statistiques…</td></tr></tbody></table></div><div class="ranking-note">Les clusters sont calculés à partir des relations Alpha vérifiées disponibles. Les adresses reliées correspondent aux adresses uniques accessibles depuis l’owner via les relations de transferts Alpha observées. Owner — Alpha non verrouillés = Alpha verrouillé sur les hotkeys du coldkey owner, rapporté à la supply totale du subnet. Les données non vérifiables ne sont pas comptées.</div></div>
@@ -317,7 +373,7 @@ function applyMetagraphRoles(netuid,byAddress,token){if(mode!=='detail'||Number(
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);viewport={w:Math.max(320,r.width),h:Math.max(420,r.height),dpr};canvas.width=Math.round(viewport.w*dpr);canvas.height=Math.round(viewport.h*dpr);draw();}
 function heading(t,s,c=''){$('map-title').textContent=t;$('map-subtitle').textContent=s;$('map-context').textContent=c;}
 function clear(){stopIntroAnimation();$('side').classList.remove('has-selection');$('side-title').textContent='Classement des holders du subnet';$('back-ranking').classList.add('hidden');nodes=[];edges=[];components.clear();componentSizes.clear();colors.clear();selected=null;detailState=null;showTaoLinks=false;$('toggle-tao').disabled=true;$('toggle-tao').textContent='Relations TAO masquées';transform={x:0,y:0,k:1};canvas.style.height='760px';canvas.style.maxHeight=mode==='detail'?'none':'82vh';$('selection').innerHTML='<span class="muted">Aucun portefeuille sélectionné.</span>';$('holder-list').replaceChildren();$('list-count').textContent='';draw();}
-function setMode(v){mode=v;$('tab-global').classList.toggle('active',v==='global');$('tab-detail').classList.toggle('active',v==='detail');select.classList.toggle('hidden',v==='global');if(v==='global'){history.replaceState(null,'',location.pathname+location.search);showGlobal();}else if(select.value){history.replaceState(null,'','#subnet='+select.value);showDetail(Number(select.value));}}
+function setMode(v){document.body.classList.remove('gated-view');$('tab-gated-flow').classList.remove('active');mode=v;$('tab-global').classList.toggle('active',v==='global');$('tab-detail').classList.toggle('active',v==='detail');select.classList.toggle('hidden',v==='global');if(v==='global'){history.replaceState(null,'',location.pathname+location.search);showGlobal();}else if(select.value){history.replaceState(null,'','#subnet='+select.value);showDetail(Number(select.value));}}
 function clusterize(holders,data,netuid){
  edges=[];components.clear();componentSizes.clear();colors.clear();
  const tc=data?.coverage?.tao,ac=data?.coverage?.alpha_source_subnet,isTao=data?.source==='taoswap';
@@ -1035,6 +1091,84 @@ $('subnet-search').addEventListener('keydown',e=>{if(e.key!=='Enter')return;cons
 resize();
 loadIdentities();
 json('/data/index.json').then(data=>{indexData=data;for(const s of data.subnets){subnets.set(Number(s.netuid),s);const o=new Option(s.netuid+' — '+s.name,s.netuid);if(s.quality==='rejected')o.disabled=true;select.add(o);}const usable=data.subnets.filter(s=>s.quality!=='rejected');$('stat-subnets').textContent=fmtInt.format(usable.length);$('stat-holders').textContent=fmtInt.format(usable.reduce((a,s)=>a+(Number(s.count)||0),0));$('stat-block').textContent=data.block?fmtInt.format(data.block):'—';$('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';$('footnote').textContent='Snapshot '+(data.version||'—')+' · '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+' · Bloc '+(data.block||'—')+'. Les clusters reflètent uniquement les transferts observés dans la couverture disponible ; ils ne prouvent pas une propriété commune.';const requested=location.hash.match(/^#subnet=(\d+)$/),initial=requested?Number(requested[1]):null;if(initial&&subnets.has(initial)){select.value=String(initial);setMode('detail');}else showGlobal();}).catch(e=>{$('info').textContent='Données indisponibles : '+e.message;});
+
+/* Gated Flow Simulator — TaoSwap is the only data provider. */
+let gatedRows=[],gatedContext=null,gatedSelected=null,gatedLoadedAt=0,gatedLoading=null;
+const gatedNum=v=>v===null||v===undefined||v===''?null:Number(v);
+const gatedFmt=v=>v===null||!Number.isFinite(v)?'—':new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(v);
+const gatedPct=v=>v===null||!Number.isFinite(v)?'—':gatedFmt(v)+' %';
+function gatedWeight(rank,k,t){const z=Math.max(-60,Math.min(60,(rank-k)/Math.max(1,t)));return 1/(1+Math.exp(z));}
+function gatedRecalculate(){
+ const k=Number($('gated-rank').value),t=Number($('gated-temp').value),enabled=$('gated-switch').checked;
+ $('gated-rank-value').textContent=String(k);$('gated-temp-value').textContent=String(t);
+ const eligible=gatedRows.filter(r=>r.base!==null&&r.base>=0&&r.rank!==null&&r.rank>0&&r.enabled!==false);
+ const weighted=eligible.map(r=>({...r,weight:r.base*(enabled?gatedWeight(r.rank,k,t):1)}));
+ const total=weighted.reduce((a,r)=>a+r.weight,0);
+ const shares=new Map(weighted.map(r=>[r.netuid,total>0?r.weight/total*100:null]));
+ const sorted=weighted.map(r=>({...r,sim:shares.get(r.netuid)})).sort((a,b)=>(b.sim??-1)-(a.sim??-1));
+ const selectedNetuid=$('gated-subnet').value;
+ $('gated-rows').innerHTML=sorted.map((r,i)=>{
+  const official=r.gateOn,sim=r.sim,delta=official===null||sim===null?null:sim-official;
+  return '<tr data-netuid="'+r.netuid+'" class="'+(String(r.netuid)===String(gatedSelected)?'selected':'')+'"><td>'+(i+1)+'</td><td>SN'+r.netuid+' · '+escapeHtml(r.name||'Subnet')+'</td><td class="'+(r.credited>=0?'gated-positive':'gated-negative')+'">'+gatedFmt(r.credited)+' τ</td><td>'+gatedFmt(r.reserve)+' τ</td><td>'+(r.rank??'—')+'</td><td>'+gatedPct(r.base)+'</td><td>'+gatedPct(official)+'</td><td><b>'+gatedPct(sim)+'</b></td><td class="'+(delta===null?'gated-muted':delta>=0?'gated-positive':'gated-negative')+'">'+(delta===null?'—':(delta>0?'+':'')+gatedFmt(delta)+' pp')+'</td></tr>';
+ }).join('')||'<tr><td colspan="9" class="gated-muted">Aucun subnet éligible avec les champs TaoSwap requis.</td></tr>';
+ $('gated-rows').querySelectorAll('tr[data-netuid]').forEach(tr=>tr.addEventListener('click',()=>{gatedSelected=Number(tr.dataset.netuid);$('gated-subnet').value=String(gatedSelected);gatedRenderSelected();gatedRecalculate();}));
+ if(selectedNetuid){gatedSelected=Number(selectedNetuid);gatedRenderSelected();}
+}
+function gatedRenderSelected(){
+ const r=gatedRows.find(x=>x.netuid===Number(gatedSelected));
+ if(!r){$('gated-selected').textContent='Sélectionne un subnet dans le tableau pour voir son analyse.';return;}
+ const k=Number($('gated-rank').value),t=Number($('gated-temp').value),sim=gatedRows.filter(x=>x.base!==null&&x.rank>0&&x.enabled!==false);
+ const den=sim.reduce((a,x)=>a+x.base*( $('gated-switch').checked?gatedWeight(x.rank,k,t):1),0);
+ const num=r.base*( $('gated-switch').checked?gatedWeight(r.rank,k,t):1);
+ const share=den>0?num/den*100:null;
+ $('gated-selected').innerHTML='<b>SN'+r.netuid+' — '+escapeHtml(r.name||'Subnet')+'</b><br>Flow net : '+gatedFmt(r.flowNet)+' τ<br>Flow crédité : '+gatedFmt(r.credited)+' τ<br>Réserve : '+gatedFmt(r.reserve)+' τ<br>Flow Rank : '+(r.rank??'—')+'<br>Prix maturité : '+(r.priceMaturity===null?'—':gatedFmt(r.priceMaturity*100)+' %')+'<br>Part sans gate : '+gatedPct(r.base)+'<br>Part TaoSwap avec gate : '+gatedPct(r.gateOn)+'<br><b>Part simulée : '+gatedPct(share)+'</b><br><span class="gated-muted">Le rang et la température personnalisés ne modifient pas les paramètres du réseau.</span>';
+}
+async function loadGatedFlow(force=false){
+ if(gatedLoading)return gatedLoading;
+ if(!force&&gatedRows.length&&Date.now()-gatedLoadedAt<300000){gatedRecalculate();return;}
+ $('gated-rows').innerHTML='<tr><td colspan="9" class="gated-muted">Lecture de TaoSwap…</td></tr>';
+ gatedLoading=json('https://api.taoswap.org/v2/subnets/').then(payload=>{
+  const rows=Array.isArray(payload?.results)?payload.results:Array.isArray(payload)?payload:[];
+  if(!rows.length)throw Error('Réponse TaoSwap vide ou format non reconnu.');
+  const first=rows.find(x=>x&&x.flow_context)||rows[0],ctx=first?.flow_context||{};
+  gatedContext=ctx;
+  gatedRows=rows.map(row=>{
+   const netuid=Number(row.netuid??row.id),base=gatedNum(row.flow_gate_off_percent),gateOn=gatedNum(row.flow_gate_on_percent);
+   return {netuid,name:row.name||'',base,gateOn,rank:gatedNum(row.flow_rank),credited:gatedNum(row.flow_credited_tao),flowNet:gatedNum(row.flow_net_tao),reserve:gatedNum(row.tao_in_pool),priceMaturity:gatedNum(row.flow_price_maturity),enabled:row.emission_is_enabled!==false};
+  }).filter(r=>Number.isInteger(r.netuid)&&r.netuid>0);
+  gatedLoadedAt=Date.now();
+  const eligible=gatedRows.filter(r=>r.base!==null&&r.rank!==null&&r.rank>0&&r.enabled!==false);
+  $('gated-enabled').textContent=ctx.flow_gate_enabled===true?'ACTIF':ctx.flow_gate_enabled===false?'INACTIF':'INCONNU';
+  $('gated-enabled-detail').textContent=ctx.flow_gate_enabled===true?'Le réseau applique le Flow Gate':'Le rang est calculé même si le gate est inactif';
+  $('gated-count').textContent=String(eligible.length);
+  $('gated-credited').textContent=gatedFmt(gatedRows.reduce((a,r)=>a+(r.credited??0),0))+' τ';
+  $('gated-params').textContent=(ctx.flow_gate_rank??'—')+' · '+gatedFmt(gatedNum(ctx.flow_gate_temperature));
+  $('gated-block').textContent='Bloc '+(rows.find(x=>x.current_block)?.current_block||first?.dereg_context?.current_block||'—');
+  $('gated-status').className='gated-status'+(ctx.flow_gate_enabled===true?'':' warn');
+  $('gated-status').textContent=ctx.flow_gate_enabled===true?'Flow Gate actif selon TaoSwap.':'Flow Gate non actif ou statut indisponible selon TaoSwap. Les parts officielles restent consultables.';
+  const rank=$('gated-rank'),temp=$('gated-temp');
+  rank.value=String(Math.max(1,Math.min(128,Number(ctx.flow_gate_rank)||48)));
+  temp.value=String(Math.max(1,Math.min(100,Number(ctx.flow_gate_temperature)||50)));
+  $('gated-subnet').innerHTML='<option value="">Tous les subnets</option>'+gatedRows.filter(r=>r.base!==null).sort((a,b)=>a.netuid-b.netuid).map(r=>'<option value="'+r.netuid+'">SN'+r.netuid+' — '+escapeHtml(r.name||'Subnet')+'</option>').join('');
+  $('gated-switch').checked=ctx.flow_gate_enabled===true;
+  gatedSelected=null;$('gated-subnet').value='';
+  gatedRecalculate();
+ }).catch(error=>{$('gated-rows').innerHTML='<tr><td colspan="9" class="gated-negative">Erreur TaoSwap : '+escapeHtml(error.message)+'</td></tr>';throw error;}).finally(()=>{gatedLoading=null;});
+ return gatedLoading;
+}
+function showGatedFlow(){
+ document.body.classList.add('gated-view');
+ $('tab-global').classList.remove('active');$('tab-detail').classList.remove('active');$('tab-gated-flow').classList.add('active');
+ $('subnet').classList.add('hidden');
+ loadGatedFlow().catch(e=>console.warn('Gated Flow unavailable:',e));
+}
+$('tab-gated-flow').onclick=showGatedFlow;
+$('gated-refresh').onclick=()=>loadGatedFlow(true).catch(e=>console.warn(e));
+$('gated-rank').oninput=gatedRecalculate;
+$('gated-temp').oninput=gatedRecalculate;
+$('gated-switch').onchange=gatedRecalculate;
+$('gated-subnet').onchange=()=>{gatedSelected=$('gated-subnet').value?Number($('gated-subnet').value):null;gatedRenderSelected();gatedRecalculate();};
+$('gated-reset').onclick=()=>{if(!gatedContext)return;$('gated-rank').value=String(gatedContext.flow_gate_rank||48);$('gated-temp').value=String(gatedContext.flow_gate_temperature||50);$('gated-switch').checked=gatedContext.flow_gate_enabled===true;gatedRecalculate();};
 </script><!-- TEST deploy validation marker -->
 </body>
 </html>
