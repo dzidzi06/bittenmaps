@@ -143,7 +143,7 @@ function makeNodes(items,isDetail){
  });
 }
 function layout(){
- const w=Math.max(320,viewport.w),height=Math.max(500,Math.round(Math.max(680,Math.min(900,w*.84))));
+ const w=Math.max(320,viewport.w),height=w<=760?Math.max(390,window.innerHeight-(w<=380?205:190)):Math.max(500,Math.round(Math.max(680,Math.min(900,w*.84)));
  canvas.style.height=height+'px';canvas.style.maxHeight='none';
  const cx=w/2,cy=height/2,R=Math.max(120,Math.min(w,height)*.455);
  const hash=s=>{let v=2166136261;for(let i=0;i<s.length;i++){v^=s.charCodeAt(i);v=Math.imul(v,16777619);}return v>>>0;};
