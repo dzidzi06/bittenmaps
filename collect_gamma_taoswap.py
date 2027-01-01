@@ -1,209 +1,189 @@
 #!/usr/bin/env python3
-"""Collect verified TaoSwap Gamma mints for the BittenMaps TEST flow map (rolling windows).
-
-Only chain-indexed mint and emission_mint events are included. No inferred
-wallet-to-subnet attribution is made.
-"""
-import json
-import os
-import time
+"""Collect network-wide Gamma mint events from TaoSwap /events/ for TEST."""
+import json, time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-
 import requests
 
-API = "https://api.taoswap.org/v1/gamma/"
+BASE = "https://api.taoswap.org"
 DATA = Path("public/data")
 OUT = DATA / "gamma-flows.json"
 PAGE_SIZE = 100
 MAX_PAGES = 100
 RETRIES = 6
-DELAY = 0.22
-WINDOW_DAYS = 30
+DELAY = 0.18
+RAO = 1_000_000_000
 
-
-def get_page(session, netuid, page):
-    params = {"netuid": netuid, "page": page, "page_size": PAGE_SIZE}
+def request_json(session, url, params=None):
     for attempt in range(RETRIES):
         try:
-            response = session.get(API, params=params, timeout=45)
+            response = session.get(url, params=params, timeout=45)
             if response.status_code in (429, 503):
-                time.sleep(min(60, float(response.headers.get("Retry-After", 2 ** attempt))))
+                time.sleep(min(45, float(response.headers.get("Retry-After", 2 ** attempt))))
                 continue
             response.raise_for_status()
             payload = response.json()
-            if not isinstance(payload.get("results"), list) or not isinstance(payload.get("pagination"), dict):
-                raise RuntimeError(f"Invalid TaoSwap Gamma response for subnet {netuid}")
             time.sleep(DELAY)
             return payload
         except (requests.RequestException, ValueError) as exc:
-            if attempt + 1 == RETRIES:
-                raise RuntimeError(f"TaoSwap Gamma request failed for subnet {netuid}: {exc}") from exc
+            if attempt == RETRIES - 1:
+                raise RuntimeError(f"TaoSwap request failed: {exc}") from exc
             time.sleep(min(30, 2 ** attempt))
-    raise RuntimeError(f"TaoSwap Gamma retries exhausted for subnet {netuid}")
+    raise RuntimeError("TaoSwap retries exhausted")
 
+def block_detail(session, block):
+    return request_json(session, f"{BASE}/blocks/{block}/")
+
+def latest_block(session):
+    payload = request_json(session, f"{BASE}/blocks/", {"page": 1, "page_size": 1})
+    rows = payload.get("results") or {}
+    if isinstance(rows, dict):
+        block = max((int(k) for k in rows), default=0)
+    else:
+        block = int(rows[0]["id"]) if rows else 0
+    if not block:
+        raise RuntimeError("Cannot determine TaoSwap head block")
+    return block
+
+def cutoff_block(session, head, cutoff):
+    head_time = datetime.fromisoformat(block_detail(session, head)["timestamp"].replace("Z", "+00:00"))
+    lo, hi = 1, head
+    while lo < hi:
+        mid = (lo + hi) // 2
+        stamp = datetime.fromisoformat(block_detail(session, mid)["timestamp"].replace("Z", "+00:00"))
+        if stamp < cutoff:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+
+def parse_data(value):
+    if isinstance(value, str):
+        value = json.loads(value)
+    if not isinstance(value, dict):
+        raise RuntimeError("Unexpected TaoSwap event data shape")
+    return value
+
+def fetch_range(session, method, lo, hi, depth=0):
+    """Fetch a block interval; split it when TaoSwap's page-number cap is reached."""
+    if lo > hi:
+        return []
+    collected = []
+    for page in range(1, MAX_PAGES + 1):
+        payload = request_json(session, f"{BASE}/events/", {
+            "section": "SubtensorModule", "method": method,
+            "from_block": lo, "to_block": hi, "page": page, "page_size": PAGE_SIZE
+        })
+        rows = payload.get("results")
+        pagination = payload.get("pagination") or {}
+        if not isinstance(rows, list):
+            raise RuntimeError(f"Invalid TaoSwap events response for {method} blocks {lo}-{hi}")
+        collected.extend(rows)
+        if not pagination.get("has_next"):
+            return collected
+    if lo == hi or depth > 24:
+        raise RuntimeError(f"Pagination cap remains for {method} in indivisible block range {lo}-{hi}")
+    mid = (lo + hi) // 2
+    return fetch_range(session, method, lo, mid, depth + 1) + fetch_range(session, method, mid + 1, hi, depth + 1)
 
 def main():
     index = json.loads((DATA / "index.json").read_text(encoding="utf-8"))
     subnets = {int(row["netuid"]): str(row.get("name") or f"SN{row['netuid']}")
-               for row in index.get("subnets", []) if int(row.get("netuid", -1)) > 0}
+               for row in index.get("subnets", []) if int(row.get("netuid", -1)) >= 0}
     if not subnets:
         raise SystemExit("Subnet index is empty; refusing to publish Gamma flows")
-
-    cutoff = datetime.now(timezone.utc) - timedelta(days=WINDOW_DAYS)
     session = requests.Session()
-    session.headers.update({"Accept": "application/json", "User-Agent": "BittenMaps-Gamma-Collector/1.0"})
-    edges = {}
-    seen = set()
-    coverage = {}
+    session.headers.update({"Accept": "application/json", "User-Agent": "BittenMaps-Gamma-Collector/2.0"})
+    now = datetime.now(timezone.utc)
+    head = latest_block(session)
+    cutoffs = {d: cutoff_block(session, head, now - timedelta(days=d)) for d in (1, 7, 30)}
+    edges, seen = {}, set()
     total_rows = 0
-    accepted_rows = 0
-
-    for target in sorted(subnets):
-        page = 1
-        reached_cutoff = False
-        complete = False
-        rows_for_subnet = 0
-        oldest = None
-        newest = None
-        while page <= MAX_PAGES:
-            payload = get_page(session, target, page)
-            rows = payload["results"]
-            pagination = payload["pagination"]
-            total_rows += len(rows)
-            if not rows:
-                complete = True
-                break
-            for row in rows:
-                timestamp = row.get("timestamp")
-                try:
-                    when = datetime.fromisoformat(str(timestamp).replace("Z", "+00:00"))
-                    if when.tzinfo is None:
-                        when = when.replace(tzinfo=timezone.utc)
-                except (TypeError, ValueError):
-                    continue
-                oldest = when if oldest is None or when < oldest else oldest
-                newest = when if newest is None or when > newest else newest
-                if when < cutoff:
-                    reached_cutoff = True
-                    continue
-                kind = row.get("kind")
-                if kind not in ("mint", "emission_mint"):
-                    continue
-                target_netuid = int(row.get("netuid") or target)
-                if target_netuid != target:
-                    continue
-                if kind == "mint":
-                    source_type, source_netuid = "tao", None
-                    tao_rao = int(row.get("tao_rao") or 0)
-                    value_rao = tao_rao
-                else:
-                    source_netuid = row.get("source_netuid")
-                    if source_netuid is None:
-                        continue
-                    source_netuid = int(source_netuid)
-                    source_type = "subnet"
-                    value_rao = int(row.get("value_rao") or 0)
-                    tao_rao = 0
-                gamma = int(row.get("gamma") or 0)
-                if value_rao <= 0 and gamma <= 0:
-                    continue
-                identity = (int(row.get("block") or 0), int(row.get("event_idx") or 0), kind)
-                if identity in seen:
-                    continue
-                seen.add(identity)
-                key = (source_type, source_netuid, target_netuid, kind)
-                edge = edges.setdefault(key, {
-                    "source_type": source_type, "source_netuid": source_netuid,
-                    "target_netuid": target_netuid, "kind": kind, "events": 0,
-                    "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0,
-                    "first_time": timestamp, "last_time": timestamp,
-                    "accounts": set(), "first_block": int(row.get("block") or 0),
-                    "last_block": int(row.get("block") or 0),
-                    "windows": {
-                        "24h": {"events": 0, "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0},
-                        "7d": {"events": 0, "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0},
-                        "30d": {"events": 0, "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0}
-                    }
-                })
-                edge["events"] += 1
-                edge["tao_value_rao"] += max(0, value_rao)
-                edge["tao_paid_rao"] += max(0, tao_rao)
-                edge["gamma_rao"] += max(0, gamma)
-                age = datetime.now(timezone.utc) - when
-                for window, days in (("24h", 1), ("7d", 7), ("30d", 30)):
-                    if age <= timedelta(days=days):
-                        bucket = edge["windows"][window]
-                        bucket["events"] += 1
-                        bucket["tao_value_rao"] += max(0, value_rao)
-                        bucket["tao_paid_rao"] += max(0, tao_rao)
-                        bucket["gamma_rao"] += max(0, gamma)
-                if timestamp < edge["first_time"]:
-                    edge["first_time"] = timestamp
-                if timestamp > edge["last_time"]:
-                    edge["last_time"] = timestamp
-                if row.get("coldkey"):
-                    edge["accounts"].add(row["coldkey"])
-                block = int(row.get("block") or 0)
-                edge["first_block"] = min(edge["first_block"], block)
-                edge["last_block"] = max(edge["last_block"], block)
-                rows_for_subnet += 1
-                accepted_rows += 1
-            if reached_cutoff or not pagination.get("has_next"):
-                complete = True
-                break
-            if page >= MAX_PAGES:
-                break
-            page += 1
-        coverage[str(target)] = {
-            "complete": complete, "rows_scanned": rows_for_subnet,
-            "gamma_events": rows_for_subnet,
-            "oldest": oldest.isoformat() if oldest else None,
-            "newest": newest.isoformat() if newest else None,
-            "reached_cutoff": reached_cutoff,
-            "pages_scanned": page
-        }
-        if not complete:
-            print(f"WARNING: subnet {target} reached pagination cap before cutoff", flush=True)
-
-    complete_count = sum(1 for item in coverage.values() if item["complete"])
+    coverage = {str(n): {"complete": True, "rows_scanned": 0, "gamma_events": 0,
+                         "reached_cutoff": True, "pages_scanned": None} for n in subnets}
+    methods = ("GammaMinted", "GammaEmissionMinted")
+    for method in methods:
+        rows = fetch_range(session, method, cutoffs[30], head)
+        total_rows += len(rows)
+        for row in rows:
+            block, idx = int(row.get("block") or 0), int(row.get("idx") or 0)
+            identity = (block, idx, method)
+            if identity in seen:
+                continue
+            seen.add(identity)
+            data = parse_data(row.get("data"))
+            if method == "GammaMinted":
+                target = int(data["netuid"])
+                source_type, source = "tao", None
+                kind = "mint"
+                tao_paid = int(data.get("tao") or 0)
+                tao_value = int(data.get("value") or 0)
+            else:
+                source, target = int(data["netuid"]), int(data["target"])
+                source_type, kind = "subnet", "emission_mint"
+                tao_paid = int(data.get("tao") or 0)
+                tao_value = int(data.get("value") or 0)
+            gamma = int(data.get("gamma") or 0)
+            if target not in subnets or (source_type == "subnet" and source not in subnets):
+                continue
+            if tao_value <= 0 and tao_paid <= 0 and gamma <= 0:
+                continue
+            key = (source_type, source, target, kind)
+            edge = edges.setdefault(key, {
+                "source_type": source_type, "source_netuid": source, "target_netuid": target,
+                "kind": kind, "events": 0, "tao_value_rao": 0, "tao_paid_rao": 0,
+                "gamma_rao": 0, "first_time": None, "last_time": None,
+                "accounts": set(), "first_block": block, "last_block": block,
+                "windows": {w: {"events": 0, "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0}
+                            for w in ("24h", "7d", "30d")}
+            })
+            edge["events"] += 1
+            edge["tao_value_rao"] += max(0, tao_value)
+            edge["tao_paid_rao"] += max(0, tao_paid)
+            edge["gamma_rao"] += max(0, gamma)
+            for w, days in (("24h", 1), ("7d", 7), ("30d", 30)):
+                if block >= cutoffs[days]:
+                    bucket = edge["windows"][w]
+                    bucket["events"] += 1
+                    bucket["tao_value_rao"] += max(0, tao_value)
+                    bucket["tao_paid_rao"] += max(0, tao_paid)
+                    bucket["gamma_rao"] += max(0, gamma)
+            edge["first_block"] = min(edge["first_block"], block)
+            edge["last_block"] = max(edge["last_block"], block)
+            if data.get("coldkey"):
+                edge["accounts"].add(data["coldkey"])
+            coverage[str(target)]["rows_scanned"] += 1
+            coverage[str(target)]["gamma_events"] += 1
     serialized = []
     for edge in edges.values():
         serialized.append({
             **{k: v for k, v in edge.items() if k != "accounts"},
             "accounts_count": len(edge["accounts"]),
-            "tao_value": round(edge["tao_value_rao"] / 1e9, 9),
-            "tao_paid": round(edge["tao_paid_rao"] / 1e9, 9),
-            "gamma": round(edge["gamma_rao"] / 1e9, 9),
-            "windows": {window: {
-                **bucket,
-                "tao_value": round(bucket["tao_value_rao"] / 1e9, 9),
-                "tao_paid": round(bucket["tao_paid_rao"] / 1e9, 9),
-                "gamma": round(bucket["gamma_rao"] / 1e9, 9)
-            } for window, bucket in edge["windows"].items()}
+            "tao_value": round(edge["tao_value_rao"] / RAO, 9),
+            "tao_paid": round(edge["tao_paid_rao"] / RAO, 9),
+            "gamma": round(edge["gamma_rao"] / RAO, 9),
+            "windows": {w: {**b, "tao_value": round(b["tao_value_rao"] / RAO, 9),
+                            "tao_paid": round(b["tao_paid_rao"] / RAO, 9),
+                            "gamma": round(b["gamma_rao"] / RAO, 9)}
+                        for w, b in edge["windows"].items()}
         })
     serialized.sort(key=lambda e: (-e["tao_value_rao"], e["source_type"], e["source_netuid"] or 0, e["target_netuid"]))
     snapshot = {
-        "source": "taoswap", "complete": complete_count == len(subnets),
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-        "window_days": WINDOW_DAYS, "cutoff": cutoff.isoformat(),
-        "subnet_count": len(subnets), "subnets_complete": complete_count,
-        "rows_scanned": total_rows, "events_included": accepted_rows,
-        "coverage": coverage,
-        "subnets": {str(k): v for k, v in subnets.items()},
-        "edges": serialized,
-        "units": {"tao_value": "TAO", "tao_paid": "TAO", "gamma": "Gamma"}
+        "source": "taoswap", "complete": True, "updated_at": now.isoformat(),
+        "window_days": 30, "cutoff": (now - timedelta(days=30)).isoformat(),
+        "subnet_count": len(subnets), "subnets_complete": len(subnets),
+        "rows_scanned": total_rows, "events_included": sum(e["events"] for e in serialized),
+        "head_block": head, "cutoff_blocks": {str(k): v for k, v in cutoffs.items()},
+        "coverage": coverage, "subnets": {str(k): v for k, v in subnets.items()},
+        "edges": serialized, "units": {"tao_value": "TAO", "tao_paid": "TAO", "gamma": "Gamma"}
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    temporary = OUT.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
-    temporary.replace(OUT)
-    print(f"Published {len(serialized)} Gamma edges from {accepted_rows} events; "
-          f"{complete_count}/{len(subnets)} subnet windows complete.", flush=True)
-    if complete_count != len(subnets):
-        raise SystemExit("Gamma snapshot is partial; marked incomplete and not eligible for full-network claims.")
-
+    tmp = OUT.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+    tmp.replace(OUT)
+    print(f"Published {len(serialized)} Gamma edges from {snapshot['events_included']} events; "
+          f"{len(subnets)}/{len(subnets)} subnet windows complete.", flush=True)
 
 if __name__ == "__main__":
     main()
