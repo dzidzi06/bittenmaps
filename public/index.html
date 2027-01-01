@@ -403,7 +403,7 @@ function applyMetagraphRoles(netuid,byAddress,token){if(mode!=='detail'||Number(
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);viewport={w:Math.max(320,r.width),h:Math.max(420,r.height),dpr};canvas.width=Math.round(viewport.w*dpr);canvas.height=Math.round(viewport.h*dpr);draw();}
 function heading(t,s,c=''){$('map-title').textContent=t;$('map-subtitle').textContent=s;$('map-context').textContent=c;}
 function clear(){stopIntroAnimation();$('side').classList.remove('has-selection');$('side-title').textContent='Classement des holders du subnet';$('back-ranking').classList.add('hidden');nodes=[];edges=[];components.clear();componentSizes.clear();colors.clear();selected=null;detailState=null;showTaoLinks=false;$('toggle-tao').disabled=true;$('toggle-tao').textContent='Relations TAO masquées';transform={x:0,y:0,k:1};canvas.style.height='760px';canvas.style.maxHeight=mode==='detail'?'none':'82vh';$('selection').innerHTML='<span class="muted">Aucun portefeuille sélectionné.</span>';$('holder-list').replaceChildren();$('list-count').textContent='';draw();}
-function setMode(v){document.body.classList.remove('gated-view');$('tab-gated-flow').classList.remove('active');mode=v;$('tab-global').classList.toggle('active',v==='global');$('tab-detail').classList.toggle('active',v==='detail');select.classList.toggle('hidden',v==='global');if(v==='global'){history.replaceState(null,'',location.pathname+location.search);showGlobal();}else if(select.value){history.replaceState(null,'','#subnet='+select.value);showDetail(Number(select.value));}}
+function setMode(v){document.body.classList.remove('gated-view','gamma-view');$('tab-gamma').classList.remove('active');$('tab-gated-flow').classList.remove('active');mode=v;$('tab-global').classList.toggle('active',v==='global');$('tab-detail').classList.toggle('active',v==='detail');select.classList.toggle('hidden',v==='global');if(v==='global'){history.replaceState(null,'',location.pathname+location.search);showGlobal();}else if(select.value){history.replaceState(null,'','#subnet='+select.value);showDetail(Number(select.value));}}
 function clusterize(holders,data,netuid){
  edges=[];components.clear();componentSizes.clear();colors.clear();
  const tc=data?.coverage?.tao,ac=data?.coverage?.alpha_source_subnet,isTao=data?.source==='taoswap';
@@ -1252,7 +1252,7 @@ async function loadGatedFlow(force=false){
  return gatedLoading;
 }
 function showGatedFlow(){
- document.body.classList.add('gated-view');
+ document.body.classList.remove('gamma-view');$('tab-gamma').classList.remove('active');document.body.classList.add('gated-view');
  $('tab-global').classList.remove('active');$('tab-detail').classList.remove('active');$('tab-gated-flow').classList.add('active');
  $('subnet').classList.add('hidden');
  loadGatedFlow().catch(e=>console.warn('Gated Flow unavailable:',e));
@@ -1265,6 +1265,69 @@ $('gated-temp').oninput=gatedRecalculate;
 $('gated-switch').onchange=gatedRecalculate;
 $('gated-subnet').onchange=()=>{gatedSelected=$('gated-subnet').value?Number($('gated-subnet').value):null;gatedRenderSelected();gatedRecalculate();};
 $('gated-reset').onclick=()=>{if(!gatedContext)return;$('gated-rank').value=String(gatedContext.flow_gate_rank||48);$('gated-temp').value=String(gatedContext.flow_gate_temperature||50);$('gated-switch').checked=true;gatedRecalculate();};
+
+let gammaSnapshot=null,gammaPeriod='24h',gammaKind='all',gammaSelectedEdge=null,gammaLoading=null;
+const gammaNumber=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(Number(n)||0);
+const gammaSubnetLabel=(id,data)=>id===null?'TAO':('SN'+id+' · '+(data.subnets?.[String(id)]||'Subnet'));
+function gammaMetric(edge){return edge.windows?.[gammaPeriod]||{events:0,tao_value:0,tao_paid:0,gamma:0};}
+function renderGammaDetail(edge,metric){
+ const source=edge.source_type==='tao'?'TAO':gammaSubnetLabel(edge.source_netuid,gammaSnapshot);
+ const target=gammaSubnetLabel(edge.target_netuid,gammaSnapshot);
+ $('gamma-detail-content').innerHTML='<strong>'+escapeHtml(source)+' → '+escapeHtml(target)+'</strong><div class="gamma-detail-grid"><div><small>Type de flux</small><strong>'+(edge.kind==='mint'?'TAO converti en Gamma':'Émission convertie en Gamma')+'</strong></div><div><small>Valeur Alpha/TAO</small><strong>'+gammaNumber(metric.tao_value)+' τ</strong></div><div><small>TAO directement versé</small><strong>'+gammaNumber(metric.tao_paid)+' τ</strong></div><div><small>Gamma créé</small><strong>'+gammaNumber(metric.gamma)+'</strong></div><div><small>Événements</small><strong>'+metric.events+'</strong></div><div><small>Coldkeys concernées</small><strong>'+edge.accounts_count+'</strong></div></div>';
+}
+function renderGamma(){
+ if(!gammaSnapshot)return;
+ const all=gammaSnapshot.edges||[];
+ const visible=all.filter(edge=>{const metric=gammaMetric(edge);return metric.events>0&&(gammaKind==='all'||(gammaKind==='tao'&&edge.kind==='mint')||(gammaKind==='emission'&&edge.kind==='emission_mint'));})
+  .sort((a,b)=>gammaMetric(b).tao_value-gammaMetric(a).tao_value).slice(0,24);
+ const tao=visible.filter(e=>e.kind==='mint').reduce((n,e)=>n+gammaMetric(e).tao_value,0);
+ const emission=visible.filter(e=>e.kind==='emission_mint').reduce((n,e)=>n+gammaMetric(e).tao_value,0);
+ $('gamma-total').textContent=gammaNumber(tao+emission)+' τ';
+ $('gamma-tao-total').textContent=gammaNumber(tao)+' τ';
+ $('gamma-emission-total').textContent=gammaNumber(emission)+' τ';
+ $('gamma-edge-count').textContent=String(visible.length);
+ $('gamma-coverage').textContent=(gammaSnapshot.complete===true?'Couverture complète : ':'Couverture partielle : ')+gammaSnapshot.subnets_complete+'/'+gammaSnapshot.subnet_count+' subnets · collecte '+new Date(gammaSnapshot.updated_at).toLocaleString('fr-FR')+' · événements TaoSwap confirmés uniquement.';
+ const svg=$('gamma-map-svg'),empty=$('gamma-empty'),detail=$('gamma-detail-content');
+ if(!visible.length){svg.innerHTML='';empty.classList.remove('hidden');detail.textContent='Aucun flux sur cette période.';return;}
+ empty.classList.add('hidden');
+ const sources=[...new Set(visible.map(e=>e.source_type==='tao'?'tao':'sn:'+e.source_netuid))];
+ const targets=[...new Set(visible.map(e=>'sn:'+e.target_netuid))];
+ const height=Math.max(360,Math.max(sources.length,targets.length)*66+70);
+ const ySource=new Map(sources.map((v,i)=>[v,55+i*(height-110)/Math.max(1,sources.length-1)]));
+ const yTarget=new Map(targets.map((v,i)=>[v,55+i*(height-110)/Math.max(1,targets.length-1)]));
+ const max=Math.max(1,...visible.map(e=>gammaMetric(e).tao_value));
+ let paths='',nodes='';
+ visible.forEach((edge,i)=>{
+  const source=edge.source_type==='tao'?'tao':'sn:'+edge.source_netuid,target='sn:'+edge.target_netuid;
+  const y1=ySource.get(source),y2=yTarget.get(target),metric=gammaMetric(edge);
+  const width=1.5+Math.sqrt(metric.tao_value/max)*10,color=edge.kind==='mint'?'#38d9a8':'#9a8cff';
+  paths+='<path class="gamma-flow'+(gammaSelectedEdge===i?' selected':'')+'" data-gamma-edge="'+i+'" d="M 235 '+y1+' C 430 '+y1+', 570 '+y2+', 765 '+y2+'" stroke="'+color+'" stroke-width="'+width+'" tabindex="0" role="button"><title>'+escapeHtml(gammaSubnetLabel(edge.source_type==='tao'?null:edge.source_netuid,gammaSnapshot))+' → '+escapeHtml(gammaSubnetLabel(edge.target_netuid,gammaSnapshot))+' · '+gammaNumber(metric.tao_value)+' TAO de valeur · '+metric.events+' événements</title></path>';
+ });
+ sources.forEach(v=>{const id=v==='tao'?null:Number(v.slice(3)),y=ySource.get(v);nodes+='<circle class="gamma-source-node '+(id===null?'gamma-source-tao':'')+'" cx="205" cy="'+y+'" r="9"/><text class="gamma-node-label" x="185" y="'+(y-12)+'" text-anchor="end">'+escapeHtml(gammaSubnetLabel(id,gammaSnapshot))+'</text><text class="gamma-node-sub" x="185" y="'+(y+8)+'" text-anchor="end">'+(id===null?'Achats directs':'Subnet source')+'</text>';});
+ targets.forEach(v=>{const id=Number(v.slice(3)),y=yTarget.get(v);nodes+='<circle class="gamma-target-node" cx="795" cy="'+y+'" r="9"/><text class="gamma-node-label" x="820" y="'+(y-3)+'">'+escapeHtml(gammaSubnetLabel(id,gammaSnapshot))+'</text><text class="gamma-node-sub" x="820" y="'+(y+17)+'">Gamma reçu</text>';});
+ svg.setAttribute('viewBox','0 0 1000 '+height);svg.innerHTML=paths+nodes;
+ svg.querySelectorAll('[data-gamma-edge]').forEach(path=>{const choose=()=>{gammaSelectedEdge=Number(path.dataset.gammaEdge);const edge=visible[gammaSelectedEdge];renderGammaDetail(edge,gammaMetric(edge));svg.querySelectorAll('.gamma-flow').forEach(p=>p.classList.toggle('selected',p===path));};path.addEventListener('click',choose);path.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();choose();}});});
+ if(gammaSelectedEdge===null||!visible[gammaSelectedEdge]){gammaSelectedEdge=null;detail.textContent='Sélectionne une connexion sur la carte pour afficher ses montants.';}else renderGammaDetail(visible[gammaSelectedEdge],gammaMetric(visible[gammaSelectedEdge]));
+}
+async function loadGamma(force=false){
+ if(gammaLoading)return gammaLoading;
+ gammaLoading=(async()=>{if(force)$('gamma-coverage').textContent='Actualisation des données…';
+  const response=await fetch('/data/gamma-flows.json'+(force?'?t='+Date.now():''),{cache:force?'no-store':'default'});
+  if(!response.ok)throw new Error('Snapshot Gamma indisponible ('+response.status+').');
+  const data=await response.json();if(data.source!=='taoswap'||!Array.isArray(data.edges))throw new Error('Snapshot TaoSwap Gamma invalide.');
+  gammaSnapshot=data;gammaSelectedEdge=null;renderGamma();
+ })().catch(error=>{$('gamma-coverage').textContent='Impossible de charger les flux Gamma : '+error.message;throw error;}).finally(()=>{gammaLoading=null;});
+ return gammaLoading;
+}
+function showGamma(){
+ document.body.classList.remove('gated-view','global-view');document.body.classList.add('gamma-view');
+ $('tab-global').classList.remove('active');$('tab-detail').classList.remove('active');$('tab-gated-flow').classList.remove('active');$('tab-gamma').classList.add('active');
+ $('subnet').classList.add('hidden');loadGamma().catch(e=>console.warn('Gamma map unavailable:',e));
+}
+$('tab-gamma').onclick=showGamma;
+$('gamma-refresh').onclick=()=>loadGamma(true).catch(e=>console.warn(e));
+document.querySelectorAll('[data-gamma-period]').forEach(button=>button.addEventListener('click',()=>{gammaPeriod=button.dataset.gammaPeriod;document.querySelectorAll('[data-gamma-period]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});gammaSelectedEdge=null;renderGamma();}));
+document.querySelectorAll('[data-gamma-kind]').forEach(button=>button.addEventListener('click',()=>{gammaKind=button.dataset.gammaKind;document.querySelectorAll('[data-gamma-kind]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});gammaSelectedEdge=null;renderGamma();}));
 </script><!-- TEST deploy validation marker -->
 </body>
 </html>
