@@ -128,7 +128,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.querySelector('#side-title')?.textContent.includes('Détail du holder'));
   if (!(await page.locator('#side').isVisible())) throw new Error('Selecting an individual bubble should open the holder detail panel');
   let selectedDetails = await page.locator('#selection').innerText();
-  if (!selectedDetails.includes('Adresse sélectionnée') || !selectedDetails.includes(selectedClusterAddress)) throw new Error('A bubble click must show the selected individual address first');
+  if (!selectedDetails.includes('Adresse sélectionnée') || !selectedDetails.includes(selectedClusterAddress)) throw new Error('A bubble click must show the selected individual address first. Expected: '+selectedClusterAddress+'; actual: '+JSON.stringify(selectedDetails)+'; selected state: '+JSON.stringify(await page.evaluate(()=>({selected:window.__bittenMapsDebug?.().selected,sideTitle:document.querySelector('#side-title')?.textContent,sideClasses:document.querySelector('#side')?.className}))));
   for (const obsolete of ['TAO libres','TAO réservés','TAO stakés Root','Total TAO']) if (selectedDetails.includes(obsolete)) throw new Error('Individual holder sheet must not show removed TAO balance field: '+obsolete);
   for (const obsolete of ['Alpha transférés en interne','TAO transférés en interne','Première activité interne','Dernière activité interne']) if (selectedDetails.includes(obsolete)) throw new Error('Individual holder sheet must not show obsolete internal transfer field: '+obsolete);
   const openCluster = page.locator('#selection .cluster-open-button');
