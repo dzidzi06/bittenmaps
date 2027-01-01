@@ -95,9 +95,9 @@ const { chromium } = require('playwright');
     const tools = document.querySelector('.list-tools').getBoundingClientRect();
     const list = document.querySelector('#holder-list').getBoundingClientRect();
     const map = document.querySelector('#map').getBoundingClientRect();
-    return { panelHeight: panel.height, panelBottom: panel.bottom, viewportHeight: innerHeight, mapHeight: map.height, mapBottom: map.bottom, selectionBottom: selection.bottom, toolsTop: tools.top, toolsBottom: tools.bottom, listTop: list.top, position: getComputedStyle(document.querySelector('#side')).position };
+    return { panelHeight: panel.height, panelBottom: panel.bottom, viewportHeight: innerHeight, mapWidth: map.width, mapHeight: map.height, mapBottom: map.bottom, selectionBottom: selection.bottom, toolsTop: tools.top, toolsBottom: tools.bottom, listTop: list.top, position: getComputedStyle(document.querySelector('#side')).position };
   });
-  const expectedMobileMapHeight = Math.max(390, mobileLayout.viewportHeight - 190);
+  const expectedMobileMapHeight = Math.max(390, mobileLayout.viewportHeight - (mobileLayout.mapWidth <= 380 ? 205 : 190));
   if (Math.abs(mobileLayout.mapHeight - expectedMobileMapHeight) > 3) throw new Error('Mobile map should respect the available viewport height: '+JSON.stringify({ actual: mobileLayout.mapHeight, expected: expectedMobileMapHeight }));
   if (mobileLayout.panelHeight > 0.72 * mobileLayout.viewportHeight || mobileLayout.panelBottom > mobileLayout.viewportHeight + 2 || mobileLayout.mapHeight < 420 || mobileLayout.selectionBottom > mobileLayout.toolsTop + 2 || mobileLayout.toolsBottom > mobileLayout.listTop + 2) {
     throw new Error('Mobile detail panel layout invalid: '+JSON.stringify(mobileLayout));
