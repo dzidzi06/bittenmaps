@@ -643,7 +643,8 @@ async function showDetail(netuid,address=null){
   const limit=Number($('holder-limit').value)||250;
   const visible=holders.filter(h=>h.kind!=='aggregate').slice(0,limit);
 undefined
-  let convictionSnapshot=convictionResult;
+  // No in-memory convictionResult exists on page load; use the validated static snapshot below.
+  let convictionSnapshot=null;
   // Secours direct sur le snapshot statique si l'endpoint API est momentanement indisponible.
   if(!convictionSnapshot?.snapshot_complete){
    const lockFile=await optionalJson('/data/conviction-locks.json');
@@ -670,7 +671,7 @@ undefined
 undefined
   const verifiedConviction=convictionSnapshot?.source==='taoswap'&&convictionSnapshot?.snapshot_complete===true&&convictionSnapshot?.locks_by_coldkey&&typeof convictionSnapshot.locks_by_coldkey==='object'?convictionSnapshot:null;
 undefined
-  detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
+  detailState={holders,visible,limit,valid:false,allEdges:[],td:null,subnet:s,convictionSnapshot:verifiedConviction,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
   nodes=makeNodes([...visible,...holders.filter(h=>h.kind==='aggregate')],true);
   edges=[];layout();startIntroAnimation();draw();renderList();
   $('map-count').textContent=fmtInt.format(nodes.length)+' détenteurs affichés';
@@ -682,7 +683,7 @@ undefined
   try{alphaLedger=await json('/data/transfers/ledger/'+s.netuid+'.json?v='+(td?.updated||Date.now()));}catch(error){console.warn('Alpha event ledger unavailable for subnet '+s.netuid,error);}
   if(token!==requestId)return;
   const valid=clusterize(holders,td,s.netuid);
-  detailState={holders,visible,limit,valid,allEdges:edges.slice(),td,alphaLedger,subnet:s,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
+  detailState={holders,visible,limit,valid,allEdges:edges.slice(),td,alphaLedger,subnet:s,convictionSnapshot:verifiedConviction,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
   showTaoLinks=false;
   rebuildDetail();
   if(address){const n=nodes.find(x=>x.address===address);if(n)selectedDetails(n);}
