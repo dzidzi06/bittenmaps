@@ -153,7 +153,8 @@ const { chromium } = require('playwright');
   if (!selectedDetails.includes('3')) throw new Error('120-day cluster stats should include the older buy');
   if (await page.locator('#cluster-member-search').count()) throw new Error('Cluster member search should be removed');
   if (await page.locator('#holder-list').isVisible()) throw new Error('Holder ranking must be hidden while the cluster sheet is open');
-  if (!(await page.locator('#back-ranking').isVisible())) throw new Error('A return control should be visible in the cluster sheet');
+  if (await page.locator('#back-ranking').isVisible()) throw new Error('Ranking navigation should be hidden in the cluster sheet');
+  if (await page.locator('.ranking-modes').isVisible()) throw new Error('General and subnet controls should be hidden in the cluster sheet');
   const memberButton = page.locator('.cluster-member').filter({ hasText: addresses[0] }).first();
   if (await memberButton.count()) {
     await memberButton.click();
@@ -161,8 +162,8 @@ const { chromium } = require('playwright');
     const holderDetail = await page.locator('#selection').innerText();
     if (!holderDetail.includes('Alpha détenus')) throw new Error('Cluster member should open its address detail');
   }
-  await page.locator('#back-ranking').click();
-  if (!(await page.locator('#holder-list').isVisible())) throw new Error('Per-subnet holder ranking should return when the user requests it');
+  await page.locator('#close-panel').click();
+  if (await page.locator('#side').isVisible()) throw new Error('Closing the cluster sheet should close the detail panel');
   if (!(await page.locator('#toggle-panel').innerText()).includes('Classement holders')) throw new Error('Top toolbar should expose the holder ranking');
   const dimensions = await page.locator('#map').evaluate(c => ({ width: c.width, height: c.height, cssHeight: c.getBoundingClientRect().height }));
   if (dimensions.width < 300 || dimensions.height < 500 || dimensions.cssHeight < 500) throw new Error('Canvas sizing is invalid: ' + JSON.stringify(dimensions));
