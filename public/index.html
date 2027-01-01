@@ -1219,12 +1219,12 @@ function renderHomePlanets(rows){
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
  const orbitCount=10,perOrbit=Math.ceil(valid.length/orbitCount),groups=Array.from({length:orbitCount},()=>[]);
  sorted.forEach((r,rank)=>groups[Math.min(orbitCount-1,Math.floor(rank/perOrbit))].push(r));
- const mobileScene=scene.clientWidth<=600;HOME_WORLD_SIZE=mobileScene?760:1200;HOME_WORLD_CENTER=HOME_WORLD_SIZE/2;const innerRadius=mobileScene?132:170,outerRadius=mobileScene?350:530;
+ const mobileScene=scene.clientWidth<=600;HOME_WORLD_SIZE=1200;HOME_WORLD_CENTER=600;const innerRadius=mobileScene?250:170,outerRadius=530;
  groups.forEach((group,ring)=>{
   const radius=innerRadius+(outerRadius-innerRadius)*(ring/Math.max(1,orbitCount-1));
   const orbit=document.createElement('div');orbit.className='home-orbit';orbit.style.setProperty('--orbit-diameter',(radius*2)+'px');orbitHost.appendChild(orbit);
   group.forEach((r,slot)=>{
-   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0,ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0,size=Math.round(24+ratio*18);
+   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0,ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0,size=Math.round(mobileScene?50+ratio*34:24+ratio*18);
    const angle=(slot/Math.max(1,group.length))*Math.PI*2-Math.PI/2+ring*.19+(ring%2?Math.PI/group.length:0);
    const el=document.createElement('button');el.type='button';el.className='home-planet compact';el.style.setProperty('--planet',palette[ring%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
    const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible',emissionText=known?homeEmissionFmt(emission)+' τ':'Émission indisponible';
@@ -1233,7 +1233,7 @@ function renderHomePlanets(rows){
    const direction=ring%2===0?1:-1,speed=direction*(0.0000032+ring*0.00000032);homeMotionItems.push({el,size,angle,radius,speed});
   });
  });
- const fitScale=mobileScene?Math.min(.52,scene.clientWidth*.96/HOME_WORLD_SIZE,scene.clientHeight*.86/HOME_WORLD_SIZE):Math.min(.72,scene.clientWidth*1.02/HOME_WORLD_SIZE,scene.clientHeight*.92/HOME_WORLD_SIZE);
+ const fitScale=mobileScene?Math.min(.96,scene.clientWidth*.96/HOME_WORLD_SIZE,scene.clientHeight*.86/HOME_WORLD_SIZE):Math.min(.72,scene.clientWidth*1.02/HOME_WORLD_SIZE,scene.clientHeight*.92/HOME_WORLD_SIZE);
  resetHomeCamera(fitScale);setupHomeNavigation();startHomeMotion();
 }
 async function loadHomeSolarSystem(force=false){
