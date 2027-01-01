@@ -75,6 +75,15 @@ export default {
         });
       }
     }
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    // Always serve the application shell fresh so TEST never appears to roll back
+    // to a previously cached HTML interface after a successful deployment.
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html") && response.ok) {
+      const headers = new Headers(response.headers);
+      headers.set("Cache-Control", "no-store, max-age=0");
+      headers.set("Pragma", "no-cache");
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
+    return response;
   }
 };
