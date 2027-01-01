@@ -463,33 +463,18 @@ function selectedDetails(n){
  const concentrationTotal=concentrationRows.reduce((sum,x)=>sum+x.stake,0);
  const topShare=n=>concentrationTotal>0?concentrationRows.slice(0,n).reduce((sum,x)=>sum+x.stake,0)/concentrationTotal*100:null;
  const top1Share=topShare(1),top5Share=topShare(5),top10Share=topShare(10);
- const balances=balanceAmount(n.address);
+ const alphaDisplayed=Math.max(0,Number(n.stake)||0);
  const lock=n.lock;
  const lockedAlpha=lock?Number(lock.locked_alpha)||0:0;
  const availableAlpha=lock?Math.max(0,Number(n.stake||0)-lockedAlpha):null;
  const lockedPercent=lock&&Number(n.stake)>0?Math.min(100,lockedAlpha/Number(n.stake)*100):null;
  const convictionVerified=detailState?.convictionSnapshot?.snapshot_complete===true;
- const clusterBalances=clusterNodes.map(x=>balanceAmount(x.address));
- const clusterTaoComplete=clusterBalances.length>0&&clusterBalances.every(x=>x.taoTotalOk);
- const clusterTaoTotal=clusterTaoComplete?clusterBalances.reduce((sum,x)=>sum+x.taoTotal,0):null;
- const clusterAlphaComplete=clusterBalances.length>0&&clusterBalances.every(x=>x.alphaOk);
- const clusterAlphaExact=clusterAlphaComplete?clusterBalances.reduce((sum,x)=>sum+x.alpha,0):null;
- const taoClusterRao=(detailState?.allEdges||edges||[]).reduce((sum,e)=>{
-  if(!clusterAddresses.has(e.from)||!clusterAddresses.has(e.to))return sum;
-  const amount=Number(e.amounts_rao?.tao)||0;
-  return sum+amount;
- },0);
- const clusterTao=taoClusterRao/1e9;
- const memberRows=members.map(x=>{
-  const memberName=x.name||identityByAddress.get(identityAccessMap[x.address]||x.address)?.name||'';
-undefined
- }).join('');
  $('selection').innerHTML=
   '<div class="selected-wallet-label">'+(h.is_owner?'Owner du subnet':h.kind==='transfer_only'||h.kind==='unknown_counterparty'?'Adresse intermédiaire observée':'Adresse sélectionnée')+'</div>'+
   (name?'<div class="identity-name">'+escapeHtml(name)+'</div>':'')+
   '<div class="address selected-address">'+escapeHtml(h.address||n.address||'')+'</div>'+
   renderWalletTradePanel(ensureWalletTradeState(n.address,detailState?.subnet?.netuid).state)+
-  '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(balances.alphaOk?fmt.format(balances.alpha)+' α':n.stake>0?fmt.format(n.stake)+' α':'Non disponible')+'</b><small class="alpha-tao-value">'+alphaValueLabel(detailState?.subnet?.netuid,balances.alphaOk?balances.alpha:n.stake)+'</small></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Verrouillage Conviction</small><b>'+(lockStatusLabel(n.lockStatus))+'</b></div><div class="detail-stat"><small>Alpha verrouillés</small><b>'+(lock?fmt.format(lockedAlpha)+' α':convictionVerified?'0 α':'—')+'</b></div><div class="detail-stat"><small>Alpha disponibles estimés</small><b>'+(convictionVerified?fmt.format(Math.max(0,Number(n.stake||0)-lockedAlpha))+' α':'—')+'</b></div><div class="detail-stat"><small>Part verrouillée estimée</small><b>'+(lock&&Number(n.stake)>0?fmt.format(lockedPercent)+' %':convictionVerified&&Number(n.stake)>0?'0 %':'—')+'</b></div>undefined</div>';
+  '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(alphaDisplayed>0?fmt.format(alphaDisplayed)+' α':'Non disponible')+'</b><small class="alpha-tao-value">'+alphaValueLabel(detailState?.subnet?.netuid,alphaDisplayed)+'</small></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Verrouillage Conviction</small><b>'+(lockStatusLabel(n.lockStatus))+'</b></div><div class="detail-stat"><small>Alpha verrouillés</small><b>'+(lock?fmt.format(lockedAlpha)+' α':convictionVerified?'0 α':'—')+'</b></div><div class="detail-stat"><small>Alpha disponibles estimés</small><b>'+(convictionVerified?fmt.format(Math.max(0,Number(n.stake||0)-lockedAlpha))+' α':'—')+'</b></div><div class="detail-stat"><small>Part verrouillée estimée</small><b>'+(lock&&Number(n.stake)>0?fmt.format(lockedPercent)+' %':convictionVerified&&Number(n.stake)>0?'0 %' :'—')+'</b></div></div>';
  bindWalletTradeFilters(n.address,detailState?.subnet?.netuid,String(detailState?.subnet?.netuid)+':'+n.address);
  if(n.group&&n.group.members.filter(x=>x.address).length>1){const clusterButton=document.createElement('button');clusterButton.type='button';clusterButton.className='cluster-open-button';clusterButton.textContent='Voir la fiche du cluster ('+n.group.members.filter(x=>x.address).length+' adresses)';clusterButton.addEventListener('click',()=>selectedClusterDetails(n));$('selection').append(clusterButton);}
  draw();
