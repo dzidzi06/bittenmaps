@@ -69,8 +69,16 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.querySelector('#holder-list .holder-row')?.innerText.includes('SN1 40 α'));
   if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('≈ 10 τ')) throw new Error('General holder ranking must show each subnet position value in TAO');
   await page.locator('#show-subnet-holders').click();
+  // Wait until the asynchronous subnet index has populated the selector before
+  // changing it; otherwise selectOption can run against the initial empty state.
+  await page.waitForFunction(() => [...document.querySelector('#subnet').options].some(option => option.value === '1'));
   await page.locator('#subnet').selectOption('1');
-  await page.waitForFunction(() => document.querySelector('#info')?.textContent.includes('5 détenteurs recensés'));
+  await page.waitForFunction(() => {
+    const info = document.querySelector('#info')?.textContent || '';
+    return info.includes('5 détenteurs recensés') || info.startsWith('Impossible de charger ce subnet');
+  });
+  const subnetInfo = await page.locator('#info').innerText();
+  if (!subnetInfo.includes('5 détenteurs recensés')) throw new Error('Subnet detail failed to load after selecting SN1: ' + subnetInfo);
   await page.waitForFunction(() => document.querySelectorAll('#holder-list .holder-row').length === 5);
   await page.waitForFunction(() => document.querySelector('#holder-list .holder-row .holder-amount small')?.textContent.includes('10'));
   if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('10')) throw new Error('Subnet holder list should show estimated TAO value beside Alpha');
