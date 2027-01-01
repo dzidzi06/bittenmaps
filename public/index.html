@@ -305,7 +305,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 
 /* Gated Flow — comparison chart inspired by the user's reference screenshot */
 .gated-chart-box{min-width:0}.gated-chart-legend{display:flex;gap:8px 18px;flex-wrap:wrap;margin:8px 0 15px;color:var(--muted);font-size:11px}.gated-chart-legend span{display:inline-flex;align-items:center;gap:6px}.gated-legend-swatch{display:inline-block;width:10px;height:10px;border-radius:2px}.gated-legend-swatch.current{background:#7d8795}.gated-legend-swatch.simulated{background:#38d9a3}.gated-chart-list{display:grid;gap:9px}.gated-chart-row{display:grid;grid-template-columns:minmax(104px,150px) minmax(0,1fr) 68px;gap:12px;align-items:center;width:100%;padding:7px 8px;text-align:left;border:1px solid transparent;border-radius:8px;background:rgba(5,12,22,.35);cursor:pointer}.gated-chart-row:hover,.gated-chart-row.selected{background:rgba(104,145,194,.11);border-color:rgba(139,166,205,.25)}.gated-chart-name{display:flex;align-items:baseline;gap:6px;min-width:0}.gated-chart-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#edf3ff}.gated-chart-name small{flex:0 0 auto;color:var(--muted);font-size:10px}.gated-chart-bars{display:grid;gap:6px;min-width:0}.gated-chart-track{display:flex;align-items:center;gap:7px;min-width:0;height:13px}.gated-chart-fill{display:block;height:100%;min-width:2px;border-radius:1px;flex:0 0 auto;background:#7d8795}.gated-chart-fill.up{background:#38d9a3}.gated-chart-fill.down{background:#f04d63}.gated-chart-track b{font-size:10px;white-space:nowrap;color:#cbd5e1;font-variant-numeric:tabular-nums}.gated-chart-track b.up{color:#38d9a3}.gated-chart-track b.down{color:#ff6478}.gated-chart-delta{text-align:right;font-size:10px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}.gated-chart-delta.up{color:#38d9a3}.gated-chart-delta.down{color:#ff6478}.gated-chart-delta.neutral{color:var(--muted)}
-@media(max-width:600px){.gated-chart-row{grid-template-columns:minmax(72px,94px) minmax(0,1fr);gap:7px;padding:7px 4px}.gated-chart-name{display:grid;gap:0}.gated-chart-name b{font-size:11px}.gated-chart-delta{grid-column:2;text-align:left;margin-top:-3px}.gated-chart-track{gap:5px}.gated-chart-track b{font-size:9px}}
+@media(max-width:600px){.gated-chart-row{grid-template-columns:minmax(68px,86px) minmax(0,1fr);gap:7px;padding:7px 4px}.gated-chart-name{display:grid;gap:0}.gated-chart-name b{font-size:11px}.gated-chart-delta{grid-column:2;text-align:left;margin-top:-3px}.gated-chart-bars{min-width:0}.gated-chart-track{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:5px;min-width:0}.gated-chart-fill{width:var(--bar-width,0%);max-width:100%;min-width:2px}.gated-chart-track b{font-size:9px}}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
@@ -327,7 +327,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
    <label class="gated-kicker" for="gated-subnet">Subnet à analyser</label><select id="gated-subnet" class="gated-subnet-select"><option value="">Tous les subnets</option></select>
    <div class="gated-control"><label for="gated-rank">Rang cible K <output id="gated-rank-value">—</output></label><input id="gated-rank" type="range" min="1" max="128" step="1" value="48"></div>
    <div class="gated-control"><label for="gated-temp">Température T <output id="gated-temp-value">—</output></label><input id="gated-temp" type="range" min="1" max="100" step="1" value="50"></div>
-   <div class="gated-toggle"><label for="gated-switch">Appliquer le Flow Gate</label><input id="gated-switch" type="checkbox" checked></div>
+   <div class="gated-toggle"><label for="gated-switch">Simuler le Flow Gate activé</label><input id="gated-switch" type="checkbox" checked></div><div class="gated-note">Activé par défaut pour comparer les parts avec et sans gate, même si TaoSwap indique que le gate réseau est actuellement inactif.</div>
    <button id="gated-reset" type="button" style="width:100%;margin-top:10px">Réinitialiser les paramètres TaoSwap</button>
    <div id="gated-selected" class="gated-note">Sélectionne un subnet dans le tableau pour voir son analyse.</div>
   </aside>
@@ -1162,7 +1162,7 @@ async function loadGatedFlow(force=false){
   rank.value=String(Math.max(1,Math.min(128,Number(ctx.flow_gate_rank)||48)));
   temp.value=String(Math.max(1,Math.min(100,Number(ctx.flow_gate_temperature)||50)));
   $('gated-subnet').innerHTML='<option value="">Tous les subnets</option>'+gatedRows.filter(r=>r.base!==null).sort((a,b)=>a.netuid-b.netuid).map(r=>'<option value="'+r.netuid+'">SN'+r.netuid+' — '+escapeHtml(r.name||'Subnet')+'</option>').join('');
-  $('gated-switch').checked=ctx.flow_gate_enabled===true;
+  $('gated-switch').checked=true; // Toujours comparer avec le gate activé, même si le réseau ne l'applique pas encore.
   gatedSelected=null;$('gated-subnet').value='';
   gatedRecalculate();
  }).catch(error=>{$('gated-rows').innerHTML='<tr><td colspan="9" class="gated-negative">Erreur TaoSwap : '+escapeHtml(error.message)+'</td></tr>';throw error;}).finally(()=>{gatedLoading=null;});
