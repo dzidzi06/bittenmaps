@@ -126,6 +126,7 @@ const { chromium } = require('playwright');
   const clickTarget = await page.evaluate(addr => { const c=document.querySelector('#map'),n=window.__bittenMapsDebug().nodes.find(x=>x.address===addr),t=window.__bittenMapsDebug().transform,r=c.getBoundingClientRect(); return {x:n.x*t.k+t.x+r.left,y:n.y*t.k+t.y+r.top}; }, selectedClusterAddress);
   await page.mouse.click(clickTarget.x, clickTarget.y);
   await page.waitForFunction(() => document.querySelector('#side-title')?.textContent.includes('Détail du holder'));
+  if (errors.length) throw new Error('Browser runtime error during holder selection: '+errors.join(' | '));
   if (!(await page.locator('#side').isVisible())) throw new Error('Selecting an individual bubble should open the holder detail panel');
   let selectedDetails = await page.locator('#selection').innerText();
   if (!selectedDetails.includes('Adresse sélectionnée') || !selectedDetails.includes(selectedClusterAddress)) throw new Error('A bubble click must show the selected individual address first. Expected: '+selectedClusterAddress+'; actual: '+JSON.stringify(selectedDetails)+'; selected state: '+JSON.stringify(await page.evaluate(()=>({selected:window.__bittenMapsDebug?.().selected,sideTitle:document.querySelector('#side-title')?.textContent,sideClasses:document.querySelector('#side')?.className}))));
