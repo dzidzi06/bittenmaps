@@ -361,6 +361,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 .home-planet{font-size:0;line-height:1}.home-planet.compact{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.92),var(--planet) 32%,color-mix(in srgb,var(--planet),#071021 62%) 100%);border:1px solid rgba(220,232,255,.5);box-shadow:0 0 11px color-mix(in srgb,var(--planet),transparent 30%),inset -3px -4px 7px rgba(0,0,0,.52)}.home-planet.compact b{font-size:7px;opacity:.9}.home-planet:not(.compact){padding:3px}.home-planet:not(.compact) b{font-size:clamp(8px,.8vw,11px)}.home-planet:not(.compact) small{font-size:8px;color:#fff;opacity:.9}.home-planet .planet-number{display:none}
 .home-orbit.o1{width:91%;height:72%}
 @media(max-width:760px){.home-scene{height:790px;min-height:790px}.home-orbit.o1{width:96%;height:67%}.home-tao-sun{top:55%;width:105px}.home-intro{max-width:175px}.home-intro h2{font-size:24px}.home-summary{width:105px}.home-status{top:calc(55% + 65px)}.home-bottom{bottom:8px}}
+
+/* Solar-system visual pass: one complete, evenly spaced orbital belt. */
+.home-scene{background:radial-gradient(ellipse at 50% 55%,rgba(255,118,35,.14),transparent 18%),radial-gradient(ellipse at 50% 55%,rgba(111,67,255,.16),transparent 52%),linear-gradient(180deg,#030713,#050b1b 65%,#030713)}
+.home-orbit.o1{width:88%;height:64%;border:2px solid rgba(255,157,72,.72);box-shadow:0 0 10px rgba(255,146,52,.55),0 0 34px rgba(138,76,255,.32),inset 0 0 25px rgba(115,89,255,.12)}
+.home-orbit.o1:before{inset:-16px -9px;border:1px solid rgba(84,166,255,.38);transform:rotate(-9deg);box-shadow:0 0 20px rgba(79,142,255,.18)}
+.home-orbit.o1:after{inset:8px -20px;border:1px solid rgba(255,178,78,.32);transform:rotate(8deg)}
+.home-tao-sun{top:55%;width:clamp(112px,15vw,184px);background:radial-gradient(circle at 34% 26%,#fffbd1 0%,#ffe47c 7%,#ffb32e 20%,#ff7818 45%,#d63c10 70%,#3b102a 100%);box-shadow:0 0 24px 9px rgba(255,156,45,.58),0 0 68px 22px rgba(255,118,27,.29),0 0 118px 35px rgba(126,65,255,.18),inset -12px -18px 30px rgba(30,8,24,.4)}
+.home-planet{border:1px solid rgba(232,239,255,.78);background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.98),var(--planet) 22%,color-mix(in srgb,var(--planet),#071020 46%) 65%,#030713 100%);box-shadow:inset -8px -10px 16px rgba(0,0,0,.62),0 0 13px color-mix(in srgb,var(--planet),transparent 35%),0 0 28px color-mix(in srgb,var(--planet),transparent 68%)}
+.home-planet:not(.compact){z-index:4;padding:5px;box-shadow:inset -9px -11px 18px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--planet),transparent 25%),0 0 42px color-mix(in srgb,var(--planet),transparent 72%)}
+.home-planet:not(.compact) b{font-size:clamp(9px,.8vw,12px)}.home-planet:not(.compact) small{font-size:clamp(7px,.65vw,9px)}.home-planet:not(.compact) .home-emission{font-size:7px}
+.home-planet.compact{border-color:rgba(232,239,255,.5);background:radial-gradient(circle at 28% 22%,#fff,var(--planet) 28%,color-mix(in srgb,var(--planet),#030713 58%) 100%);box-shadow:0 0 10px color-mix(in srgb,var(--planet),transparent 35%),inset -4px -5px 8px rgba(0,0,0,.6)}
+@media(max-width:760px){.home-scene{height:760px;min-height:760px}.home-orbit.o1{width:94%;height:62%}.home-tao-sun{top:55%;width:108px}.home-intro{top:18px;left:16px;max-width:155px}.home-intro h2{font-size:23px}.home-intro p{font-size:11px}.home-summary{top:16px;right:12px;width:108px}.home-metric{padding:7px 8px}.home-metric strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.home-planet{transition:none!important}}
 
 </style><!-- holder-detail-ranking-separation --></head>
@@ -1209,21 +1221,21 @@ function renderHomePlanets(rows){
  const w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.55;
  const ranked=new Map(sorted.map((r,index)=>[r.netuid,index]));
  const orbitSizes=valid.map(r=>{const rank=ranked.get(r.netuid)??999;const emission=Number(r.emissionValue);const ratio=Number.isFinite(emission)&&emission>0&&maxEmission>0?Math.sqrt(emission/maxEmission):0;return rank<6?Math.round(25+ratio*17):rank<18?11:8;});
- const orbitCircumference=2*Math.PI*((Math.min(w*.455,520)+Math.min(h*.34,285))/2);
- const totalAngularWeight=orbitSizes.reduce((sum,size)=>sum+size+4,0);
+ const totalAngularWeight=orbitSizes.reduce((sum,size)=>sum+size+13,0);
  let accumulatedAngle=-Math.PI/2;
  valid.forEach((r,i)=>{
   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
   const ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0;
   const rank=ranked.get(r.netuid)??999;
   const size=orbitSizes[i];
-  const angle=accumulatedAngle+(size+4)/Math.max(1,orbitCircumference)*Math.PI;
-  accumulatedAngle+=(size+4)/Math.max(1,orbitCircumference)*Math.PI*2;
+  const weight=size+13;
+  const angle=accumulatedAngle+(weight/totalAngularWeight)*Math.PI;
+  accumulatedAngle+=(weight/totalAngularWeight)*Math.PI*2;
   const el=document.createElement('button');el.type='button';el.className='home-planet'+(size<25?' compact':'');
   el.style.setProperty('--planet',palette[i%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
   const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
   const emissionText=known?homeEmissionFmt(emission)+' τ':'Émission indisponible';
-  el.innerHTML=rank<6?'<b>'+escapeHtml(r.name||('SN'+r.netuid))+'</b><small>SN'+r.netuid+'</small>':'<b class="planet-number">'+r.netuid+'</b>';
+  el.innerHTML=rank<6?'<b>'+escapeHtml(r.name||('SN'+r.netuid))+'</b><small>SN'+r.netuid+' · '+priceText+'</small><span class="home-emission">'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' % émission':emissionText)+'</span>':'<b class="planet-number">'+r.netuid+'</b>';
   el.title=(r.name||'Subnet '+r.netuid)+' · '+priceText+' · '+emissionText;
   el.setAttribute('aria-label',(r.name||'Subnet')+' numéro '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
   el.addEventListener('pointerenter',()=>{homePaused=true;stopHomeMotion();});
