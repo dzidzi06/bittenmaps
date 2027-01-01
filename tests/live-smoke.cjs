@@ -16,9 +16,12 @@ const { chromium } = require('playwright');
   const gatedProjection = await page.evaluate(() => ({
     title: document.querySelector('#gated-panel h2')?.textContent,
     scenarios: document.querySelectorAll('#gated-selected .gated-scenario').length,
-    visibleLegacyControls: [...document.querySelectorAll('.gated-control,.gated-toggle,#gated-reset')].filter(el => getComputedStyle(el).display !== 'none').length
+    visibleLegacyControls: [...document.querySelectorAll('.gated-control,.gated-toggle,#gated-reset')].filter(el => getComputedStyle(el).display !== 'none').length,
+    poolReserve: document.querySelector('#gated-selected')?.textContent.match(/Réserve TAO du pool\\s*([0-9,.]+)/)?.[1] || null,
+    hasAlphaReserve: document.querySelector('#gated-selected')?.textContent.includes('Réserve Alpha du pool'),
+    hasDepth: document.querySelector('#gated-selected')?.textContent.includes('Profondeur achat +2 %')
   }));
-  if (!/Impact 24 h/.test(gatedProjection.title || '') || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0) {
+  if (!/Impact 24 h/.test(gatedProjection.title || '') || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth) {
     throw new Error('Gated Flow 24h simulator did not render its three scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
   }
   await page.locator('#tab-detail').click();
