@@ -19,9 +19,13 @@ const { chromium } = require('playwright');
     visibleLegacyControls: [...document.querySelectorAll('.gated-control,.gated-toggle,#gated-reset')].filter(el => getComputedStyle(el).display !== 'none').length,
     poolReserve: document.querySelector('#gated-selected')?.textContent.match(/Réserve TAO du pool\\s*([0-9,.]+)/)?.[1] || null,
     hasAlphaReserve: document.querySelector('#gated-selected')?.textContent.includes('Réserve Alpha du pool'),
-    hasDepth: document.querySelector('#gated-selected')?.textContent.includes('Profondeur achat +2 %')
+    hasDepth: document.querySelector('#gated-selected')?.textContent.includes('Profondeur achat +2 %'),
+    preciseCurrentPrice: /Prix Alpha actuel\\s*[\\d\\s]+,[0-9]{6,8}/.test(document.querySelector('#gated-selected')?.textContent || ''),
+    deltaNegative: /Écart vs sans Gate\\s*-[\\d,]+ points/.test(document.querySelector('#gated-selected')?.textContent || ''),
+    scenarioChanges: [...document.querySelectorAll('#gated-selected .gated-scenario > strong:last-child')].map(el => el.textContent.trim())
   }));
-  if (!/Impact 24 h/.test(gatedProjection.title || '') || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth) {
+  const directionMismatch = gatedProjection.deltaNegative && gatedProjection.scenarioChanges.some(value => !value.startsWith('-'));
+  if (!/Impact 24 h/.test(gatedProjection.title || '') || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth || !gatedProjection.preciseCurrentPrice || directionMismatch) {
     throw new Error('Gated Flow 24h simulator did not render its three scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
   }
   await page.locator('#tab-detail').click();
