@@ -633,7 +633,7 @@ function renderRanking(rows,complete){
   const missingA=av===null||av===undefined,missingB=bv===null||bv===undefined;
   if(missingA!==missingB)return missingA?1:-1;
   let cmp=rankingSort.key==='name'?String(av||'').localeCompare(String(bv||''),'fr',{sensitivity:'base'}):(Number(av)||0)-(Number(bv)||0);
-  if(rankingSort.key==='rank')cmp=(a.netuid||0)-(b.netuid||0);
+  if(rankingSort.key==='rank')cmp=(Number(b.clusters)||0)-(Number(a.clusters)||0)||(Number(b.linkedAddresses)||0)-(Number(a.linkedAddresses)||0)||(Number(a.netuid)||0)-(Number(b.netuid)||0);
   return rankingSort.direction==='asc'?cmp:-cmp;
  });
  $('ranking-body').innerHTML=sorted.map((r,i)=>'<tr data-netuid="'+r.netuid+'"><td>'+(i+1)+'</td><td><span class="netuid">#'+r.netuid+'</span><span class="subnet-name">'+escapeHtml(r.name)+'</span></td><td class="metric">'+(r.clusters===null?'—':fmtInt.format(r.clusters))+'</td><td class="metric">'+(r.linkedAddresses===null?'—':fmtInt.format(r.linkedAddresses))+'</td><td class="metric">'+(r.ownerNonLockedPercent===null?'—':fmt.format(r.ownerNonLockedPercent)+' %')+'</td><td>'+fmtInt.format(r.count)+'</td></tr>').join('')||'<tr><td colspan="6">Aucun subnet disponible.</td></tr>';
@@ -641,7 +641,8 @@ function renderRanking(rows,complete){
  $('ranking-summary').textContent=complete?rows.length+' subnets · tri : '+keys[rankingSort.key]+' ('+(rankingSort.direction==='asc'?'croissant':'décroissant')+').':'Statistiques chargées : '+rows.length+' / '+indexData.subnets.filter(s=>s.quality!=='rejected'&&s.count>0).length+' subnets.';
  document.querySelectorAll('#ranking-body tr[data-netuid]').forEach(row=>row.addEventListener('click',()=>{select.value=row.dataset.netuid;setMode('detail');}));
 }
-document.querySelectorAll('#global-ranking th[data-sort]').forEach(th=>th.addEventListener('click',()=>{const key=th.dataset.sort;if(rankingSort.key===key)rankingSort.direction=rankingSort.direction==='asc'?'desc':'asc';else{rankingSort.key=key;rankingSort.direction=key==='name'?'asc':'desc';}if(rankingRows.length)renderRanking(rankingRows,true);}));
+function activateRankingSort(th){const key=th.dataset.sort;if(rankingSort.key===key)rankingSort.direction=rankingSort.direction==='asc'?'desc':'asc';else{rankingSort.key=key;rankingSort.direction=key==='name'?'asc':'desc';}if(rankingRows.length)renderRanking(rankingRows,true);}
+document.querySelectorAll('#global-ranking th[data-sort]').forEach(th=>{th.addEventListener('click',()=>activateRankingSort(th));th.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activateRankingSort(th);}});});
 function showGlobal(){if(!indexData)return;mode='global';document.body.classList.add('global-view');select.classList.add('hidden');clear();$('global-ranking').classList.remove('hidden');heading('Classement des subnets','Nombre de clusters Alpha et d’adresses reliées aux owners.',indexData.subnets.length+' subnets');loadRanking().catch(e=>{$('ranking-summary').textContent='Impossible de charger le classement : '+e.message;});$('map-count').textContent='Classement des subnets';}
 
 function rebuildDetail(){
