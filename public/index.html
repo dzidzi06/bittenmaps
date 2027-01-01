@@ -373,13 +373,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
  <div class="gated-note">Les prix sont des scénarios théoriques, pas une prévision. Le Gate redistribue les émissions : il ne fixe pas le prix. Le modèle suppose que 25 %, 50 % ou 75 % du flux supplémentaire devient une pression nette d’achat (ou de vente si la part baisse). Résultat indisponible si les données nécessaires manquent.</div>
 </section>
 <section id="gamma-panel" class="gamma-panel" aria-live="polite">
- <div class="gamma-head"><div><h2>Flux Gamma entre subnets</h2><p>Achats de Gamma financés par du TAO et par l’émission d’un autre subnet · Source : TaoSwap</p></div><button id="gamma-refresh" type="button">↻ Actualiser BittenMaps</button></div>
+ <div class="gamma-head"><div><h2>Flux Gamma entre subnets</h2><p>Achats de Gamma financés par du TAO et par l’émission d’un autre subnet</p></div><button id="gamma-refresh" type="button">↻ Actualiser BittenMaps</button></div>
  <div class="gamma-stats"><div><small>Valeur totale observée</small><strong id="gamma-total">—</strong></div><div><small>Flux TAO → Gamma</small><strong id="gamma-tao-total">—</strong></div><div><small>Émissions → Gamma</small><strong id="gamma-emission-total">—</strong></div><div><small>Relations observées</small><strong id="gamma-edge-count">—</strong></div></div>
  <div class="gamma-controls"><div class="gamma-control-group"><button class="active" data-gamma-period="24h" aria-pressed="true">24 h</button><button data-gamma-period="7d" aria-pressed="false">7 jours</button><button data-gamma-period="30d" aria-pressed="false">30 jours</button></div><div class="gamma-control-group"><button class="active" data-gamma-kind="all" aria-pressed="true">Tous les flux</button><button data-gamma-kind="tao" aria-pressed="false">TAO → Gamma</button><button data-gamma-kind="emission" aria-pressed="false">Émission → Gamma</button></div></div>
- <div id="gamma-coverage" class="gamma-coverage">Chargement des données TaoSwap…</div>
  <div class="gamma-map-card"><div class="gamma-map-title"><h3>Carte des flux</h3><span>Source à gauche · subnet bénéficiaire à droite</span></div><div class="gamma-map-scroll"><svg id="gamma-map-svg" viewBox="0 0 1000 420" role="img" aria-label="Carte des flux Gamma entre subnets"></svg></div><div id="gamma-empty" class="gamma-empty hidden">Aucun flux Gamma observé sur cette période.</div></div>
  <div class="gamma-details"><h3>Détail des flux sélectionnés</h3><div id="gamma-detail-content" class="gamma-empty">Sélectionne une connexion sur la carte pour afficher ses montants.</div></div>
- <p class="gamma-method">Les liens représentent uniquement des événements mint ou emission_mint confirmés par TaoSwap. Pour les émissions, la valeur TAO correspond à la valeur de l’Alpha brûlé indiquée par TaoSwap ; elle n’est pas assimilée à un paiement direct en TAO.</p>
 </section>
 <div class="workspace">
 <section class="panel map-panel"><div class="panel-head"><div><h2 id="map-title">Tous les subnets</h2><div class="muted" id="map-subtitle">Vue d’ensemble des subnets Bittensor.</div></div><div><button id="cluster-back" class="hidden" type="button">← Retour</button><div class="muted" id="map-context"></div></div></div>
@@ -1307,7 +1305,7 @@ function renderGamma(){
  $('gamma-tao-total').textContent=gammaNumber(tao)+' τ';
  $('gamma-emission-total').textContent=gammaNumber(emission)+' τ';
  $('gamma-edge-count').textContent=String(filtered.length);
- $('gamma-coverage').textContent=(gammaSnapshot.complete===true?'Couverture complète : ':'Couverture partielle : ')+gammaSnapshot.subnets_complete+'/'+gammaSnapshot.subnet_count+' subnets · collecte '+new Date(gammaSnapshot.updated_at).toLocaleString('fr-FR')+' · événements TaoSwap confirmés uniquement.';
+ $('gamma-coverage')?.textContent=(gammaSnapshot.complete===true?'Couverture complète : ':'Couverture partielle : ')+gammaSnapshot.subnets_complete+'/'+gammaSnapshot.subnet_count+' subnets · collecte '+new Date(gammaSnapshot.updated_at).toLocaleString('fr-FR')+' · événements TaoSwap confirmés uniquement.';
  const svg=$('gamma-map-svg'),empty=$('gamma-empty'),detail=$('gamma-detail-content');
  if(!visible.length){svg.innerHTML='';empty.classList.remove('hidden');detail.textContent='Aucun flux sur cette période.';return;}
  empty.classList.add('hidden');
@@ -1336,7 +1334,7 @@ function renderGamma(){
 }
 async function loadGamma(force=false){
  if(gammaLoading)return gammaLoading;
- gammaLoading=(async()=>{if(force)$('gamma-coverage').textContent='Actualisation des données…';
+ gammaLoading=(async()=>{if(force)$('gamma-coverage')?.textContent='Actualisation des données…';
   const response=await fetch('/data/gamma-flows.json'+(force?'?t='+Date.now():''),{cache:force?'no-store':'default'});
   if(!response.ok)throw new Error('Snapshot Gamma indisponible ('+response.status+').');
   const data=await response.json();if(data.source!=='taoswap'||!Array.isArray(data.edges))throw new Error('Snapshot TaoSwap Gamma invalide.');
