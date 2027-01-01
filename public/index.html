@@ -47,7 +47,7 @@ footer{padding:0 22px 22px;color:#7789a2;font-size:11px}
   #map{height:calc(100svh - 205px)}
 }
 
-.ranking-table th[data-sort]{cursor:pointer;user-select:none}.ranking-table th[data-sort]:hover,.ranking-table th[data-sort]:focus-visible{color:#fff;background:#203957;outline:none}.ranking-table th[aria-sort=ascending],.ranking-table th[aria-sort=descending]{color:#9fc5ff}</style><!-- holder-detail-ranking-separation --></head>
+.ranking-table th[data-sort]{cursor:pointer;user-select:none}.ranking-table th[data-sort]:hover,.ranking-table th[data-sort]:focus-visible{color:#fff;background:#203957;outline:none}.ranking-table th[aria-sort=ascending],.ranking-table th[aria-sort=descending]{color:#9fc5ff}.copy-address-button{display:inline-flex;align-items:center;gap:6px;margin:2px 0 8px;padding:6px 9px;font-size:11px;color:#c9dcf7;background:#142943;border-color:#385372}.copy-address-button:hover{background:#1b3658;border-color:#80afff}.copy-address-button:focus-visible{outline:2px solid #77aaff;outline-offset:2px}</style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
 <main>
@@ -513,9 +513,11 @@ function selectedDetails(n){
   '<div class="selected-wallet-label">'+(h.is_owner?'Owner du subnet':h.kind==='transfer_only'||h.kind==='unknown_counterparty'?'Adresse intermédiaire observée':'Adresse sélectionnée')+'</div>'+
   (name?'<div class="identity-name">'+escapeHtml(name)+'</div>':'')+
   '<div class="address selected-address">'+escapeHtml(h.address||n.address||'')+'</div>'+
+  '<button type="button" class="copy-address-button" data-copy-address="'+escapeHtml(h.address||n.address||'')+'">Copier l’adresse</button>'+
   renderWalletTradePanel(ensureWalletTradeState(n.address,detailState?.subnet?.netuid).state)+
   '<div class="detail-grid"><div class="detail-stat"><small>Alpha détenus</small><b>'+(alphaDisplayed>0?fmt.format(alphaDisplayed)+' α':'Non disponible')+'</b><small class="alpha-tao-value">'+alphaValueLabel(detailState?.subnet?.netuid,alphaDisplayed)+'</small></div><div class="detail-stat"><small>Part de la supply du subnet</small><b>'+(n.share>0?fmt.format(n.share)+' %':'—')+'</b></div><div class="detail-stat"><small>Verrouillage Conviction</small><b>'+(lockStatusLabel(n.lockStatus))+'</b></div><div class="detail-stat"><small>Alpha verrouillés</small><b>'+(lock?fmt.format(lockedAlpha)+' α':convictionVerified?'0 α':'—')+'</b></div><div class="detail-stat"><small>Alpha disponibles estimés</small><b>'+(convictionVerified?fmt.format(Math.max(0,Number(n.stake||0)-lockedAlpha))+' α':'—')+'</b></div><div class="detail-stat"><small>Part verrouillée estimée</small><b>'+(lock&&Number(n.stake)>0?fmt.format(lockedPercent)+' %':convictionVerified&&Number(n.stake)>0?'0 %' :'—')+'</b></div></div>';
  bindWalletTradeFilters(n.address,detailState?.subnet?.netuid,String(detailState?.subnet?.netuid)+':'+n.address);
+ $('selection').querySelector('[data-copy-address]')?.addEventListener('click',async event=>{const button=event.currentTarget;try{await navigator.clipboard.writeText(button.dataset.copyAddress);button.textContent='Adresse copiée';}catch(error){button.textContent='Copie indisponible';}});
  if(n.group&&n.group.members.filter(x=>x.address).length>1){const clusterButton=document.createElement('button');clusterButton.type='button';clusterButton.className='cluster-open-button';clusterButton.textContent='Voir la fiche du cluster ('+n.group.members.filter(x=>x.address).length+' adresses)';clusterButton.addEventListener('click',()=>selectedClusterDetails(n));$('selection').append(clusterButton);}
  draw();
  document.querySelectorAll('.holder-row').forEach(r=>r.classList.toggle('selected',r.dataset.address===selected));
@@ -776,6 +778,7 @@ function selectedClusterDetails(n){
  selected=null;
  $('selection').innerHTML=
   '<div class="selected-wallet-label">Synthèse du cluster Alpha · subnet '+escapeHtml(String(detailState?.subnet?.netuid??'—'))+'</div>'+
+  '<button type="button" class="copy-address-button" data-copy-cluster="true">Copier les '+members.length+' adresses</button>'+
   renderClusterTradePanel(tradeState)+
   '<div class="detail-grid">'+
   stat('Adresses dans le cluster',fmtInt.format(members.length))+
@@ -794,6 +797,7 @@ function selectedClusterDetails(n){
   '</div>'+
   '<small class="muted">Les indicateurs de transferts reposent sur les événements présents dans l’historique disponible. Les volumes sont affichés uniquement lorsque les montants sont fournis. Un cluster décrit des adresses reliées par des transferts observés ; il ne prouve pas une propriété commune.</small>'+
   '<section class="cluster-members"><b>Tous les holders du cluster · '+fmtInt.format(members.length)+' adresses</b>'+memberRows+'</section>';
+ $('selection').querySelector('[data-copy-cluster]')?.addEventListener('click',async event=>{const button=event.currentTarget;try{await navigator.clipboard.writeText(members.map(member=>member.address).join('\\n'));button.textContent='Adresses copiées';}catch(error){button.textContent='Copie indisponible';}});
  $('selection').querySelectorAll('[data-trade-window]').forEach(button=>button.addEventListener('click',()=>{const state=clusterTradeStateCache.get(tradeKey);if(state){state.window=button.dataset.tradeWindow;selectedClusterDetails(n);}}));
  $('selection').querySelectorAll('[data-address]').forEach(row=>row.addEventListener('click',()=>{const member=members.find(x=>x.address===row.dataset.address);if(member)selectedDetails(member);}));
  $('list-count').textContent=members.length+' adresses dans ce cluster';
