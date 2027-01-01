@@ -371,7 +371,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
   <div class="home-orbit o1"></div><div class="home-orbit o2"></div><div class="home-orbit o3"></div><div class="home-orbit o4"></div><div class="home-orbit o5"></div>
   <div class="home-tao-sun" aria-label="TAO, centre du système"><strong>τ</strong><small>TAO</small></div>
   <div id="home-planets"></div>
-  <div class="home-summary"><div class="home-metric"><small>Subnets actifs</small><strong id="home-subnet-count">—</strong></div><div class="home-metric"><small>Émission totale</small><strong id="home-emission-total">—</strong></div><div class="home-metric"><small>Prix Alpha / TAO</small><strong id="home-price-count">—</strong></div></div>
+  <div class="home-summary"><div class="home-metric"><small>Subnets actifs</small><strong id="home-subnet-count">—</strong></div><div class="home-metric"><small>Émission / bloc</small><strong id="home-emission-total">—</strong></div><div class="home-metric"><small>Prix Alpha / TAO</small><strong id="home-price-count">—</strong></div></div>
   <div class="home-status" id="home-status" role="status">Chargement des données TaoSwap…</div>
   <div class="home-bottom"><div class="home-bottom-card"><h3>Top émissions actuelles</h3><div id="home-top-emissions" class="home-top-list">Chargement…</div></div><div class="home-bottom-card"><h3>Lecture des données</h3><div class="muted" id="home-updated">Prix et émissions fournis par TaoSwap.</div></div><button id="home-explore" class="home-explore" type="button">Explorer les clusters →</button></div>
  </div>
@@ -1209,7 +1209,7 @@ function renderHomePlanets(rows){
   el.style.setProperty('--planet',palette[i%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
   const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
   const emissionText=known?homeEmissionFmt(emission)+' τ':'Émission indisponible';
-  el.innerHTML='<b>SN'+r.netuid+'</b>'+(size>=25?'<small>'+priceText+'</small><span class="home-emission">'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' % émission':emissionText)+'</span>':'');
+  el.innerHTML='<b>'+escapeHtml(r.name||('SN'+r.netuid))+'</b>'+(size>=25?'<small>SN'+r.netuid+' · '+priceText+'</small><span class="home-emission">'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' % émission':emissionText)+'</span>':'');
   el.title=(r.name||'Subnet '+r.netuid)+' · '+priceText+' · '+emissionText;
   el.setAttribute('aria-label',(r.name||'Subnet')+' numéro '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
   el.addEventListener('click',()=>openHomeSubnet(r.netuid));
