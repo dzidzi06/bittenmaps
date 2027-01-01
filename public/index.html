@@ -1099,10 +1099,11 @@ loadIdentities();
 json('/data/index.json').then(data=>{indexData=data;for(const s of data.subnets){subnets.set(Number(s.netuid),s);const o=new Option(s.netuid+' — '+s.name,s.netuid);if(s.quality==='rejected')o.disabled=true;select.add(o);}const usable=data.subnets.filter(s=>s.quality!=='rejected');$('stat-subnets').textContent=fmtInt.format(usable.length);$('stat-holders').textContent=fmtInt.format(usable.reduce((a,s)=>a+(Number(s.count)||0),0));$('stat-block').textContent=data.block?fmtInt.format(data.block):'—';$('stat-updated').textContent=data.updated?new Date(data.updated).toLocaleDateString('fr-FR'):'—';$('footnote').textContent='Snapshot '+(data.version||'—')+' · '+(data.updated?new Date(data.updated).toLocaleString('fr-FR'):'date inconnue')+' · Bloc '+(data.block||'—')+'. Les clusters reflètent uniquement les transferts observés dans la couverture disponible ; ils ne prouvent pas une propriété commune.';const requested=location.hash.match(/^#subnet=(\d+)$/),initial=requested?Number(requested[1]):null;if(initial&&subnets.has(initial)){select.value=String(initial);setMode('detail');}else showGlobal();}).catch(e=>{$('info').textContent='Données indisponibles : '+e.message;});
 
 /* Gated Flow Simulator — TaoSwap is the only data provider. */
-let gatedRows=[],gatedContext=null,gatedSelected=null,gatedLoadedAt=0,gatedLoading=null;
+let gatedRows=[],gatedContext=null,gatedSelected=null,gatedLoadedAt=0,gatedLoading=null,gatedSimShares=new Map();
 const gatedNum=v=>v===null||v===undefined||v===''?null:Number(v);
 const gatedFmt=v=>v===null||!Number.isFinite(v)?'—':new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(v);
 const gatedPct=v=>v===null||!Number.isFinite(v)?'—':gatedFmt(v)+' %';
+const gatedPriceFmt=v=>v===null||!Number.isFinite(v)?'—':new Intl.NumberFormat('fr-FR',{minimumFractionDigits:6,maximumFractionDigits:8}).format(v);
 function gatedWeight(rank,k,t){const z=Math.max(-60,Math.min(60,(rank-k)/Math.max(1,t)));return 1/(1+Math.exp(z));}
 function gatedRecalculate(){
  const k=Number($('gated-rank').value),t=Number($('gated-temp').value),enabled=$('gated-switch').checked;
@@ -1111,6 +1112,7 @@ function gatedRecalculate(){
  const weighted=eligible.map(r=>({...r,weight:r.base*(enabled?gatedWeight(r.rank,k,t):1)}));
  const total=weighted.reduce((a,r)=>a+r.weight,0);
  const shares=new Map(weighted.map(r=>[r.netuid,total>0?r.weight/total*100:null]));
+ gatedSimShares=shares;
  const sorted=weighted.map(r=>({...r,sim:shares.get(r.netuid)})).sort((a,b)=>(b.sim??-1)-(a.sim??-1));
  const selectedNetuid=$('gated-subnet').value;
  const maxShare=Math.max(1,...sorted.flatMap(r=>[r.base??0,r.sim??0]));
@@ -1131,35 +1133,38 @@ function gatedRecalculate(){
 function gatedRenderSelected(){
  const r=gatedRows.find(x=>x.netuid===Number(gatedSelected));
  if(!r){$('gated-selected').innerHTML='Sélectionne un subnet dans le tableau pour afficher sa projection.';return;}
- const delta=r.base!==null&&r.gateOn!==null?r.gateOn-r.base:null;
- const blocksPerDay=7200; // 12 secondes par bloc, 7 200 blocs sur 24 h.
+ const simulatedShare=gatedSimShares.has(r.netuid)?gatedSimShares.get(r.netuid):r.gateOn;
+ const delta=r.base!==null&&simulatedShare!==null&&simulatedShare!==undefined?simulatedShare-r.base:null;
+ const blocksPerDay=7200;
  const networkPerBlock=gatedRows.reduce((sum,x)=>sum+(x.emissionValue!==null&&x.emissionValue>0?x.emissionValue:0),0);
  const networkDaily=networkPerBlock>0?networkPerBlock*blocksPerDay:null;
  const subnetDaily=r.emissionValue!==null?r.emissionValue*blocksPerDay:null;
  const additional=delta!==null&&networkDaily!==null?networkDaily*delta/100:null;
  const build=retention=>{
-  if(additional===null||r.reserve===null||r.reserve<=0||r.price===null||r.price<=0)return null;
-  const pressure=additional*retention,ratio=pressure/r.reserve;
-  if(!Number.isFinite(ratio)||ratio<=-.95)return null;
-  const price=r.price*Math.pow(1+ratio,2);
-  return {price,change:(price/r.price-1)*100};
+  if(additional===null||r.reserve===null||r.reserve<=0||r.alphaReserve===null||r.alphaReserve<=0||r.price===null||r.price<=0)return null;
+  const pressure=additional*retention,postTaoReserve=r.reserve+pressure;
+  if(!Number.isFinite(postTaoReserve)||postTaoReserve<=0)return null;
+  const k=r.reserve*r.alphaReserve;
+  const price=postTaoReserve*postTaoReserve/k;
+  if(!Number.isFinite(price)||price<=0)return null;
+  return {price,change:(price/r.price-1)*100,deltaTao:pressure};
  };
- const scenarios=[['Prudent',.25,'25 % de la variation d’émission'],['Central',.5,'50 % de la variation d’émission'],['Optimiste',.75,'75 % de la variation d’émission']].map(([name,pct,assumption])=>({name,assumption,result:build(pct)}));
+ const scenarios=[['Prudent',.25,'25 % de la variation nette'],['Central',.5,'50 % de la variation nette'],['Optimiste',.75,'75 % de la variation nette']].map(([name,pct,assumption])=>({name,assumption,result:build(pct)}));
  const central=scenarios[1].result;
- const scenarioHtml=scenarios.map(x=>'<div class="gated-scenario"><div><b>'+x.name+'</b><br><small>'+x.assumption+'</small></div><strong>'+(x.result?gatedFmt(x.result.price)+' τ / α':'Indisponible')+'</strong><div><small>Variation estimée vs sans Gate</small></div><strong class="'+(x.result?(x.result.change>=0?'gated-positive':'gated-negative'):'')+'">'+(x.result?(x.result.change>0?'+':'')+gatedFmt(x.result.change)+' %':'—')+'</strong></div>').join('');
- const unavailable=central?'':'<div class="gated-status warn">Projection indisponible : réserve TAO, prix ou variation d’émission non disponibles.</div>';
+ const scenarioHtml=scenarios.map(x=>'<div class="gated-scenario"><div><b>'+x.name+'</b><br><small>'+x.assumption+'</small></div><strong>'+(x.result?gatedPriceFmt(x.result.price)+' τ / α':'Indisponible')+'</strong><div><small>Variation estimée vs sans Gate · impact pool '+(x.result?(x.result.deltaTao>0?'+':'')+gatedFmt(x.result.deltaTao)+' τ':'—')+'</small></div><strong class="'+(x.result?(x.result.change>=0?'gated-positive':'gated-negative'):'')+'">'+(x.result?(x.result.change>0?'+':'')+gatedFmt(x.result.change)+' %':'—')+'</strong></div>').join('');
+ const unavailable=central?'':'<div class="gated-status warn">Projection indisponible : prix, réserves TAO/Alpha ou données d’émission manquantes.</div>';
  const val=(v,unit=' τ')=>v===null||v===undefined?'—':gatedFmt(v)+unit;
  const depthUp=val(r.depthUp2),depthDown=val(r.depthDown2);
  $('gated-selected').innerHTML='<div class="gated-projection"><b>SN'+r.netuid+' — '+escapeHtml(r.name||'Subnet')+'</b>'+unavailable+
- '<div class="gated-projection-grid"><div class="gated-projection-card"><small>Part après Gate</small><strong>'+gatedPct(r.gateOn)+'</strong></div><div class="gated-projection-card"><small>Écart vs sans Gate</small><strong class="'+(delta===null?'':delta>=0?'gated-positive':'gated-negative')+'">'+(delta===null?'—':(delta>0?'+':'')+gatedFmt(delta)+' points')+'</strong></div>'+
- '<div class="gated-projection-card"><small>Variation d’émission théorique / 24 h</small><strong class="'+(additional===null?'':additional>=0?'gated-positive':'gated-negative')+'">'+(additional===null?'—':(additional>0?'+':'')+gatedFmt(additional)+' τ')+'</strong></div><div class="gated-projection-card"><small>Prix Alpha actuel</small><strong>'+(r.price===null?'—':gatedFmt(r.price)+' τ / α')+'</strong></div>'+
+ '<div class="gated-projection-grid"><div class="gated-projection-card"><small>Part simulée après Gate</small><strong>'+gatedPct(simulatedShare)+'</strong></div><div class="gated-projection-card"><small>Écart vs sans Gate</small><strong class="'+(delta===null?'':delta>=0?'gated-positive':'gated-negative')+'">'+(delta===null?'—':(delta>0?'+':'')+gatedFmt(delta)+' points')+'</strong></div>'+
+ '<div class="gated-projection-card"><small>Variation d’émission théorique / 24 h</small><strong class="'+(additional===null?'':additional>=0?'gated-positive':'gated-negative')+'">'+(additional===null?'—':(additional>0?'+':'')+gatedFmt(additional)+' τ')+'</strong></div><div class="gated-projection-card"><small>Prix Alpha actuel</small><strong>'+(r.price===null?'—':gatedPriceFmt(r.price)+' τ / α')+'</strong></div>'+
  '<div class="gated-projection-card"><small>Réserve TAO du pool</small><strong>'+val(r.reserve)+'</strong></div><div class="gated-projection-card"><small>Réserve Alpha du pool</small><strong>'+val(r.alphaReserve,' α')+'</strong></div>'+
  '<div class="gated-projection-card"><small>Émission actuelle du subnet</small><strong>'+(r.emissionValue===null?'—':gatedFmt(r.emissionValue)+' τ / bloc')+'</strong></div><div class="gated-projection-card"><small>Émission actuelle / 24 h</small><strong>'+val(subnetDaily)+'</strong></div>'+
  '<div class="gated-projection-card"><small>Profondeur achat +2 %</small><strong>'+depthUp+'</strong></div><div class="gated-projection-card"><small>Profondeur vente −2 %</small><strong>'+depthDown+'</strong></div>'+
  '<div class="gated-projection-card"><small>Volume échangé / 24 h</small><strong>'+val(r.volume24h)+'</strong></div><div class="gated-projection-card"><small>Rang Flow · maturité prix</small><strong>'+(r.rank===null?'—':r.rank)+' · '+(r.priceMaturity===null?'—':gatedFmt(r.priceMaturity*100)+' %')+'</strong></div>'+
  '<div class="gated-projection-card"><small>Flow net · crédité</small><strong>'+val(r.flowNet)+' · '+val(r.credited)+'</strong></div></div>'+
  '<b>Prix Alpha estimé à 24 h</b><div class="gated-scenarios">'+scenarioHtml+'</div>'+
- '<div class="gated-method">Réserve et liquidité issues de TaoSwap. Émission réseau estimée : '+val(networkDaily)+' / 24 h. La variation d’émission est calculée à partir de l’écart en points de part Gate × émissions réseau actuelles. Le prix utilise un modèle simplifié de pool à produit constant et suppose que 25/50/75 % de cette variation agit comme pression nette sur le pool. Ce n’est pas une prévision : les émissions ne sont pas toutes des achats nets, et les ventes, achats externes et changements de liquidité peuvent modifier le résultat.</div></div>';
+ '<div class="gated-method">Le calcul utilise la part simulée affichée ci-dessus (et non la part Gate officielle indépendante du simulateur). Variation théorique = écart de part × émissions réseau estimées sur 24 h. Les scénarios appliquent 25/50/75 % de cette variation à la réserve TAO, puis recalculent le prix avec les réserves TAO et Alpha selon x²/k. Une part en baisse produit donc un impact négatif, une part en hausse un impact positif. Hypothèse simplificatrice : la variation d’émission est assimilée à un flux net dans le pool ; les émissions ne sont pas automatiquement des achats. Ce résultat n’est pas une prévision.</div></div>';
 }
 async function loadGatedFlow(force=false){
  if(gatedLoading)return gatedLoading;
