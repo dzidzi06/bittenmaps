@@ -42,8 +42,9 @@ const { chromium } = require('playwright');
   // TaoSwap's grouped subnet-price endpoint is requested with a trailing slash.
   // Match that exact URL as well as nested v2/subnets routes so the browser fixture
   // never falls through to the live network during holder-ranking tests.
-  await page.route('https://api.taoswap.org/v2/subnets/', route => route.fulfill({ json: { results: [{ id: 1, netuid: 1, price: 0.25 }] } }));
-  await page.route('**/v2/subnets/**', route => route.fulfill({ json: { results: [{ id: 1, netuid: 1, price: 0.25 }] } }));
+  const taoSwapSubnetFixture = { results: [{ id: 1, netuid: 1, name: 'Test subnet', price: 0.25, tao_in_pool: 1200, flow_net_tao: 125, flow_credited_tao: 90, flow_rank: 1, flow_price_maturity: 0.95, flow_gate_off_percent: 100, flow_gate_on_percent: 100, emission_is_enabled: true }], flow_context: { flow_gate_enabled: true, flow_gate_rank: 48, flow_gate_temperature: 50, flow_maturity_lambda: 1, flow_maturity_blocks: 216000, flow_decay_blocks: 432000, flow_liquidity_k_tao: 3000 }, dereg_context: { current_block: 12345 } };
+  await page.route('https://api.taoswap.org/v2/subnets/', route => route.fulfill({ json: taoSwapSubnetFixture }));
+  await page.route('**/v2/subnets/**', route => route.fulfill({ json: taoSwapSubnetFixture }));
   await page.route('https://api.taoswap.org/identities/**', route => route.fulfill({ json: { results: {}, access_map: {} } }));
   await page.route('https://api.taoswap.org/trades/**', route => {
     const url = new URL(route.request().url());
@@ -186,7 +187,16 @@ const { chromium } = require('playwright');
   if (!(await page.locator('#toggle-panel').innerText()).includes('Classement holders')) throw new Error('Top toolbar should expose the holder ranking');
   const dimensions = await page.locator('#map').evaluate(c => ({ width: c.width, height: c.height, cssHeight: c.getBoundingClientRect().height }));
   if (dimensions.width < 300 || dimensions.height < 500 || dimensions.cssHeight < 500) throw new Error('Canvas sizing is invalid: ' + JSON.stringify(dimensions));
+  await page.locator('#tab-gated-flow').click();
+  await page.waitForFunction(() => document.querySelector('#gated-rows')?.textContent.includes('SN1'));
+  if (!document.body.classList.contains('gated-view')) throw new Error('Gated Flow tab should open its isolated workspace');
+  if (document.querySelector('#gated-enabled')?.textContent !== 'ACTIF') throw new Error('Gated Flow must read the enabled state from TaoSwap root flow_context');
+  if (!document.querySelector('#gated-block')?.textContent.includes('12345')) throw new Error('Gated Flow must display the network block from TaoSwap root dereg_context');
+  if (!document.querySelector('#gated-rows')?.textContent.includes('90')) throw new Error('Gated Flow table must display TaoSwap credited flow');
+  await page.locator('#gated-temp').fill('25');
+  await page.waitForTimeout(50);
+  if (!document.querySelector('#gated-temp-value')?.textContent.includes('25')) throw new Error('Gated Flow temperature control should update its displayed value');
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-  console.log('Browser smoke test passed:', JSON.stringify({ holders: 5, dimensions }));
+  console.log('Browser smoke test passed:', JSON.stringify({ holders: 5, dimensions, gatedFlow: 'TaoSwap fixture loaded' }));
   await browser.close();
 })().catch(error => { console.error(error); process.exit(1); });
