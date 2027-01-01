@@ -1209,6 +1209,7 @@ function setupHomeNavigation(){
 }
 function renderHomePlanets(rows){
  const host=$('home-planets'),scene=$('home-scene'),orbitHost=$('home-orbits');if(!host||!scene||!orbitHost)return;
+ stopHomeMotion();homeMotionItems=[];
  host.innerHTML='';orbitHost.innerHTML='';
  const valid=rows.filter(r=>Number.isInteger(r.netuid)&&r.netuid>0);
  const emissions=valid.map(v=>Number(v.emissionValue)).filter(v=>Number.isFinite(v)&&v>0),maxEmission=Math.max(0,...emissions);
@@ -1218,16 +1219,26 @@ function renderHomePlanets(rows){
  const sorted=[...valid].sort((a,b)=>(Number(b.emissionValue)||0)-(Number(a.emissionValue)||0));
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
- const orbitCount=10,perOrbit=Math.ceil(valid.length/orbitCount),groups=Array.from({length:orbitCount},()=>[]);
- sorted.forEach((r,rank)=>groups[Math.min(orbitCount-1,Math.floor(rank/perOrbit))].push(r));
+ const orbitCount=10,weights=[8,9,11,12,13,14,15,16,23,26],groups=Array.from({length:orbitCount},()=>[]);
+ const weightTotal=weights.reduce((a,b)=>a+b,0),allocations=weights.map(w=>Math.floor(valid.length*w/weightTotal));
+ let remaining=valid.length-allocations.reduce((a,b)=>a+b,0);
+ const remainders=weights.map((w,i)=>({i,value:valid.length*w/weightTotal-allocations[i]})).sort((a,b)=>b.value-a.value);
+ for(let i=0;i<remaining;i++)allocations[remainders[i].i]++;
+ let cursor=0;
+ allocations.forEach((count,ring)=>{groups[ring]=sorted.slice(cursor,cursor+count);cursor+=count;});
  const mobileScene=scene.clientWidth<=600,worldCenter=600,innerRadius=mobileScene?250:170,outerRadius=530;
  groups.forEach((group,ring)=>{
+  if(!group.length)return;
   const radius=innerRadius+(outerRadius-innerRadius)*(ring/Math.max(1,orbitCount-1));
   const orbit=document.createElement('div');orbit.className='home-orbit';orbit.style.setProperty('--orbit-diameter',(radius*2)+'px');orbitHost.appendChild(orbit);
   const track=document.createElement('div');track.className='home-orbit-track';track.style.setProperty('--orbit-duration',(82+ring*13)+'s');
   const clockwise=ring%2===0;track.style.setProperty('--orbit-direction',clockwise?'normal':'reverse');track.style.setProperty('--counter-direction',clockwise?'reverse':'normal');host.appendChild(track);
+  const ringMax=Math.max(0,...group.map(r=>Number(r.emissionValue)||0));
   group.forEach((r,slot)=>{
-   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0,ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0,size=Math.round(mobileScene?50+ratio*34:24+ratio*18);
+   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
+   const localRatio=known&&ringMax>0?Math.sqrt(emission/ringMax):0;
+   const ringScale=1.12-ring*.045;
+   const size=Math.round((mobileScene?42:25)*ringScale+(mobileScene?17:11)*localRatio*ringScale);
    const angle=(slot/Math.max(1,group.length))*Math.PI*2-Math.PI/2+ring*.19+(ring%2?Math.PI/group.length:0);
    const el=document.createElement('button');el.type='button';el.className='home-planet compact';el.style.setProperty('--planet',palette[ring%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
    el.style.left=(worldCenter+Math.cos(angle)*radius)+'px';el.style.top=(worldCenter+Math.sin(angle)*radius)+'px';
