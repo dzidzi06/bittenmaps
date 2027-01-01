@@ -128,6 +128,22 @@ const { chromium } = require('playwright');
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   mobile.on('pageerror', error => errors.push('mobile: '+error.message));
+  await mobile.addInitScript(() => {
+    window.__bmPerf = { frames: [], longTasks: [] };
+    let previous = 0;
+    const sample = now => {
+      if (previous) window.__bmPerf.frames.push(now - previous);
+      previous = now;
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    if ('PerformanceObserver' in window) {
+      try {
+        new PerformanceObserver(list => window.__bmPerf.longTasks.push(...list.getEntries().map(entry => entry.duration)))
+          .observe({ type: 'longtask', buffered: true });
+      } catch {}
+    }
+  });
   await mobile.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
   await mobile.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\\D/g, '')) > 0, { timeout: 30000 });
   await mobile.locator('#tab-detail').click();
