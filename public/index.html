@@ -332,9 +332,17 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
    <div class="gated-toggle"><label for="gated-switch">Simuler le Flow Gate activé</label><input id="gated-switch" type="checkbox" checked></div>
    <button id="gated-reset" type="button" style="width:100%;margin-top:10px">Réinitialiser les paramètres TaoSwap</button>
    <div id="gated-selected" class="gated-note">Sélectionne un subnet dans le tableau pour voir son analyse.</div>
-  </aside>
  </div>
- <div class="gated-note">Les prix sont des scénarios théoriques, pas une prévision. Le Gate redistribue les émissions : il ne fixe pas le prix. Le modèle suppose que 25 %, 50 % ou 75 % du flux supplémentaire devient une pression nette d’achat (ou de vente si la part baisse). Résultat indisponible si les données nécessaires manquent.</div>
+   <aside class="gated-box"><h3>Projection du subnet</h3><div class="gated-status" id="gated-status">Chargement du statut réel du réseau…</div>
+   <label class="gated-kicker" for="gated-subnet">Subnet à analyser</label><select id="gated-subnet" class="gated-subnet-select"><option value="">Tous les subnets</option></select>
+   <div class="gated-control"><label for="gated-rank">Rang cible K <output id="gated-rank-value">—</output></label><input id="gated-rank" type="range" min="1" max="128" step="1" value="48"></div>
+   <div class="gated-control"><label for="gated-temp">Température T <output id="gated-temp-value">—</output></label><input id="gated-temp" type="range" min="1" max="100" step="1" value="50"></div>
+   <div class="gated-toggle"><label for="gated-switch">Simuler le Flow Gate activé</label><input id="gated-switch" type="checkbox" checked></div>
+   <button id="gated-reset" type="button" style="width:100%;margin-top:10px">Réinitialiser les paramètres TaoSwap</button>
+   <div id="gated-selected" class="gated-note">Sélectionne un subnet dans le tableau pour voir son analyse.</div>
+  </aside>
+ <div class="gated-grid">
+  <div class="gated-box gated-chart-box">, pas une prévision. Le Gate redistribue les émissions : il ne fixe pas le prix. Le modèle suppose que 25 %, 50 % ou 75 % du flux supplémentaire devient une pression nette d’achat (ou de vente si la part baisse). Résultat indisponible si les données nécessaires manquent.</div>
 </section>
 <div class="workspace">
 <section class="panel map-panel"><div class="panel-head"><div><h2 id="map-title">Tous les subnets</h2><div class="muted" id="map-subtitle">Vue d’ensemble des subnets Bittensor.</div></div><div><button id="cluster-back" class="hidden" type="button">← Retour</button><div class="muted" id="map-context"></div></div></div>
