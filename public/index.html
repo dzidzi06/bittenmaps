@@ -1205,31 +1205,31 @@ function renderHomePlanets(rows){
  const sorted=[...valid].sort((a,b)=>(Number(b.emissionValue)||0)-(Number(a.emissionValue)||0));
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
- const w=scene.clientWidth,h=scene.clientHeight,scale=Math.min(w/1200,h/760),cx=w/2,cy=h*.51;
- // Eight orbital lanes provide 160 places today, with room to extend to ten lanes.
+ const w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51;
+ // Eight spacious elliptical orbits; radii scale with the scene, not the desktop canvas.
  const orbitCount=Math.max(8,Math.min(10,Math.ceil(valid.length/20)));
  const perOrbit=Math.ceil(valid.length/orbitCount);
  const orbitGroups=Array.from({length:orbitCount},()=>[]);
  sorted.forEach((r,rank)=>orbitGroups[Math.min(orbitCount-1,Math.floor(rank/perOrbit))].push({r,rank}));
  orbitGroups.forEach((group,ring)=>{
-  const count=group.length,rx=118+ring*58,ry=86+ring*48;
+  const count=group.length,rx=w*(.12+ring*.045),ry=h*(.10+ring*.047);
   group.forEach(({r,rank},slot)=>{
    const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
    const ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0;
-   const rawSize=known?Math.round(17+ratio*27):15;
-   const size=Math.max(12,Math.round(rawSize*scale));
-   const angle=(slot/Math.max(1,count))*Math.PI*2-Math.PI/2+ring*.13;
-   const el=document.createElement('button');el.type='button';el.className='home-planet'+(size<23?' compact':'');
+   const rawSize=known?Math.round(24+ratio*34):21;
+   const size=Math.max(20,Math.min(58,rawSize));
+   const angle=(slot/Math.max(1,count))*Math.PI*2-Math.PI/2+ring*.29+(slot%2)*.035;
+   const el=document.createElement('button');el.type='button';el.className='home-planet'+(size<29?' compact':'');
    el.style.setProperty('--planet',palette[ring%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
    const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
    const emissionText=known?homeEmissionFmt(emission)+' τ':'Émission indisponible';
-   el.innerHTML='<b>SN'+r.netuid+'</b>'+(size>=23?'<small>'+priceText+'</small><span class="home-emission">'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' % émission':emissionText)+'</span>':'');
+   el.innerHTML='<b>SN'+r.netuid+'</b>'+(size>=34?'<small>'+priceText+'</small><span class="home-emission">'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' % émission':emissionText)+'</span>':'');
    el.title=(r.name||'Subnet '+r.netuid)+' · '+priceText+' · '+emissionText;
    el.setAttribute('aria-label',(r.name||'Subnet')+' numéro '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
    el.addEventListener('click',()=>openHomeSubnet(r.netuid));
    host.appendChild(el);
    const direction=ring%2===0?1:-1;
-   const speed=direction*(0.0000028+ring*0.00000012);
+   const speed=direction*(0.0000015+ring*0.00000010);
    homeMotionItems.push({el,size,angle,rx,ry,speed});
   });
  });
