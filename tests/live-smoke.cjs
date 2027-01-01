@@ -35,6 +35,14 @@ const { chromium } = require('playwright');
   if (!/Projection multi-périodes/.test(gatedProjection.title || '') || gatedProjection.forecastPeriods.join(',') !== '24 heures,3 jours,7 jours' || gatedProjection.forecastCards !== 3 || gatedProjection.scenarios !== 9 || !gatedProjection.historyLabel.every(Boolean) || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth || !gatedProjection.preciseCurrentPrice) {
     throw new Error('Gated Flow historical forecast did not render three horizons and nine scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
   }
+  await page.locator('#tab-gamma').click();
+  await page.locator('#gamma-panel h2').getByText(/Flux Gamma entre subnets/).waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => /Couverture (complète|partielle)/.test(document.querySelector('#gamma-coverage')?.textContent || ''), { timeout: 30000 });
+  await page.locator('[data-gamma-period="30d"]').click();
+  if (await page.locator('[data-gamma-period="30d"]').getAttribute('aria-pressed') !== 'true') throw new Error('Gamma 30-day filter did not activate');
+  await page.locator('[data-gamma-kind="emission"]').click();
+  if (await page.locator('[data-gamma-kind="emission"]').getAttribute('aria-pressed') !== 'true') throw new Error('Gamma emission filter did not activate');
+  await page.locator('[data-gamma-kind="all"]').click();
   await page.locator('#tab-detail').click();
   const checked = [];
   for (const netuid of [1, 17, 64, 75]) {
