@@ -8,6 +8,14 @@ const { chromium } = require('playwright');
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\D/g, '')) > 0, { timeout: 30000 });
+  await page.waitForFunction(() => document.body.classList.contains('home-view') && document.querySelectorAll('#home-planets .home-planet').length > 0, { timeout: 30000 });
+  const solarHome = await page.evaluate(() => ({
+    visible: getComputedStyle(document.querySelector('#home-panel')).display !== 'none',
+    planets: document.querySelectorAll('#home-planets .home-planet').length,
+    hasPrice: [...document.querySelectorAll('#home-planets .home-planet')].some(el => /Prix Alpha|τ\/α/.test(el.title)),
+    hasEmission: [...document.querySelectorAll('#home-planets .home-planet')].some(el => /Émission/.test(el.title))
+  }));
+  if (!solarHome.visible || solarHome.planets < 100 || !solarHome.hasPrice || !solarHome.hasEmission) throw new Error('Solar home did not render the TaoSwap subnet universe with live prices and emissions: '+JSON.stringify(solarHome));
   await page.locator('#tab-gated-flow').click();
   await page.locator('#gated-panel h2').getByText(/Projection multi-périodes/).waitFor({ timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#gated-rows .gated-chart-row').length > 0, { timeout: 30000 });
