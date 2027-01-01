@@ -1213,6 +1213,7 @@ function renderHomePlanets(rows){
   el.title=(r.name||'Subnet '+r.netuid)+' · '+priceText+' · '+emissionText;
   el.setAttribute('aria-label',(r.name||'Subnet')+' numéro '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
   el.addEventListener('pointerenter',()=>{homePaused=true;stopHomeMotion();});
+  el.addEventListener('pointerdown',()=>{homePaused=true;stopHomeMotion();});
   el.addEventListener('pointerleave',()=>{homePaused=false;startHomeMotion();});
   el.addEventListener('focus',()=>{homePaused=true;stopHomeMotion();});
   el.addEventListener('blur',()=>{homePaused=false;startHomeMotion();});
