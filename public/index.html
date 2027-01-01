@@ -1135,7 +1135,9 @@ function gatedRenderSelected(){
  if(!r){$('gated-selected').innerHTML='Sélectionne un subnet dans le tableau pour afficher sa projection.';return;}
  const simulatedShare=gatedSimShares.has(r.netuid)?gatedSimShares.get(r.netuid):r.gateOn;
  const delta=r.base!==null&&simulatedShare!==null&&simulatedShare!==undefined?simulatedShare-r.base:null;
- const horizonDays=Number($('gated-horizon').value||1);\n const horizonLabel=horizonDays===1?'24 h':horizonDays+' jours';\n const blocksPerDay=7200;
+ const horizonDays=Number($('gated-horizon').value||1);
+ const horizonLabel=horizonDays===1?'24 h':horizonDays+' jours';
+ const blocksPerDay=7200;
  const networkPerBlock=gatedRows.reduce((sum,x)=>sum+(x.emissionValue!==null&&x.emissionValue>0?x.emissionValue:0),0);
  const networkDaily=networkPerBlock>0?networkPerBlock*blocksPerDay:null;
  const subnetDaily=r.emissionValue!==null?r.emissionValue*blocksPerDay:null;
@@ -1209,7 +1211,8 @@ $('tab-gated-flow').onclick=showGatedFlow;
 $('gated-refresh').onclick=()=>loadGatedFlow(true).catch(e=>console.warn(e));
 $('gated-rank').oninput=gatedRecalculate;
 $('gated-temp').oninput=gatedRecalculate;
-$('gated-switch').onchange=gatedRecalculate;\n$('gated-horizon').onchange=gatedRenderSelected;
+$('gated-switch').onchange=gatedRecalculate;
+$('gated-horizon').onchange=gatedRenderSelected;
 $('gated-subnet').onchange=()=>{gatedSelected=$('gated-subnet').value?Number($('gated-subnet').value):null;gatedRenderSelected();gatedRecalculate();};
 $('gated-reset').onclick=()=>{if(!gatedContext)return;$('gated-rank').value=String(gatedContext.flow_gate_rank||48);$('gated-temp').value=String(gatedContext.flow_gate_temperature||50);$('gated-switch').checked=true;gatedRecalculate();};
 </script><!-- TEST deploy validation marker -->
