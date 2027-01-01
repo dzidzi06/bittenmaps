@@ -1164,13 +1164,13 @@ $('subnet-search').addEventListener('input',async e=>{const raw=e.target.value.t
 $('subnet-search').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const first=[...select.options].find(o=>!o.hidden&&!o.disabled);if(first){select.value=first.value;setMode('detail');}});
 
 /* Home solar system: TaoSwap live subnet price and emission values. */
-let homeRows=[],homeLoadedAt=0,homeFrame=0,homeMotionItems=[],homeLoading=null;
+let homeRows=[],homeLoadedAt=0,homeFrame=0,homeMotionItems=[],homeLoading=null,homePaused=false;
 const homeFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:6}).format(Number(n));
 const homeEmissionFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(Number(n));
 function stopHomeMotion(){if(homeFrame){cancelAnimationFrame(homeFrame);homeFrame=0;}}
 function startHomeMotion(){
  stopHomeMotion();
- if(!homeMotionItems.length||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(homePaused||!homeMotionItems.length||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const tick=now=>{
   if(document.hidden){homeFrame=0;return;}
   const scene=$('home-scene'),w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51,scale=Math.min(w/1200,h/760);
@@ -1212,6 +1212,10 @@ function renderHomePlanets(rows){
   el.innerHTML='<b>'+escapeHtml(r.name||('SN'+r.netuid))+'</b>'+(size>=25?'<small>SN'+r.netuid+' · '+priceText+'</small><span class="home-emission">'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' % émission':emissionText)+'</span>':'');
   el.title=(r.name||'Subnet '+r.netuid)+' · '+priceText+' · '+emissionText;
   el.setAttribute('aria-label',(r.name||'Subnet')+' numéro '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
+  el.addEventListener('pointerenter',()=>{homePaused=true;stopHomeMotion();});
+  el.addEventListener('pointerleave',()=>{homePaused=false;startHomeMotion();});
+  el.addEventListener('focus',()=>{homePaused=true;stopHomeMotion();});
+  el.addEventListener('blur',()=>{homePaused=false;startHomeMotion();});
   el.addEventListener('click',()=>openHomeSubnet(r.netuid));
   host.appendChild(el);
   homeMotionItems.push({el,size,angle,rx,ry,speed:(i%2?1:-1)*(.000025+(i%7)*.000003)});
@@ -1230,7 +1234,7 @@ async function loadHomeSolarSystem(force=false){
  return homeLoading;
 }
 function openHomeSubnet(netuid){
- stopHomeMotion();select.value=String(netuid);setMode('detail');
+ homePaused=true;stopHomeMotion();select.value=String(netuid);setMode('detail');
 }
 function showHome(){
  document.body.classList.remove('global-view','gated-view','gamma-view');document.body.classList.add('home-view');
