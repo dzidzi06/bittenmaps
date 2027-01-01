@@ -323,6 +323,27 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 .gamma-empty{padding:18px;text-align:center;color:var(--muted);font-size:13px}.gamma-method{color:#8fa3bd;font-size:11px;line-height:1.55;margin:12px 2px}
 .gamma-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.gamma-detail-grid>div{padding:10px;border-radius:9px;background:#101f33;border:1px solid rgba(139,166,205,.16)}.gamma-detail-grid small{display:block;color:#9eb1ca;font-size:10px}.gamma-detail-grid strong{display:block;margin-top:4px;overflow-wrap:anywhere}
 @media(max-width:650px){.gamma-panel{padding:11px}.gamma-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.gamma-head h2{font-size:19px}.gamma-stats strong{font-size:16px}.gamma-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gamma-map-scroll svg{min-width:720px}}
+@media(max-width:650px){
+ .gamma-panel{margin:0 0 10px;padding:10px;border-radius:12px}
+ .gamma-head{align-items:stretch;gap:10px}
+ .gamma-head>div{min-width:0;flex:1 1 100%}
+ .gamma-head button{width:100%;min-height:44px;padding:10px 12px}
+ .gamma-controls{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0}
+ .gamma-control-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
+ .gamma-control-group button{min-width:0;min-height:42px;padding:7px 4px;font-size:11px;white-space:normal;line-height:1.2}
+ .gamma-coverage{padding:10px;font-size:11px;overflow-wrap:anywhere}
+ .gamma-map-card,.gamma-details{padding:9px;margin:9px 0;border-radius:10px}
+ .gamma-map-title{align-items:flex-start;gap:4px}
+ .gamma-map-title h3,.gamma-details h3{font-size:14px}
+ .gamma-map-title span{font-size:10px}
+ .gamma-map-scroll{max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+ .gamma-map-scroll svg{width:560px;min-width:560px;max-width:none;min-height:0}
+ .gamma-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .gamma-detail-grid>div{min-width:0;padding:8px}
+ .gamma-detail-grid small{font-size:9px}
+ .gamma-detail-grid strong{font-size:12px;overflow-wrap:anywhere}
+ .gamma-method{font-size:10px;overflow-wrap:anywhere}
+}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
