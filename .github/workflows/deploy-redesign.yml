@@ -144,3 +144,4 @@ jobs:
         run: node tests/live-smoke.cjs
 # Mobile Gamma viewport-fit deployment trigger
 # Gamma mobile tap-target refinement deployment trigger
+# Gamma mobile label alignment and sizing deployment trigger
