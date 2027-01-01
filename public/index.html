@@ -352,14 +352,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 <div class="toolbar"><nav class="tabs"><button id="tab-global" class="active" type="button">Vue générale</button><button id="tab-detail" type="button">Analyse d’un subnet</button><button id="tab-gated-flow" type="button">Gated Flow</button><button id="tab-gamma" type="button">Gamma</button></nav><div class="picker"><input id="subnet-search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey" autocomplete="off"><select id="subnet"></select></div></div>
 
 <section id="gated-panel" class="gated-panel" aria-live="polite">
- <div class="gated-head"><div><h2>Simulateur Gated Flow · Projection multi-périodes</h2><div class="gated-kicker">Projection de la part d’émission et du prix Alpha après Gate · Source : TaoSwap</div></div><div class="gated-actions"><button id="gated-refresh" type="button">↻ Actualiser BittenMaps</button><span class="gated-muted" id="gated-block">Bloc —</span></div></div>
+ <div class="gated-head"><div><h2>Simulateur Gated Flow · Projection multi-périodes</h2><div class="gated-kicker">Projection de la part d’émission et du prix Alpha après Gate</div></div><div class="gated-actions"><button id="gated-refresh" type="button">↻ Actualiser BittenMaps</button><span class="gated-muted" id="gated-block">Bloc —</span></div></div>
  <div class="gated-cards">
   <div class="gated-card"><small>Flow Gate réseau</small><strong id="gated-enabled">—</strong><em id="gated-enabled-detail">Statut TaoSwap</em></div>
   <div class="gated-card"><small>Subnets éligibles</small><strong id="gated-count">—</strong><em>Avec émissions et données Flow</em></div>
   <div class="gated-card"><small>Flux crédité total</small><strong id="gated-credited">—</strong><em>Somme des flux crédités non nuls</em></div>
   <div class="gated-card"><small>Paramètres du réseau</small><strong id="gated-params">—</strong><em>Rang cible · température</em></div>
  </div>
- <aside class="gated-box gated-projection-box"><h3>Projection du subnet</h3><div class="gated-status" id="gated-status">Chargement du statut réel du réseau…</div>
+ <aside class="gated-box gated-projection-box"><h3>Projection du subnet</h3>
   <label class="gated-kicker" for="gated-subnet">Subnet à analyser</label><select id="gated-subnet" class="gated-subnet-select"><option value="">Tous les subnets</option></select>
   <div class="gated-control"><label for="gated-rank">Rang cible K <output id="gated-rank-value">—</output></label><input id="gated-rank" type="range" min="1" max="128" step="1" value="48"></div>
   <div class="gated-control"><label for="gated-temp">Température T <output id="gated-temp-value">—</output></label><input id="gated-temp" type="range" min="1" max="100" step="1" value="50"></div>
@@ -1258,8 +1258,6 @@ async function loadGatedFlow(force=false){
   $('gated-credited').textContent=gatedFmt(gatedRows.reduce((a,r)=>a+(r.credited??0),0))+' τ';
   $('gated-params').textContent=(ctx.flow_gate_rank??'—')+' · '+gatedFmt(gatedNum(ctx.flow_gate_temperature));
   $('gated-block').textContent='Bloc '+(payload?.dereg_context?.current_block||payload?.current_block||'—');
-  $('gated-status').className='gated-status'+(ctx.flow_gate_enabled===true?'':' warn');
-  $('gated-status').textContent=ctx.flow_gate_enabled===true?'Flow Gate actif selon TaoSwap.':'Flow Gate non actif ou statut indisponible selon TaoSwap. Les parts officielles restent consultables.';
   const rank=$('gated-rank'),temp=$('gated-temp');
   rank.value=String(Math.max(1,Math.min(128,Number(ctx.flow_gate_rank)||48)));
   temp.value=String(Math.max(1,Math.min(100,Number(ctx.flow_gate_temperature)||50)));
