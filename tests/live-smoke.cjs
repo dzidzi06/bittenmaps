@@ -12,6 +12,11 @@ const { chromium } = require('playwright');
   await page.locator('#gated-panel h2').getByText(/Projection multi-périodes/).waitFor({ timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#gated-rows .gated-chart-row').length > 0, { timeout: 30000 });
   await page.locator('#gated-rows .gated-chart-row').first().click();
+  await page.locator('[data-gated-trend="up"]').click();
+  if (await page.locator('[data-gated-trend="up"]').getAttribute('aria-pressed') !== 'true') throw new Error('Gated Flow rising filter did not activate');
+  await page.locator('[data-gated-trend="down"]').click();
+  if (await page.locator('[data-gated-trend="down"]').getAttribute('aria-pressed') !== 'true') throw new Error('Gated Flow falling filter did not activate');
+  await page.locator('[data-gated-trend="all"]').click();
   await page.waitForFunction(() => document.querySelectorAll('#gated-selected .gated-forecast-card').length === 3 && document.querySelectorAll('#gated-selected .gated-forecast-card .gated-scenario').length === 9, { timeout: 30000 });
   const gatedProjection = await page.evaluate(() => ({
     title: document.querySelector('#gated-panel h2')?.textContent,
