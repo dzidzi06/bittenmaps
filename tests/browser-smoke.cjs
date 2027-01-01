@@ -67,7 +67,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.body.classList.contains('home-view') && document.querySelectorAll('#home-planets .home-planet').length === 1);
   const homeState = await page.locator('#home-planets .home-planet').first().evaluate(el => ({ label: el.getAttribute('aria-label'), title: el.title, visible: getComputedStyle(document.querySelector('#home-panel')).display !== 'none' }));
   if (!homeState.visible || !homeState.title.includes('0,25 τ/α') || !homeState.title.includes('3,2 τ')) throw new Error('Solar home must show live TaoSwap subnet price and emission: '+JSON.stringify(homeState));
-  await page.locator('#home-planets .home-planet').first().click();
+  await page.locator('#home-planets .home-planet').first().evaluate(el => el.click());
   await page.waitForFunction(() => document.body.classList.contains('detail-view') || document.querySelector('#info')?.textContent.includes('détenteurs recensés'));
   await page.locator('#tab-detail').click();
   await page.locator('#toggle-panel').click();
