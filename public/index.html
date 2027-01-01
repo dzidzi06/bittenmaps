@@ -1130,7 +1130,7 @@ async function loadGatedFlow(force=false){
  gatedLoading=json('https://api.taoswap.org/v2/subnets/').then(payload=>{
   const rows=Array.isArray(payload?.results)?payload.results:Array.isArray(payload)?payload:[];
   if(!rows.length)throw Error('Réponse TaoSwap vide ou format non reconnu.');
-  const first=rows.find(x=>x&&x.flow_context)||rows[0],ctx=first?.flow_context||{};
+  const first=rows[0],ctx=payload?.flow_context||rows.find(x=>x&&x.flow_context)?.flow_context||{};
   gatedContext=ctx;
   gatedRows=rows.map(row=>{
    const netuid=Number(row.netuid??row.id),base=gatedNum(row.flow_gate_off_percent),gateOn=gatedNum(row.flow_gate_on_percent);
@@ -1143,7 +1143,7 @@ async function loadGatedFlow(force=false){
   $('gated-count').textContent=String(eligible.length);
   $('gated-credited').textContent=gatedFmt(gatedRows.reduce((a,r)=>a+(r.credited??0),0))+' τ';
   $('gated-params').textContent=(ctx.flow_gate_rank??'—')+' · '+gatedFmt(gatedNum(ctx.flow_gate_temperature));
-  $('gated-block').textContent='Bloc '+(rows.find(x=>x.current_block)?.current_block||first?.dereg_context?.current_block||'—');
+  $('gated-block').textContent='Bloc '+(payload?.dereg_context?.current_block||payload?.current_block||'—');
   $('gated-status').className='gated-status'+(ctx.flow_gate_enabled===true?'':' warn');
   $('gated-status').textContent=ctx.flow_gate_enabled===true?'Flow Gate actif selon TaoSwap.':'Flow Gate non actif ou statut indisponible selon TaoSwap. Les parts officielles restent consultables.';
   const rank=$('gated-rank'),temp=$('gated-temp');
