@@ -1268,24 +1268,24 @@ $('gated-reset').onclick=()=>{if(!gatedContext)return;$('gated-rank').value=Stri
 
 let gammaSnapshot=null,gammaPeriod='24h',gammaKind='all',gammaSelectedEdge=null,gammaLoading=null;
 const gammaNumber=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(Number(n)||0);
-const gammaSubnetLabel=(id,data)=>id===null?'TAO':('SN'+id+' · '+(data.subnets?.[String(id)]||'Subnet'));
+const gammaSubnetLabel=(id,data)=>id===null?'TAO':(Number(id)===0?'Root (SN0)':'SN'+id+' · '+(data.subnets?.[String(id)]||'Subnet'));
 function gammaMetric(edge){return edge.windows?.[gammaPeriod]||{events:0,tao_value:0,tao_paid:0,gamma:0};}
 function renderGammaDetail(edge,metric){
  const source=edge.source_type==='tao'?'TAO':gammaSubnetLabel(edge.source_netuid,gammaSnapshot);
  const target=gammaSubnetLabel(edge.target_netuid,gammaSnapshot);
- $('gamma-detail-content').innerHTML='<strong>'+escapeHtml(source)+' → '+escapeHtml(target)+'</strong><div class="gamma-detail-grid"><div><small>Type de flux</small><strong>'+(edge.kind==='mint'?'TAO converti en Gamma':'Émission convertie en Gamma')+'</strong></div><div><small>Valeur Alpha/TAO</small><strong>'+gammaNumber(metric.tao_value)+' τ</strong></div><div><small>TAO directement versé</small><strong>'+gammaNumber(metric.tao_paid)+' τ</strong></div><div><small>Gamma créé</small><strong>'+gammaNumber(metric.gamma)+'</strong></div><div><small>Événements</small><strong>'+metric.events+'</strong></div><div><small>Coldkeys concernées</small><strong>'+edge.accounts_count+'</strong></div></div>';
+ $('gamma-detail-content').innerHTML='<strong>'+escapeHtml(source)+' → '+escapeHtml(target)+'</strong><div class="gamma-detail-grid"><div><small>Type de flux</small><strong>'+(edge.kind==='mint'?'TAO converti en Gamma':'Émission convertie en Gamma')+'</strong></div><div><small>Valeur Alpha/TAO</small><strong>'+gammaNumber(metric.tao_value)+' τ</strong></div><div><small>TAO directement versé</small><strong>'+gammaNumber(metric.tao_paid)+' τ</strong></div><div><small>Gamma créé</small><strong>'+gammaNumber(metric.gamma)+'</strong></div><div><small>Événements</small><strong>'+metric.events+'</strong></div><div><small>Plage de blocs</small><strong>'+edge.first_block+' – '+edge.last_block+'</strong></div></div>';
 }
 function renderGamma(){
  if(!gammaSnapshot)return;
  const all=gammaSnapshot.edges||[];
- const visible=all.filter(edge=>{const metric=gammaMetric(edge);return metric.events>0&&(gammaKind==='all'||(gammaKind==='tao'&&edge.kind==='mint')||(gammaKind==='emission'&&edge.kind==='emission_mint'));})
-  .sort((a,b)=>gammaMetric(b).tao_value-gammaMetric(a).tao_value).slice(0,24);
- const tao=visible.filter(e=>e.kind==='mint').reduce((n,e)=>n+gammaMetric(e).tao_value,0);
- const emission=visible.filter(e=>e.kind==='emission_mint').reduce((n,e)=>n+gammaMetric(e).tao_value,0);
+ const filtered=all.filter(edge=>{const metric=gammaMetric(edge);return metric.events>0&&(gammaKind==='all'||(gammaKind==='tao'&&edge.kind==='mint')||(gammaKind==='emission'&&edge.kind==='emission_mint'));}).sort((a,b)=>gammaMetric(b).tao_value-gammaMetric(a).tao_value);
+ const visible=filtered.slice(0,24);
+ const tao=filtered.filter(e=>e.kind==='mint').reduce((n,e)=>n+gammaMetric(e).tao_value,0);
+ const emission=filtered.filter(e=>e.kind==='emission_mint').reduce((n,e)=>n+gammaMetric(e).tao_value,0);
  $('gamma-total').textContent=gammaNumber(tao+emission)+' τ';
  $('gamma-tao-total').textContent=gammaNumber(tao)+' τ';
  $('gamma-emission-total').textContent=gammaNumber(emission)+' τ';
- $('gamma-edge-count').textContent=String(visible.length);
+ $('gamma-edge-count').textContent=String(filtered.length);
  $('gamma-coverage').textContent=(gammaSnapshot.complete===true?'Couverture complète : ':'Couverture partielle : ')+gammaSnapshot.subnets_complete+'/'+gammaSnapshot.subnet_count+' subnets · collecte '+new Date(gammaSnapshot.updated_at).toLocaleString('fr-FR')+' · événements TaoSwap confirmés uniquement.';
  const svg=$('gamma-map-svg'),empty=$('gamma-empty'),detail=$('gamma-detail-content');
  if(!visible.length){svg.innerHTML='';empty.classList.remove('hidden');detail.textContent='Aucun flux sur cette période.';return;}
