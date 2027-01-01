@@ -143,3 +143,4 @@ jobs:
           BITTENMAPS_TEST_URL: https://bittenmaps-redesign-test.belgasmiramzi.workers.dev
         run: node tests/live-smoke.cjs
 # Mobile Gamma viewport-fit deployment trigger
+# Gamma mobile tap-target refinement deployment trigger
