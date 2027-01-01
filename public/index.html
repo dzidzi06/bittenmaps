@@ -683,7 +683,7 @@ undefined
   try{alphaLedger=await json('/data/transfers/ledger/'+s.netuid+'.json?v='+(td?.updated||Date.now()));}catch(error){console.warn('Alpha event ledger unavailable for subnet '+s.netuid,error);}
   if(token!==requestId)return;
   const valid=clusterize(holders,td,s.netuid);
-  detailState={holders,visible,limit,valid,allEdges:edges.slice(),td,alphaLedger,subnet:s,convictionSnapshot:verifiedConviction,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid)),...balanceState};
+  detailState={holders,visible,limit,valid,allEdges:edges.slice(),td,alphaLedger,subnet:s,convictionSnapshot:verifiedConviction,metagraphLoading:!metagraphRolesCache.has(Number(s.netuid))};
   showTaoLinks=false;
   rebuildDetail();
   if(address){const n=nodes.find(x=>x.address===address);if(n)selectedDetails(n);}
