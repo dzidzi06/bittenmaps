@@ -8,6 +8,7 @@ on:
       - "collect.py"
       - "collect_conviction_taoswap.py"
       - "collect_transfers_taoswap.py"
+      - "collect_gamma_taoswap.py"
       - "wrangler.jsonc"
       - "worker.js"
       - "tests/**"
