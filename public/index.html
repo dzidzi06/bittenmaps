@@ -292,13 +292,14 @@ function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0
   const a=lookup.get(e.from),b=lookup.get(e.to);if(!a||!b)continue;
   if(!a.groupKey||a.groupKey!==b.groupKey)continue;
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<1)continue;
-  const ux=dx/d,uy=dy/d,px=-uy,py=ux;
-  const start=a.r+1,end=d-b.r-1;if(end<=start)continue;
-  const x1=a.x+ux*start,y1=a.y+uy*start,x2=b.x-ux*end,y2=b.y-uy*end;
+  const ux=dx/d,uy=dy/d;
+  // Termine chaque liaison nettement avant le contour des bulles pour éviter
+  // tout point clair ou artefact visuel à l'intérieur des cercles.
+  const gap=Math.max(5,2/transform.k);
+  const start=a.r+gap,end=d-b.r-gap;if(end<=start)continue;
+  const x1=a.x+ux*start,y1=a.y+uy*start,x2=a.x+ux*end,y2=a.y+uy*end;
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
-  ctx.setLineDash([]);ctx.lineWidth=.75/transform.k;ctx.globalAlpha=.24;ctx.strokeStyle='#a9b8ca';ctx.stroke();
-  // Les pointes de flèche sont volontairement retirées : elles se superposaient aux bulles
-  // et pouvaient être confondues avec des marqueurs. Les liaisons restent visibles.
+  ctx.setLineDash([]);ctx.lineCap='butt';ctx.lineWidth=.65/transform.k;ctx.globalAlpha=.2;ctx.strokeStyle='#a9b8ca';ctx.stroke();
  }
  ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
 function lockStatusLabel(status){return status==='locked'?'Verrouillé':status==='partial'?'Partiellement verrouillé':status==='unlocked'?'Aucun verrou actif':'Indisponible';}
