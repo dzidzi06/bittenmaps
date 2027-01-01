@@ -1237,12 +1237,12 @@ function renderHomePlanets(rows){
   group.forEach((r,slot)=>{
    const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
    const localRatio=known&&ringMax>0?Math.sqrt(emission/ringMax):0;
-   const ringScale=1.08-ring*.052;
-   const rawSize=(mobileScene?34:25)*ringScale+(mobileScene?13:10)*localRatio*ringScale;
+   const ringScale=0.9+ring*.075;
+   const rawSize=(mobileScene?43:34)*ringScale+(mobileScene?17:14)*localRatio;
    const angularGap=2*radius*Math.sin(Math.PI/Math.max(1,group.length));
    const radialGap=(outerRadius-innerRadius)/Math.max(1,orbitCount-1);
-   const safeDiameter=Math.max(14,Math.min(angularGap*.62,radialGap*.68));
-   const size=Math.max(14,Math.min(Math.round(rawSize),Math.floor(safeDiameter)));
+   const safeDiameter=Math.min(angularGap*.78,radialGap*.88);
+   const size=Math.max(18,Math.min(Math.round(rawSize),Math.floor(safeDiameter)));
    const angle=(slot/Math.max(1,group.length))*Math.PI*2-Math.PI/2+ring*.19+(ring%2?Math.PI/group.length:0);
    const el=document.createElement('button');el.type='button';el.className='home-planet compact';el.style.setProperty('--planet',palette[ring%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
    el.style.left=(worldCenter+Math.cos(angle)*radius)+'px';el.style.top=(worldCenter+Math.sin(angle)*radius)+'px';
