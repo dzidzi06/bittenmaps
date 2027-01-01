@@ -110,6 +110,72 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
  .ranking-table th,.ranking-table td{padding:10px}
 }
 
+
+/* Vue générale — tableau de classement : hiérarchie, lisibilité et responsive */
+.global-view #global-ranking{margin:18px 0 4px}
+.global-view .ranking-summary{
+ display:flex;align-items:center;gap:9px;min-height:44px;margin:0 0 12px;padding:10px 14px;
+ border:1px solid rgba(139,184,255,.2);border-radius:11px;
+ background:linear-gradient(105deg,rgba(31,59,91,.62),rgba(12,25,42,.8));
+ color:#c6d7ef;font-size:12px;font-weight:650;letter-spacing:.01em
+}
+.global-view .ranking-summary:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#66d5b9;box-shadow:0 0 0 4px rgba(102,213,185,.12)}
+.global-view .ranking-scroll{
+ overflow:auto;max-height:calc(100vh - 230px);border:1px solid rgba(139,166,205,.24);
+ border-radius:14px;background:linear-gradient(160deg,#0d1b2d,#091523);
+ box-shadow:0 14px 36px rgba(0,0,0,.2);scrollbar-color:#385575 #0a1728;scrollbar-width:thin
+}
+.global-view .ranking-table{min-width:880px;width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.global-view .ranking-table th{
+ position:sticky;top:0;z-index:2;padding:14px 15px;
+ background:linear-gradient(180deg,#1b304c,#14263e);color:#b9cce5;
+ border-bottom:1px solid rgba(139,184,255,.25);font-size:10px;letter-spacing:.075em;line-height:1.45;
+ white-space:normal;vertical-align:middle
+}
+.global-view .ranking-table th:first-child{width:72px;text-align:center}
+.global-view .ranking-table th:nth-child(2){min-width:190px}
+.global-view .ranking-table th:nth-child(n+3){text-align:right}
+.global-view .ranking-table td{
+ padding:13px 15px;border-bottom:1px solid rgba(143,169,207,.105);
+ background:transparent;transition:background .14s ease,color .14s ease
+}
+.global-view .ranking-table tbody tr:nth-child(even) td{background:rgba(116,151,194,.035)}
+.global-view .ranking-table tbody tr:hover td{background:rgba(74,125,186,.17)}
+.global-view .ranking-table tbody tr:last-child td{border-bottom:0}
+.global-view .ranking-table td:first-child{text-align:center;color:#a8bdd8;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.global-view .ranking-table tbody tr:nth-child(1) td:first-child{color:#f3d27e}
+.global-view .ranking-table tbody tr:nth-child(2) td:first-child{color:#d5e0ee}
+.global-view .ranking-table tbody tr:nth-child(3) td:first-child{color:#dba47b}
+.global-view .ranking-table .netuid{
+ display:inline-flex;align-items:center;justify-content:center;min-width:43px;margin-right:9px;padding:4px 7px;
+ border:1px solid rgba(139,184,255,.2);border-radius:7px;background:rgba(66,111,163,.16);
+ color:#9fc5ff;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums
+}
+.global-view .ranking-table .subnet-name{display:inline-block;color:#edf4ff;font-size:13px;font-weight:720;letter-spacing:-.01em}
+.global-view .ranking-table td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+.global-view .ranking-table .metric{color:#e4edfa;font-size:13px;font-weight:760}
+.global-view .ranking-table td:nth-child(5){color:#8edbc8;font-weight:750}
+.global-view .ranking-table td:nth-child(6){color:#b8c9df;font-weight:650}
+.global-view .ranking-table th[aria-sort=ascending],
+.global-view .ranking-table th[aria-sort=descending]{color:#fff;background:linear-gradient(180deg,#28517d,#1b3a5d)}
+.global-view .ranking-table th[data-sort]:after{content:"↕";display:inline-block;margin-left:7px;color:rgba(180,204,234,.5);font-size:11px}
+.global-view .ranking-table th[aria-sort=ascending]:after{content:"↑";color:#a9ceff}
+.global-view .ranking-table th[aria-sort=descending]:after{content:"↓";color:#a9ceff}
+.global-view .ranking-note{
+ margin:12px 2px 0;padding:11px 13px;border-left:2px solid rgba(139,184,255,.42);
+ border-radius:0 8px 8px 0;background:rgba(13,27,45,.55);color:#93a8c4;font-size:10px;line-height:1.65
+}
+@media(max-width:760px){
+ .global-view #global-ranking{margin-top:10px}
+ .global-view .ranking-summary{min-height:40px;padding:9px 11px;font-size:11px}
+ .global-view .ranking-scroll{max-height:calc(100svh - 220px);border-radius:11px}
+ .global-view .ranking-table{min-width:820px;font-size:12px}
+ .global-view .ranking-table th{padding:12px 11px;font-size:9px}
+ .global-view .ranking-table td{padding:12px 11px}
+ .global-view .ranking-table .subnet-name{font-size:12px}
+ .global-view .ranking-note{font-size:10px}
+}
+
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
