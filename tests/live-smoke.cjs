@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
       const percentile = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))] : null;
       const debug = window.__bittenMapsDebug?.();
       const durations = performance.getEntriesByType('resource')
-        .filter(entry => /\\/data\\/(index|transfers|\\d+)\\.json/.test(entry.name))
+        .filter(entry => /\/data\/(?:index|transfers\/(?:index|\\d+)|\\d+)\.json/.test(entry.name))
         .map(entry => ({ name: new URL(entry.name).pathname, durationMs: Math.round(entry.duration), transferBytes: entry.transferSize || 0 }));
       return {
         label: name,
