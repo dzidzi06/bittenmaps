@@ -337,7 +337,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
  .gamma-map-title h3,.gamma-details h3{font-size:14px}
  .gamma-map-title span{font-size:10px}
  .gamma-map-scroll{max-width:100%;overflow-x:hidden;overflow-y:hidden}
- .gamma-map-scroll svg{width:calc(100% + 16px);min-width:0;max-width:none;min-height:0;margin-left:-8px}
+ .gamma-map-scroll svg{width:calc(100% + 30px);min-width:0;max-width:none;min-height:0;margin-left:-15px}
  .gamma-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .gamma-detail-grid>div{min-width:0;padding:8px}
  .gamma-detail-grid small{font-size:9px}
@@ -1318,8 +1318,8 @@ function renderGamma(){
  const yTarget=new Map(targets.map((v,i)=>[v,55+i*(height-110)/Math.max(1,targets.length-1)]));
  const mobile=window.matchMedia('(max-width:650px)').matches;
  const max=Math.max(1,...visible.map(e=>gammaMetric(e).tao_value));
- const startX=mobile?118:235,control1=mobile?190:430,control2=mobile?350:570,endX=mobile?382:765;
- const sourceX=mobile?96:205,targetX=mobile?404:795,sourceLabelX=mobile?8:185,targetLabelX=mobile?420:820;
+ const startX=mobile?132:235,control1=mobile?205:430,control2=mobile?365:570,endX=mobile?394:765;
+ const sourceX=mobile?110:205,targetX=mobile?416:795,sourceLabelX=mobile?18:185,targetLabelX=mobile?432:820;
  let paths='',nodes='';
  visible.forEach((edge,i)=>{
   const source=edge.source_type==='tao'?'tao':'sn:'+edge.source_netuid,target='sn:'+edge.target_netuid;
@@ -1330,7 +1330,7 @@ function renderGamma(){
  });
  sources.forEach(v=>{const id=v==='tao'?null:Number(v.slice(3)),y=ySource.get(v),edgeIndex=visible.findIndex(e=>(e.source_type==='tao'?null:e.source_netuid)===id);nodes+='<g class="gamma-node-hit" data-gamma-edge="'+edgeIndex+'" tabindex="0" role="button" aria-label="Afficher les flux de '+escapeHtml(gammaSubnetLabel(id,gammaSnapshot))+'"><circle class="gamma-source-node '+(id===null?'gamma-source-tao':'')+'" cx="'+sourceX+'" cy="'+y+'" r="'+(mobile?11:13)+'"/><text class="gamma-node-label" x="'+sourceLabelX+'" y="'+(y-5)+'" text-anchor="start" style="'+(mobile?'font-size:13px':'')+'">'+escapeHtml(gammaSubnetLabel(id,gammaSnapshot))+'</text><text class="gamma-node-sub" x="'+sourceLabelX+'" y="'+(y+10)+'" text-anchor="start" style="'+(mobile?'font-size:9px':'')+'">'+(id===null?'Achats directs':'Subnet source')+'</text></g>';});
  targets.forEach(v=>{const id=Number(v.slice(3)),y=yTarget.get(v),edgeIndex=visible.findIndex(e=>e.target_netuid===id);nodes+='<g class="gamma-node-hit" data-gamma-edge="'+edgeIndex+'" tabindex="0" role="button" aria-label="Afficher les flux reçus par '+escapeHtml(gammaSubnetLabel(id,gammaSnapshot))+'"><circle class="gamma-target-node" cx="'+targetX+'" cy="'+y+'" r="'+(mobile?11:13)+'"/><text class="gamma-node-label" x="'+targetLabelX+'" y="'+(y-3)+'" style="'+(mobile?'font-size:13px':'')+'">'+escapeHtml(gammaSubnetLabel(id,gammaSnapshot))+'</text><text class="gamma-node-sub" x="'+targetLabelX+'" y="'+(y+12)+'" style="'+(mobile?'font-size:9px':'')+'">Gamma reçu</text></g>';});
- svg.setAttribute('viewBox','0 0 '+(mobile?560:1000)+' '+height);svg.innerHTML=paths+nodes;
+ svg.setAttribute('viewBox','0 0 '+(mobile?580:1000)+' '+height);svg.innerHTML=paths+nodes;
  svg.querySelectorAll('[data-gamma-edge]').forEach(hit=>{const choose=()=>{const index=Number(hit.dataset.gammaEdge);if(index<0||!visible[index])return;gammaSelectedEdge=index;const edge=visible[index];renderGammaDetail(edge,gammaMetric(edge));svg.querySelectorAll('.gamma-flow').forEach(p=>p.classList.toggle('selected',Number(p.dataset.gammaIndex)===index));};hit.addEventListener('click',choose);hit.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();choose();}});});
  if(gammaSelectedEdge===null||!visible[gammaSelectedEdge]){gammaSelectedEdge=null;detail.textContent='Sélectionne une connexion sur la carte pour afficher ses montants.';}else renderGammaDetail(visible[gammaSelectedEdge],gammaMetric(visible[gammaSelectedEdge]));
 }
