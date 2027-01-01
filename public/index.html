@@ -95,7 +95,7 @@ async function loadSubnetMetagraph(netuid){const key=Number(netuid);if(metagraph
 function applyMetagraphRoles(netuid,byAddress,token){if(mode!=='detail'||Number(detailState?.subnet?.netuid)!==Number(netuid)||(token!==undefined&&token!==requestId))return;detailState.metagraphLoading=false;for(const n of nodes)n.subnetRoles=byAddress.get(n.address)||[];if(selected){const n=nodes.find(x=>x.address===selected);if(n)selectedDetails(n);}draw();}
 function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);viewport={w:Math.max(320,r.width),h:Math.max(420,r.height),dpr};canvas.width=Math.round(viewport.w*dpr);canvas.height=Math.round(viewport.h*dpr);draw();}
 function heading(t,s,c=''){$('map-title').textContent=t;$('map-subtitle').textContent=s;$('map-context').textContent=c;}
-function clear(){$('side').classList.remove('has-selection');$('side-title').textContent='Classement des holders du subnet';$('back-ranking').classList.add('hidden');nodes=[];edges=[];components.clear();componentSizes.clear();colors.clear();selected=null;detailState=null;showTaoLinks=false;$('toggle-tao').disabled=true;$('toggle-tao').textContent='Relations TAO masquées';transform={x:0,y:0,k:1};canvas.style.height='760px';canvas.style.maxHeight=mode==='detail'?'none':'82vh';$('selection').innerHTML='<span class="muted">Aucun portefeuille sélectionné.</span>';$('holder-list').replaceChildren();$('list-count').textContent='';draw();}
+function clear(){stopIntroAnimation();$('side').classList.remove('has-selection');$('side-title').textContent='Classement des holders du subnet';$('back-ranking').classList.add('hidden');nodes=[];edges=[];components.clear();componentSizes.clear();colors.clear();selected=null;detailState=null;showTaoLinks=false;$('toggle-tao').disabled=true;$('toggle-tao').textContent='Relations TAO masquées';transform={x:0,y:0,k:1};canvas.style.height='760px';canvas.style.maxHeight=mode==='detail'?'none':'82vh';$('selection').innerHTML='<span class="muted">Aucun portefeuille sélectionné.</span>';$('holder-list').replaceChildren();$('list-count').textContent='';draw();}
 function setMode(v){mode=v;$('tab-global').classList.toggle('active',v==='global');$('tab-detail').classList.toggle('active',v==='detail');select.classList.toggle('hidden',v==='global');if(v==='global'){history.replaceState(null,'',location.pathname+location.search);showGlobal();}else if(select.value){history.replaceState(null,'','#subnet='+select.value);showDetail(Number(select.value));}}
 function clusterize(holders,data,netuid){
  edges=[];components.clear();componentSizes.clear();colors.clear();
@@ -199,9 +199,10 @@ function layout(){
  window.__bittenMapsDebug=()=>({width:viewport.w,height:canvas.clientHeight,cx,cy,R,transform:{...transform},edges:edges.length,relations:edges.map(e=>({from:e.from,to:e.to,assets:e.assets})),nodes:nodes.map(n=>({x:n.x,y:n.y,r:n.r,address:n.address,kind:n.kind,id:n.id,group:n.groupKey,dragging:!!n.dragging,hasLock:!!n.lock,lockStatus:n.lockStatus}))});
 }
 let introFrame=0;
+function stopIntroAnimation(){if(introFrame){cancelAnimationFrame(introFrame);introFrame=0;}}
 function startIntroAnimation(){
- if(introFrame)cancelAnimationFrame(introFrame);
- if(nodes.length<2){draw();return;}
+ stopIntroAnimation();
+ if(document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches||nodes.length<2){draw();return;}
  const started=performance.now();let last=started;
  nodes.forEach((n,i)=>{const a=((i*137.508)%360)*Math.PI/180;n.vx=Math.cos(a)*(4+(i%5));n.vy=Math.sin(a)*(4+(i%5));n.phase=i*.73;n.dragging=false;});
  const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
@@ -242,6 +243,7 @@ function startIntroAnimation(){
  }
  introFrame=requestAnimationFrame(tick);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopIntroAnimation();else if(nodes.length>1)startIntroAnimation();});
 function drawBubble(n){
  const external=n.kind==='unknown_counterparty',secondary=n.kind==='hidden_holder'||n.kind==='transfer_only',clustered=!n.id.startsWith('solo:');
  const alpha=clustered ? .97 : external ? .38 : secondary ? .72 : .96;
