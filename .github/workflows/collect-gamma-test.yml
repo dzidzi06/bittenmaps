@@ -1,0 +1,43 @@
+name: Collect Gamma flows TaoSwap TEST
+on:
+  push:
+    branches: ["bittenmaps-redesign"]
+    paths:
+      - "collect_gamma_taoswap.py"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: bittenmaps-gamma-test
+  cancel-in-progress: false
+jobs:
+  collect-gamma-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bittenmaps-redesign
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install collector dependency
+        run: pip install "requests>=2.31,<3"
+      - name: Collect confirmed Gamma mint events from TaoSwap
+        run: python collect_gamma_taoswap.py
+      - name: Save Gamma flow snapshot to TEST branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/gamma-flows.json
+          if git diff --cached --quiet; then
+            echo "No Gamma flow snapshot changes."
+            exit 0
+          fi
+          git commit -m "Refresh verified TaoSwap Gamma flows for TEST"
+          git fetch origin bittenmaps-redesign
+          git rebase origin/bittenmaps-redesign
+          git push origin HEAD:bittenmaps-redesign
