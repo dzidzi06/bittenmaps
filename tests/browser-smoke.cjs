@@ -193,7 +193,7 @@ const { chromium } = require('playwright');
   if (document.querySelector('#gated-enabled')?.textContent !== 'ACTIF') throw new Error('Gated Flow must read the enabled state from TaoSwap root flow_context');
   if (!document.querySelector('#gated-block')?.textContent.includes('12345')) throw new Error('Gated Flow must display the network block from TaoSwap root dereg_context');
   if (!document.querySelector('#gated-rows')?.textContent.includes('90')) throw new Error('Gated Flow table must display TaoSwap credited flow');
-  await page.locator('#gated-temp').fill('25');
+  await page.locator('#gated-temp').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(50);
   if (!document.querySelector('#gated-temp-value')?.textContent.includes('25')) throw new Error('Gated Flow temperature control should update its displayed value');
   if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
