@@ -350,54 +350,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 .home-view #home-panel{display:block}.home-view .workspace,.home-view #gated-panel,.home-view #gamma-panel{display:none!important}.home-view .picker select{display:none}.home-view .toolbar{margin-bottom:8px}
 .home-intro{position:absolute;z-index:3;left:24px;top:24px;max-width:245px;pointer-events:none}.home-intro h2{font-size:clamp(25px,3vw,42px);line-height:1.04;letter-spacing:-.04em;margin:0 0 12px}.home-intro h2 span{color:#b48aff}.home-intro p{color:#aab8d2;margin:0;font-size:13px;max-width:225px}
 .home-scene{position:relative;width:100%;height:clamp(610px,72vh,850px);min-height:610px;overflow:hidden;isolation:isolate}.home-starfield{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#a7b9ff 0.7px,transparent 1px),radial-gradient(#7a8dbb .6px,transparent 1px);background-size:97px 89px,151px 137px;background-position:13px 17px,54px 62px;opacity:.38}
-.home-orbit{position:absolute;left:50%;top:51%;border:1px solid rgba(181,111,255,.42);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 20px rgba(155,76,255,.12),inset 0 0 24px rgba(102,72,255,.06)}.home-orbit.o1{width:74%;height:57%;border-width:2px;border-color:rgba(174,100,255,.5);box-shadow:0 0 18px rgba(161,85,255,.28),0 0 52px rgba(80,90,255,.12),inset 0 0 22px rgba(139,91,255,.12)}.home-orbit.o2,.home-orbit.o3,.home-orbit.o4,.home-orbit.o5{display:none}.home-orbit.o1:before,.home-orbit.o1:after{content:'';position:absolute;inset:-9px -5px;border:1px solid rgba(65,164,255,.24);border-radius:50%;transform:rotate(-8deg)}.home-orbit.o1:after{inset:5px -13px;border-color:rgba(255,157,63,.3);transform:rotate(8deg)}
+.home-orbit{position:absolute;left:50%;top:51%;border:1px solid rgba(153,127,255,.24);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 22px rgba(110,79,255,.035)}.home-orbit.o1{width:34%;height:30%}.home-orbit.o2{width:53%;height:49%}.home-orbit.o3{width:72%;height:68%}.home-orbit.o4{width:91%;height:87%}.home-orbit.o5{width:108%;height:104%;border-color:rgba(64,148,255,.14)}
 .home-tao-sun{position:absolute;z-index:2;left:50%;top:51%;width:clamp(130px,17vw,205px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(circle at 38% 32%,#fff5b4 0%,#ffb52e 18%,#ff7b13 42%,#c7440d 67%,#36102a 100%);box-shadow:0 0 26px 8px rgba(255,152,38,.42),0 0 80px 24px rgba(255,125,32,.2),inset -12px -18px 30px rgba(30,8,24,.4);border:2px solid rgba(255,216,119,.85);color:#160d1a}.home-tao-sun strong{font-size:clamp(23px,3vw,38px);line-height:1.05}.home-tao-sun small{font-weight:850;font-size:clamp(14px,1.8vw,22px);letter-spacing:.08em}.home-tao-sun em{font-style:normal;font-weight:800;font-size:11px;margin-top:5px}
 .home-planet{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:50%;padding:4px;overflow:hidden;cursor:pointer;color:#f8faff;border:1px solid rgba(210,226,255,.62);background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85),var(--planet) 23%,color-mix(in srgb,var(--planet),#061020 60%) 78%,#030711 100%);box-shadow:inset -7px -9px 16px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--planet),transparent 62%);transition:filter .2s ease,border-color .2s ease;will-change:left,top}.home-planet:hover,.home-planet:focus-visible{filter:brightness(1.25);border-color:#fff;outline:2px solid rgba(184,145,255,.8);outline-offset:3px}.home-planet b{font-size:clamp(9px,.85vw,13px);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-planet small{font-size:clamp(8px,.72vw,11px);font-weight:750;line-height:1.15;margin-top:3px;white-space:nowrap}.home-planet .home-emission{font-size:9px;color:#e8d7ff;margin-top:2px}.home-planet.compact b{font-size:10px}.home-planet.compact small,.home-planet.compact .home-emission{display:none}
-.home-summary{position:absolute;z-index:3;right:18px;top:18px;display:grid;gap:7px;width:174px}.home-metric{padding:10px 12px;border:1px solid rgba(119,143,194,.25);border-radius:12px;background:rgba(8,15,30,.82);backdrop-filter:blur(8px)}.home-metric small{display:block;color:#9eacc6;font-size:10px}.home-metric strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}.home-bottom{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:stretch}.home-bottom-card{min-width:0;padding:12px 14px;border:1px solid rgba(119,143,194,.25);border-radius:13px;background:rgba(8,15,30,.88);backdrop-filter:blur(8px)}.home-bottom-card h3{margin:0 0 8px;font-size:12px}.home-top-list{display:flex;gap:6px;overflow:hidden}.home-top-chip{min-width:0;flex:1;padding:6px;border-radius:8px;background:#111d34;text-align:center}.home-top-chip b,.home-top-chip small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home-top-chip b{font-size:11px}.home-top-chip small{font-size:10px;color:#c5a6ff}.home-explore{align-self:center;border:1px solid #a87cff;background:linear-gradient(135deg,#47217e,#171b42);box-shadow:0 0 18px rgba(153,93,255,.24);padding:13px 18px;border-radius:12px;white-space:nowrap}.home-status{position:absolute;z-index:4;left:50%;top:calc(51% + 118px);transform:translateX(-50%);font-size:11px;color:#9eacc6;white-space:nowrap}
-.home-scene{background:radial-gradient(ellipse at 50% 51%,rgba(255,122,37,.11),transparent 20%),radial-gradient(ellipse at 50% 51%,rgba(126,65,255,.11),transparent 48%)}.home-tao-sun{width:clamp(150px,18vw,220px);background:radial-gradient(circle at 34% 27%,#fffde0 0%,#ffe48a 8%,#ffb52e 20%,#ff7818 43%,#d13a10 68%,#381027 100%);box-shadow:0 0 30px 10px rgba(255,152,38,.5),0 0 95px 35px rgba(255,125,32,.23),0 0 150px 48px rgba(128,70,255,.12),inset -12px -18px 30px rgba(30,8,24,.4)}.home-tao-sun:after{content:'';position:absolute;inset:-17px;border:1px solid rgba(255,178,78,.28);border-radius:50%;box-shadow:0 0 18px rgba(255,135,35,.18)}.home-planet{backdrop-filter:blur(1px);border-color:rgba(221,220,255,.7);box-shadow:inset -7px -9px 16px rgba(0,0,0,.62),0 0 20px color-mix(in srgb,var(--planet),transparent 52%),0 0 3px rgba(255,255,255,.4)}.home-planet.compact{padding:0;border:1px solid color-mix(in srgb,var(--planet),white 45%);box-shadow:0 0 12px color-mix(in srgb,var(--planet),transparent 38%),inset -3px -4px 7px rgba(0,0,0,.5)}.home-planet:not(.compact){z-index:3}.home-summary{width:180px}.home-metric{box-shadow:0 8px 28px rgba(0,0,0,.24)}
-.home-empty{position:absolute;inset:0;display:grid;place-items:center;color:#aab8d2;text-align:center;padding:30px}
+.home-summary{position:absolute;z-index:3;right:18px;top:18px;display:grid;gap:7px;width:174px}.home-metric{padding:10px 12px;border:1px solid rgba(119,143,194,.25);border-radius:12px;background:rgba(8,15,30,.82);backdrop-filter:blur(8px)}.home-metric small{display:block;color:#9eacc6;font-size:10px}.home-metric strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}.home-bottom{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:stretch}.home-bottom-card{min-width:0;padding:12px 14px;border:1px solid rgba(119,143,194,.25);border-radius:13px;background:rgba(8,15,30,.88);backdrop-filter:blur(8px)}.home-bottom-card h3{margin:0 0 8px;font-size:12px}.home-top-list{display:flex;gap:6px;overflow:hidden}.home-top-chip{min-width:0;flex:1;padding:6px;border-radius:8px;background:#111d34;text-align:center}.home-top-chip b,.home-top-chip small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home-top-chip b{font-size:11px}.home-top-chip small{font-size:10px;color:#c5a6ff}.home-explore{align-self:center;border:1px solid #a87cff;background:linear-gradient(135deg,#47217e,#171b42);box-shadow:0 0 18px rgba(153,93,255,.24);padding:13px 18px;border-radius:12px;white-space:nowrap}.home-status{position:absolute;z-index:4;left:50%;top:calc(51% + 118px);transform:translateX(-50%);font-size:11px;color:#9eacc6;white-space:nowrap}.home-empty{position:absolute;inset:0;display:grid;place-items:center;color:#aab8d2;text-align:center;padding:30px}
 @media(max-width:760px){#home-panel{border-radius:14px;min-height:760px}.home-scene{height:760px;min-height:760px}.home-intro{left:15px;top:15px;max-width:190px}.home-intro h2{font-size:26px}.home-intro p{font-size:11px;max-width:175px}.home-summary{right:10px;top:12px;width:112px;gap:5px}.home-metric{padding:7px 8px}.home-metric strong{font-size:14px}.home-metric small{font-size:9px}.home-orbit.o1{width:42%;height:24%}.home-orbit.o2{width:68%;height:43%}.home-orbit.o3{width:94%;height:62%}.home-orbit.o4{width:118%;height:80%}.home-orbit.o5{width:142%;height:98%}.home-tao-sun{width:112px;top:50%}.home-planet .home-emission{display:none}.home-planet b{font-size:9px}.home-planet small{font-size:8px}.home-bottom{grid-template-columns:1fr;left:10px;right:10px;bottom:10px;gap:6px}.home-bottom-card{padding:8px 10px}.home-bottom-card:nth-child(2){display:none}.home-explore{padding:9px 12px;width:100%}.home-status{top:calc(50% + 74px);font-size:10px}}
-
-.home-planet{font-size:0;line-height:1}.home-planet.compact{background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.92),var(--planet) 32%,color-mix(in srgb,var(--planet),#071021 62%) 100%);border:1px solid rgba(220,232,255,.5);box-shadow:0 0 11px color-mix(in srgb,var(--planet),transparent 30%),inset -3px -4px 7px rgba(0,0,0,.52)}.home-planet.compact b{font-size:7px;opacity:.9}.home-planet:not(.compact){padding:3px}.home-planet:not(.compact) b{font-size:clamp(8px,.8vw,11px)}.home-planet:not(.compact) small{font-size:8px;color:#fff;opacity:.9}.home-planet .planet-number{display:none}
-.home-orbit.o1{width:91%;height:72%}
-@media(max-width:760px){.home-scene{height:790px;min-height:790px}.home-orbit.o1{width:96%;height:67%}.home-tao-sun{top:55%;width:105px}.home-intro{max-width:175px}.home-intro h2{font-size:24px}.home-summary{width:105px}.home-status{top:calc(55% + 65px)}.home-bottom{bottom:8px}}
-
-
-/* Mobile composition: compact planetary system, clear separation from the data cards. */
-@media(max-width:760px){
- #home-panel{min-height:0}
- .home-scene{height:690px;min-height:690px}
- .home-intro{top:18px;left:16px;max-width:48%;z-index:5}
- .home-intro h2{font-size:clamp(23px,6vw,29px);line-height:1.04}
- .home-intro p{font-size:11px;max-width:160px;line-height:1.45}
- .home-summary{top:16px;right:12px;width:108px;z-index:5}
- .home-metric{padding:7px 8px;background:rgba(5,12,28,.94)}
- .home-orbit.o1{width:88%;height:49%;top:58%}
- .home-tao-sun{top:58%;width:112px}
- .home-status{top:calc(58% + 76px);font-size:10px}
- .home-bottom{left:10px;right:10px;bottom:10px;gap:7px;z-index:6}
- .home-bottom-card{background:rgba(5,11,25,.96);border-color:rgba(124,150,210,.38);box-shadow:0 8px 30px rgba(0,0,0,.4)}
- .home-top-list{gap:5px}
- .home-top-chip{padding:7px 4px;flex:1}
- .home-top-chip b{font-size:10px}
- .home-top-chip small{font-size:9px}
- .home-planet:not(.compact){z-index:4}
- .home-planet:not(.compact) b{font-size:9px}
- .home-planet:not(.compact) small{font-size:8px}
- .home-planet .home-emission{display:none}
-}
-
-/* Solar-system visual pass: one complete, evenly spaced orbital belt. */
-.home-scene{background:radial-gradient(ellipse at 50% 55%,rgba(255,118,35,.14),transparent 18%),radial-gradient(ellipse at 50% 55%,rgba(111,67,255,.16),transparent 52%),linear-gradient(180deg,#030713,#050b1b 65%,#030713)}
-.home-orbit.o1{width:88%;height:64%;border:2px solid rgba(255,157,72,.72);box-shadow:0 0 10px rgba(255,146,52,.55),0 0 34px rgba(138,76,255,.32),inset 0 0 25px rgba(115,89,255,.12)}
-.home-orbit.o1:before{inset:-16px -9px;border:1px solid rgba(84,166,255,.38);transform:rotate(-9deg);box-shadow:0 0 20px rgba(79,142,255,.18)}
-.home-orbit.o1:after{inset:8px -20px;border:1px solid rgba(255,178,78,.32);transform:rotate(8deg)}
-.home-tao-sun{top:55%;width:clamp(112px,15vw,184px);background:radial-gradient(circle at 34% 26%,#fffbd1 0%,#ffe47c 7%,#ffb32e 20%,#ff7818 45%,#d63c10 70%,#3b102a 100%);box-shadow:0 0 24px 9px rgba(255,156,45,.58),0 0 68px 22px rgba(255,118,27,.29),0 0 118px 35px rgba(126,65,255,.18),inset -12px -18px 30px rgba(30,8,24,.4)}
-.home-planet{border:1px solid rgba(232,239,255,.78);background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.98),var(--planet) 22%,color-mix(in srgb,var(--planet),#071020 46%) 65%,#030713 100%);box-shadow:inset -8px -10px 16px rgba(0,0,0,.62),0 0 13px color-mix(in srgb,var(--planet),transparent 35%),0 0 28px color-mix(in srgb,var(--planet),transparent 68%)}
-.home-planet:not(.compact){z-index:4;padding:5px;box-shadow:inset -9px -11px 18px rgba(0,0,0,.5),0 0 18px color-mix(in srgb,var(--planet),transparent 25%),0 0 42px color-mix(in srgb,var(--planet),transparent 72%)}
-.home-planet:not(.compact) b{font-size:clamp(9px,.8vw,12px)}.home-planet:not(.compact) small{font-size:clamp(7px,.65vw,9px)}.home-planet:not(.compact) .home-emission{font-size:7px}
-.home-planet.compact{border-color:rgba(232,239,255,.5);background:radial-gradient(circle at 28% 22%,#fff,var(--planet) 28%,color-mix(in srgb,var(--planet),#030713 58%) 100%);box-shadow:0 0 10px color-mix(in srgb,var(--planet),transparent 35%),inset -4px -5px 8px rgba(0,0,0,.6)}
-@media(max-width:760px){.home-scene{height:760px;min-height:760px}.home-orbit.o1{width:94%;height:62%}.home-tao-sun{top:55%;width:108px}.home-intro{top:18px;left:16px;max-width:155px}.home-intro h2{font-size:23px}.home-intro p{font-size:11px}.home-summary{top:16px;right:12px;width:108px}.home-metric{padding:7px 8px}.home-metric strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.home-planet{transition:none!important}}
 
 </style><!-- holder-detail-ranking-separation --></head>
@@ -414,7 +371,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
   <div class="home-orbit o1"></div><div class="home-orbit o2"></div><div class="home-orbit o3"></div><div class="home-orbit o4"></div><div class="home-orbit o5"></div>
   <div class="home-tao-sun" aria-label="TAO, centre du système"><strong>τ</strong><small>TAO</small></div>
   <div id="home-planets"></div>
-  <div class="home-summary"><div class="home-metric"><small>Subnets actifs</small><strong id="home-subnet-count">—</strong></div><div class="home-metric"><small>Émission / bloc</small><strong id="home-emission-total">—</strong></div><div class="home-metric"><small>Prix Alpha / TAO</small><strong id="home-price-count">—</strong></div></div>
+  <div class="home-summary"><div class="home-metric"><small>Subnets actifs</small><strong id="home-subnet-count">—</strong></div><div class="home-metric"><small>Émission totale</small><strong id="home-emission-total">—</strong></div><div class="home-metric"><small>Prix Alpha / TAO</small><strong id="home-price-count">—</strong></div></div>
   <div class="home-status" id="home-status" role="status">Chargement des données TaoSwap…</div>
   <div class="home-bottom"><div class="home-bottom-card"><h3>Top émissions actuelles</h3><div id="home-top-emissions" class="home-top-list">Chargement…</div></div><div class="home-bottom-card"><h3>Lecture des données</h3><div class="muted" id="home-updated">Prix et émissions fournis par TaoSwap.</div></div><button id="home-explore" class="home-explore" type="button">Explorer les clusters →</button></div>
  </div>
@@ -1207,22 +1164,20 @@ $('subnet-search').addEventListener('input',async e=>{const raw=e.target.value.t
 $('subnet-search').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const first=[...select.options].find(o=>!o.hidden&&!o.disabled);if(first){select.value=first.value;setMode('detail');}});
 
 /* Home solar system: TaoSwap live subnet price and emission values. */
-let homeRows=[],homeLoadedAt=0,homeFrame=0,homeMotionItems=[],homeLoading=null,homePaused=false;
+let homeRows=[],homeLoadedAt=0,homeFrame=0,homeMotionItems=[],homeLoading=null;
 const homeFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:6}).format(Number(n));
 const homeEmissionFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(Number(n));
 function stopHomeMotion(){if(homeFrame){cancelAnimationFrame(homeFrame);homeFrame=0;}}
 function startHomeMotion(){
  stopHomeMotion();
- if(homePaused||!homeMotionItems.length||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(!homeMotionItems.length||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const tick=now=>{
   if(document.hidden){homeFrame=0;return;}
-  const scene=$('home-scene'),w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.55;
-  const rx=Math.min(w*.405,470),ry=Math.min(h*.265,235);
-  const rotation=now*.000008;
+  const scene=$('home-scene'),w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51,scale=Math.min(w/1200,h/760);
   for(const item of homeMotionItems){
-   const angle=item.angle+rotation;
-   const x=cx+Math.cos(angle)*rx-item.size/2;
-   const y=cy+Math.sin(angle)*ry-item.size/2;
+   const angle=item.angle+now*item.speed;
+   const x=cx+Math.cos(angle)*item.rx*scale-item.size/2;
+   const y=cy+Math.sin(angle)*item.ry*scale-item.size/2;
    item.el.style.left=x+'px';item.el.style.top=y+'px';
   }
   homeFrame=requestAnimationFrame(tick);
@@ -1243,34 +1198,23 @@ function renderHomePlanets(rows){
  const sorted=[...valid].sort((a,b)=>(Number(b.emissionValue)||0)-(Number(a.emissionValue)||0));
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
- const w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.55;
- const ranked=new Map(sorted.map((r,index)=>[r.netuid,index]));
- const orbitSizes=valid.map(r=>{const rank=ranked.get(r.netuid)??999;const emission=Number(r.emissionValue);const ratio=Number.isFinite(emission)&&emission>0&&maxEmission>0?Math.sqrt(emission/maxEmission):0;return rank<6?Math.round(39+ratio*15):rank<18?15:10;});
- const totalAngularWeight=orbitSizes.reduce((sum,size)=>sum+size+19,0);
- let accumulatedAngle=-Math.PI/2;
+ const w=scene.clientWidth,h=scene.clientHeight,scale=Math.min(w/1200,h/760),cx=w/2,cy=h*.51;
  valid.forEach((r,i)=>{
   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
   const ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0;
-  const rank=ranked.get(r.netuid)??999;
-  const size=orbitSizes[i];
-  const weight=size+19;
-  const angle=accumulatedAngle+(weight/totalAngularWeight)*Math.PI;
-  accumulatedAngle+=(weight/totalAngularWeight)*Math.PI*2;
+  const size=known?Math.round(13+ratio*45):12;
+  const angle=(i*2.399963229728653)+Math.PI/2;
+  const ring=1+Math.floor(i/28),rx=(105+ring*75),ry=(76+ring*52);
   const el=document.createElement('button');el.type='button';el.className='home-planet'+(size<25?' compact':'');
   el.style.setProperty('--planet',palette[i%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
   const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
   const emissionText=known?homeEmissionFmt(emission)+' τ':'Émission indisponible';
-  el.innerHTML=rank<6?'<b>'+escapeHtml(r.name||('SN'+r.netuid))+'</b><small>SN'+r.netuid+' · '+priceText+'</small><span class="home-emission">'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' % émission':emissionText)+'</span>':'<b class="planet-number">'+r.netuid+'</b>';
+  el.innerHTML='<b>SN'+r.netuid+'</b>'+(size>=25?'<small>'+priceText+'</small><span class="home-emission">'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' % émission':emissionText)+'</span>':'');
   el.title=(r.name||'Subnet '+r.netuid)+' · '+priceText+' · '+emissionText;
   el.setAttribute('aria-label',(r.name||'Subnet')+' numéro '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
-  el.addEventListener('pointerenter',()=>{homePaused=true;stopHomeMotion();});
-  el.addEventListener('pointerdown',()=>{homePaused=true;stopHomeMotion();});
-  el.addEventListener('pointerleave',()=>{homePaused=false;startHomeMotion();});
-  el.addEventListener('focus',()=>{homePaused=true;stopHomeMotion();});
-  el.addEventListener('blur',()=>{homePaused=false;startHomeMotion();});
   el.addEventListener('click',()=>openHomeSubnet(r.netuid));
   host.appendChild(el);
-  homeMotionItems.push({el,size,angle});
+  homeMotionItems.push({el,size,angle,rx,ry,speed:(i%2?1:-1)*(.000025+(i%7)*.000003)});
  });
  startHomeMotion();
 }
@@ -1286,7 +1230,8 @@ async function loadHomeSolarSystem(force=false){
  return homeLoading;
 }
 function openHomeSubnet(netuid){
- homePaused=true;stopHomeMotion();select.value=String(netuid);setMode('detail');
+ stopHomeMotion();document.body.classList.remove('home-view');$('tab-home').classList.remove('active');select.value=String(netuid);
+ setMode('detail');showDetail(Number(netuid));
 }
 function showHome(){
  document.body.classList.remove('global-view','gated-view','gamma-view');document.body.classList.add('home-view');
