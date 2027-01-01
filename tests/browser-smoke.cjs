@@ -151,6 +151,25 @@ const { chromium } = require('playwright');
   selectedDetails = await page.locator('#selection').innerText();
   if (!selectedDetails.includes('120 jours')) throw new Error('Cluster trade timeframe selector should update the displayed period');
   if (!selectedDetails.includes('3')) throw new Error('120-day cluster stats should include the older buy');
+  for (const width of [690, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const overflow = await page.locator('#selection').evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const children = [...el.querySelectorAll('.detail-stat,.cluster-trade-panel,.cluster-trade-card,.cluster-member')];
+      return {
+        clientWidth: el.clientWidth,
+        scrollWidth: el.scrollWidth,
+        outside: children.filter(node => {
+          const r = node.getBoundingClientRect();
+          return r.left < box.left - 1 || r.right > box.right + 1;
+        }).length
+      };
+    });
+    if (overflow.scrollWidth > overflow.clientWidth + 1 || overflow.outside) {
+      throw new Error('Cluster sheet overflows at mobile width ' + width + ': ' + JSON.stringify(overflow));
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   if (await page.locator('#cluster-member-search').count()) throw new Error('Cluster member search should be removed');
   if (await page.locator('#holder-list').isVisible()) throw new Error('Holder ranking must be hidden while the cluster sheet is open');
   if (await page.locator('#back-ranking').isVisible()) throw new Error('Ranking navigation should be hidden in the cluster sheet');
