@@ -1207,18 +1207,19 @@ function renderHomePlanets(rows){
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
  const w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51;
  // Eight spacious elliptical orbits; radii scale with the scene, not the desktop canvas.
- const orbitCount=Math.max(8,Math.min(10,Math.ceil(valid.length/20)));
+ const orbitCount=Math.max(10,Math.min(12,Math.ceil(valid.length/16)));
  const perOrbit=Math.ceil(valid.length/orbitCount);
  const orbitGroups=Array.from({length:orbitCount},()=>[]);
  sorted.forEach((r,rank)=>orbitGroups[Math.min(orbitCount-1,Math.floor(rank/perOrbit))].push({r,rank}));
  orbitGroups.forEach((group,ring)=>{
-  const count=group.length,rx=w*(.10+ring*.055),ry=h*(.075+ring*.052);
+  // Keep the innermost orbit safely outside TAO; expand outward without collapsing on mobile.
+  const count=group.length,rx=w*(.20+ring*.024),ry=h*(.14+ring*.029);
   group.forEach(({r,rank},slot)=>{
    const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
    const ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0;
-   const rawSize=known?Math.round(24+ratio*34):21;
-   const size=Math.max(20,Math.min(58,rawSize));
-   const angle=(slot/Math.max(1,count))*Math.PI*2-Math.PI/2+ring*.29+(slot%2)*.035;
+   const rawSize=known?Math.round(23+ratio*29):20;
+   const size=Math.max(20,Math.min(52,rawSize));
+   const angle=(slot/Math.max(1,count))*Math.PI*2-Math.PI/2+ring*.41+(ring%2)*Math.PI/Math.max(1,count);
    const el=document.createElement('button');el.type='button';el.className='home-planet'+(size<29?' compact':'');
    el.style.setProperty('--planet',palette[ring%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
    const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
