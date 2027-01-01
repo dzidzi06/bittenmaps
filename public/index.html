@@ -47,7 +47,70 @@ footer{padding:0 22px 22px;color:#7789a2;font-size:11px}
   #map{height:calc(100svh - 205px)}
 }
 
-.ranking-table th[data-sort]{cursor:pointer;user-select:none}.ranking-table th[data-sort]:hover,.ranking-table th[data-sort]:focus-visible{color:#fff;background:#203957;outline:none}.ranking-table th[aria-sort=ascending],.ranking-table th[aria-sort=descending]{color:#9fc5ff}.copy-address-button{display:inline-flex;align-items:center;gap:6px;margin:2px 0 8px;padding:6px 9px;font-size:11px;color:#c9dcf7;background:#142943;border-color:#385372}.copy-address-button:hover{background:#1b3658;border-color:#80afff}.copy-address-button:focus-visible{outline:2px solid #77aaff;outline-offset:2px}</style><!-- holder-detail-ranking-separation --></head>
+.ranking-table th[data-sort]{cursor:pointer;user-select:none}.ranking-table th[data-sort]:hover,.ranking-table th[data-sort]:focus-visible{color:#fff;background:#203957;outline:none}.ranking-table th[aria-sort=ascending],.ranking-table th[aria-sort=descending]{color:#9fc5ff}.copy-address-button{display:inline-flex;align-items:center;gap:6px;margin:2px 0 8px;padding:6px 9px;font-size:11px;color:#c9dcf7;background:#142943;border-color:#385372}.copy-address-button:hover{background:#1b3658;border-color:#80afff}.copy-address-button:focus-visible{outline:2px solid #77aaff;outline-offset:2px}
+/* Visual refinement pass — typography, hierarchy and interaction states */
+:root{--bg:#080f1b;--panel:#101d30;--panel2:#0b1727;--line:rgba(143,169,207,.2);--muted:#91a4bf;--text:#eef4ff;--blue:#8bb8ff;--teal:#55d2b4}
+body{background:radial-gradient(ellipse at 50% -18%,rgba(55,105,164,.18),transparent 46%),linear-gradient(155deg,#0b1727 0%,#080e18 58%,#0a1422 100%);letter-spacing:.005em}
+header{padding-top:25px;padding-bottom:15px}
+.brand{gap:14px}
+.mark{width:42px;height:42px;border-radius:13px;box-shadow:0 7px 22px rgba(63,125,205,.24);font-size:18px}
+h1{font-size:30px;letter-spacing:-.055em}
+.subtitle{margin-top:8px;color:#9eafc8;font-size:12px;letter-spacing:.025em}
+.toolbar{margin:12px 0 16px}
+.tabs{padding:4px;gap:4px;border:1px solid rgba(139,166,205,.16);border-radius:11px;background:rgba(8,18,32,.72)}
+.tabs button{min-height:36px;padding:7px 14px;border-color:transparent;background:transparent;color:#aebed4;border-radius:8px;transition:background .16s ease,color .16s ease,border-color .16s ease}
+.tabs button:hover{background:rgba(115,157,213,.12);color:#f3f7ff}
+.tabs button.active{background:linear-gradient(180deg,#2c5e9e,#214875);border-color:rgba(139,184,255,.48);color:#fff;box-shadow:0 3px 12px rgba(25,77,139,.22)}
+#subnet-search,select{border-color:rgba(137,164,203,.25);background:#0d1b2e;min-height:38px}
+#subnet-search::placeholder,.list-tools input::placeholder{color:#7f91aa}
+#subnet-search:focus,select:focus,input:focus{border-color:#82b2f6}
+.map-panel{background:linear-gradient(155deg,rgba(17,31,51,.98),rgba(9,18,31,.99));border-color:rgba(139,166,205,.2);box-shadow:0 22px 65px rgba(0,0,0,.24)}
+.panel-head h2{font-size:18px;letter-spacing:-.025em}
+.panel-head .muted{margin-top:3px;line-height:1.45}
+.map-toolbar{background:rgba(7,16,29,.76);border-color:rgba(139,166,205,.17);padding:8px 10px}
+.map-toolbar .actions button,.map-toolbar .actions select{border-radius:8px}
+.map-toolbar .actions button:not(#zoom-in):not(#zoom-out):not(#toggle-panel){color:#d8e5f7}
+#toggle-panel{background:linear-gradient(180deg,#244a76,#183451);border-color:rgba(130,178,246,.45);color:#f4f8ff}
+#zoom-in,#zoom-out{min-width:36px;font-size:16px}
+#map{box-shadow:inset 0 0 45px rgba(0,0,0,.12)}
+#legend{background:rgba(10,21,36,.9);border-color:rgba(139,166,205,.18);color:#aabbd2}
+.side{background:linear-gradient(155deg,rgba(18,33,54,.98),rgba(9,19,33,.98));border:1px solid rgba(139,166,205,.28);border-radius:15px;box-shadow:0 24px 70px rgba(0,0,0,.48)}
+.side-head{font-size:14px;letter-spacing:-.01em}
+.ranking-modes button{border-radius:7px;background:#102139;border-color:rgba(139,166,205,.2);color:#aebed4}
+.ranking-modes button.active{background:#244a76;border-color:#648fc4;color:#fff}
+#close-panel{margin-left:5px;width:29px;height:29px;padding:0;border-radius:8px;background:#172941;color:#cbd8e9;font-size:17px}
+#selection{line-height:1.55}
+.detail-stat{background:linear-gradient(145deg,#11233a,#0b1728);border-color:rgba(139,166,205,.18);border-radius:9px;padding:9px}
+.detail-stat small{letter-spacing:.025em}
+.detail-stat b{font-size:14px;color:#f1f6ff}
+.list-tools input,.list-tools select{border-radius:8px;background:#0b192b;border-color:rgba(139,166,205,.22)}
+.holder-row{border-bottom-color:rgba(139,166,205,.13);padding-top:8px;padding-bottom:8px;transition:background .14s ease,border-color .14s ease}
+.holder-row:hover,.holder-row.selected{background:rgba(60,102,151,.22);border-bottom-color:rgba(130,178,246,.24)}
+.holder-address{color:#dbe7f8}
+.holder-amount{color:#f1f5fc}
+.ranking-scroll{border-color:rgba(139,166,205,.2);background:#0a1728;border-radius:12px}
+.ranking-table th{background:#14263e;color:#b9c9df;padding-top:13px;padding-bottom:13px}
+.ranking-table td{padding-top:12px;padding-bottom:12px}
+.ranking-table tbody tr{transition:background .13s ease}
+.ranking-table tbody tr:hover{background:rgba(66,111,163,.18)}
+.cluster-trade-panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:focus-visible{outline:2px solid #8bb8ff;outline-offset:2px}
+@media(max-width:760px){
+ header{padding:14px 13px 10px}
+ .mark{width:38px;height:38px;border-radius:11px}
+ h1{font-size:26px}
+ .subtitle{font-size:11px;margin-top:6px}
+ .toolbar{gap:9px;margin:9px 0 12px}
+ .tabs{padding:3px}
+ .tabs button{min-height:35px;padding:6px 8px;font-size:12px}
+ .map-panel{box-shadow:0 12px 34px rgba(0,0,0,.2)}
+ .panel-head h2{font-size:16px}
+ .map-toolbar{border-radius:10px}
+ .side{border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.58)}
+ .ranking-table th,.ranking-table td{padding:10px}
+}
+
+</style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
 <main>
