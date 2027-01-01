@@ -1132,24 +1132,34 @@ function gatedRenderSelected(){
  const r=gatedRows.find(x=>x.netuid===Number(gatedSelected));
  if(!r){$('gated-selected').innerHTML='Sélectionne un subnet dans le tableau pour afficher sa projection.';return;}
  const delta=r.base!==null&&r.gateOn!==null?r.gateOn-r.base:null;
+ const blocksPerDay=7200; // 12 secondes par bloc, 7 200 blocs sur 24 h.
  const networkPerBlock=gatedRows.reduce((sum,x)=>sum+(x.emissionValue!==null&&x.emissionValue>0?x.emissionValue:0),0);
- const networkDaily=networkPerBlock>0?networkPerBlock*7200:(r.emissionValue!==null&&r.emissionPercent>0?r.emissionValue/(r.emissionPercent/100)*7200:null);
+ const networkDaily=networkPerBlock>0?networkPerBlock*blocksPerDay:null;
+ const subnetDaily=r.emissionValue!==null?r.emissionValue*blocksPerDay:null;
+ const additional=delta!==null&&networkDaily!==null?networkDaily*delta/100:null;
  const build=retention=>{
-  if(delta===null||networkDaily===null||networkDaily<=0||r.reserve===null||r.reserve<=0||r.price===null||r.price<=0)return null;
-  const additional=networkDaily*delta/100,pressure=additional*retention,ratio=pressure/r.reserve;
+  if(additional===null||r.reserve===null||r.reserve<=0||r.price===null||r.price<=0)return null;
+  const pressure=additional*retention,ratio=pressure/r.reserve;
   if(!Number.isFinite(ratio)||ratio<=-.95)return null;
   const price=r.price*Math.pow(1+ratio,2);
-  return {price,change:(price/r.price-1)*100,additional};
+  return {price,change:(price/r.price-1)*100};
  };
- const scenarios=[['Prudent',.25,'25 % du flux net'],['Central',.5,'50 % du flux net'],['Optimiste',.75,'75 % du flux net']].map(([name,pct,assumption])=>({name,assumption,result:build(pct)}));
+ const scenarios=[['Prudent',.25,'25 % de la variation d’émission'],['Central',.5,'50 % de la variation d’émission'],['Optimiste',.75,'75 % de la variation d’émission']].map(([name,pct,assumption])=>({name,assumption,result:build(pct)}));
  const central=scenarios[1].result;
- const scenarioHtml=scenarios.map(x=>'<div class="gated-scenario"><div><b>'+x.name+'</b><br><small>'+x.assumption+'</small></div><strong>'+(x.result?gatedFmt(x.result.price)+' τ / α':'Indisponible')+'</strong><div><small>Variation estimée sur 24 h</small></div><strong class="'+(x.result?(x.result.change>=0?'gated-positive':'gated-negative'):'')+'">'+(x.result?(x.result.change>0?'+':'')+gatedFmt(x.result.change)+' %':'—')+'</strong></div>').join('');
- const unavailable=central?'':'<div class="gated-status warn">Projection indisponible : prix, réserve TAO ou émissions insuffisants.</div>';
+ const scenarioHtml=scenarios.map(x=>'<div class="gated-scenario"><div><b>'+x.name+'</b><br><small>'+x.assumption+'</small></div><strong>'+(x.result?gatedFmt(x.result.price)+' τ / α':'Indisponible')+'</strong><div><small>Variation estimée vs sans Gate</small></div><strong class="'+(x.result?(x.result.change>=0?'gated-positive':'gated-negative'):'')+'">'+(x.result?(x.result.change>0?'+':'')+gatedFmt(x.result.change)+' %':'—')+'</strong></div>').join('');
+ const unavailable=central?'':'<div class="gated-status warn">Projection indisponible : réserve TAO, prix ou variation d’émission non disponibles.</div>';
+ const val=(v,unit=' τ')=>v===null||v===undefined?'—':gatedFmt(v)+unit;
+ const depthUp=val(r.depthUp2),depthDown=val(r.depthDown2);
  $('gated-selected').innerHTML='<div class="gated-projection"><b>SN'+r.netuid+' — '+escapeHtml(r.name||'Subnet')+'</b>'+unavailable+
  '<div class="gated-projection-grid"><div class="gated-projection-card"><small>Part après Gate</small><strong>'+gatedPct(r.gateOn)+'</strong></div><div class="gated-projection-card"><small>Écart vs sans Gate</small><strong class="'+(delta===null?'':delta>=0?'gated-positive':'gated-negative')+'">'+(delta===null?'—':(delta>0?'+':'')+gatedFmt(delta)+' points')+'</strong></div>'+
- '<div class="gated-projection-card"><small>Flux net supplémentaire / 24 h</small><strong>'+(central?gatedFmt(central.additional)+' τ':'—')+'</strong></div><div class="gated-projection-card"><small>Prix Alpha actuel</small><strong>'+(r.price===null?'—':gatedFmt(r.price)+' τ / α')+'</strong></div></div>'+
+ '<div class="gated-projection-card"><small>Variation d’émission théorique / 24 h</small><strong class="'+(additional===null?'':additional>=0?'gated-positive':'gated-negative')+'">'+(additional===null?'—':(additional>0?'+':'')+gatedFmt(additional)+' τ')+'</strong></div><div class="gated-projection-card"><small>Prix Alpha actuel</small><strong>'+(r.price===null?'—':gatedFmt(r.price)+' τ / α')+'</strong></div>'+
+ '<div class="gated-projection-card"><small>Réserve TAO du pool</small><strong>'+val(r.reserve)+'</strong></div><div class="gated-projection-card"><small>Réserve Alpha du pool</small><strong>'+val(r.alphaReserve,' α')+'</strong></div>'+
+ '<div class="gated-projection-card"><small>Émission actuelle du subnet</small><strong>'+(r.emissionValue===null?'—':gatedFmt(r.emissionValue)+' τ / bloc')+'</strong></div><div class="gated-projection-card"><small>Émission actuelle / 24 h</small><strong>'+val(subnetDaily)+'</strong></div>'+
+ '<div class="gated-projection-card"><small>Profondeur achat +2 %</small><strong>'+depthUp+'</strong></div><div class="gated-projection-card"><small>Profondeur vente −2 %</small><strong>'+depthDown+'</strong></div>'+
+ '<div class="gated-projection-card"><small>Volume échangé / 24 h</small><strong>'+val(r.volume24h)+'</strong></div><div class="gated-projection-card"><small>Rang Flow · maturité prix</small><strong>'+(r.rank===null?'—':r.rank)+' · '+(r.priceMaturity===null?'—':gatedFmt(r.priceMaturity*100)+' %')+'</strong></div>'+
+ '<div class="gated-projection-card"><small>Flow net · crédité</small><strong>'+val(r.flowNet)+' · '+val(r.credited)+'</strong></div></div>'+
  '<b>Prix Alpha estimé à 24 h</b><div class="gated-scenarios">'+scenarioHtml+'</div>'+
- '<div class="gated-method">Réserve pool : '+gatedFmt(r.reserve)+' τ · Volume 24 h : '+gatedFmt(r.volume24h)+' τ · Émissions réseau estimées : '+(networkDaily===null?'—':gatedFmt(networkDaily)+' τ')+' / 24 h. Modèle simplifié de pool à produit constant ; 25/50/75 % du flux supplémentaire est supposé devenir une pression nette. Les ventes réelles, achats externes et changements de liquidité ne sont pas prévisibles.</div></div>';
+ '<div class="gated-method">Réserve et liquidité issues de TaoSwap. Émission réseau estimée : '+val(networkDaily)+' / 24 h. La variation d’émission est calculée à partir de l’écart en points de part Gate × émissions réseau actuelles. Le prix utilise un modèle simplifié de pool à produit constant et suppose que 25/50/75 % de cette variation agit comme pression nette sur le pool. Ce n’est pas une prévision : les émissions ne sont pas toutes des achats nets, et les ventes, achats externes et changements de liquidité peuvent modifier le résultat.</div></div>';
 }
 async function loadGatedFlow(force=false){
  if(gatedLoading)return gatedLoading;
@@ -1162,7 +1172,7 @@ async function loadGatedFlow(force=false){
   gatedContext=ctx;
   gatedRows=rows.map(row=>{
    const netuid=Number(row.netuid??row.id),base=gatedNum(row.flow_gate_off_percent),gateOn=gatedNum(row.flow_gate_on_percent);
-   return {netuid,name:row.name||'',base,gateOn,rank:gatedNum(row.flow_rank),credited:gatedNum(row.flow_credited_tao),flowNet:gatedNum(row.flow_net_tao),reserve:gatedNum(row.tao_in_pool),price:gatedNum(row.price),emissionValue:gatedNum(row.emission_value),emissionPercent:gatedNum(row.emission_percent),volume24h:gatedNum(row.volume_24h),depthUp2:gatedNum(row.depth_up_2pct),depthDown2:gatedNum(row.depth_down_2pct),priceMaturity:gatedNum(row.flow_price_maturity),enabled:row.emission_is_enabled!==false};
+   return {netuid,name:row.name||'',base,gateOn,rank:gatedNum(row.flow_rank),credited:gatedNum(row.flow_credited_tao),flowNet:gatedNum(row.flow_net_tao),reserve:gatedNum(row.root_in_pool),alphaReserve:gatedNum(row.alpha_in_pool),price:gatedNum(row.price),emissionValue:gatedNum(row.emission_value),emissionPercent:gatedNum(row.emission_percent),volume24h:gatedNum(row.volume_24h),depthUp2:gatedNum(row.depth_up_2pct),depthDown2:gatedNum(row.depth_down_2pct),priceMaturity:gatedNum(row.flow_price_maturity),enabled:row.emission_is_enabled!==false};
   }).filter(r=>Number.isInteger(r.netuid)&&r.netuid>0);
   gatedLoadedAt=Date.now();
   const eligible=gatedRows.filter(r=>r.base!==null&&r.rank!==null&&r.rank>0&&r.enabled!==false);
