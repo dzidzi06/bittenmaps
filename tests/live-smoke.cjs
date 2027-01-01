@@ -14,7 +14,8 @@ const { chromium } = require('playwright');
   await page.locator('#gated-rows .gated-chart-row').first().click();
   await page.waitForFunction(() => document.querySelectorAll('#gated-selected .gated-scenario').length === 3, { timeout: 10000 });
   const gatedProjection = await page.evaluate(() => ({
-    title: document.querySelector('#gated-panel h2')?.textContent,\n    horizonOptions: [...document.querySelectorAll('#gated-horizon option')].map(option => option.value),
+    title: document.querySelector('#gated-panel h2')?.textContent,
+    horizonOptions: [...document.querySelectorAll('#gated-horizon option')].map(option => option.value),
     scenarios: document.querySelectorAll('#gated-selected .gated-scenario').length,
     visibleLegacyControls: [...document.querySelectorAll('.gated-control,.gated-toggle,#gated-reset')].filter(el => getComputedStyle(el).display !== 'none').length,
     poolReserve: [...document.querySelectorAll('#gated-selected .gated-projection-card')].find(el => el.querySelector('small')?.textContent.includes('Réserve TAO du pool'))?.querySelector('strong')?.textContent.trim() || null,
