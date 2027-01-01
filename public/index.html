@@ -357,6 +357,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 @media(max-width:760px){#home-panel{border-radius:14px;min-height:760px}.home-scene{height:760px;min-height:760px}.home-intro{left:15px;top:15px;max-width:190px}.home-intro h2{font-size:26px}.home-intro p{font-size:11px;max-width:175px}.home-summary{right:10px;top:12px;width:112px;gap:5px}.home-metric{padding:7px 8px}.home-metric strong{font-size:14px}.home-metric small{font-size:9px}.home-orbit.o1{width:42%;height:24%}.home-orbit.o2{width:68%;height:43%}.home-orbit.o3{width:94%;height:62%}.home-orbit.o4{width:118%;height:80%}.home-orbit.o5{width:142%;height:98%}.home-tao-sun{width:112px;top:50%}.home-planet .home-emission{display:none}.home-planet b{font-size:9px}.home-planet small{font-size:8px}.home-bottom{grid-template-columns:1fr;left:10px;right:10px;bottom:10px;gap:6px}.home-bottom-card{padding:8px 10px}.home-bottom-card:nth-child(2){display:none}.home-explore{padding:9px 12px;width:100%}.home-status{top:calc(50% + 74px);font-size:10px}}
 @media(prefers-reduced-motion:reduce){.home-planet{transition:none!important}}
 
+/* Slow, stable planetary motion with larger mobile touch targets. */
+.home-planet{touch-action:manipulation;cursor:pointer}
+.home-planet:after{content:"";position:absolute;inset:-8px;border-radius:50%;background:transparent}
+.home-planet.compact{min-width:18px;min-height:18px}
+@media(max-width:760px){.home-planet:after{inset:-10px}.home-planet:not(.compact){min-width:32px;min-height:32px}.home-planet.compact{min-width:19px;min-height:19px}}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
@@ -1169,11 +1174,6 @@ const homeFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:6}).format
 const homeEmissionFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(Number(n));
 function stopHomeMotion(){if(homeFrame){cancelAnimationFrame(homeFrame);homeFrame=0;}}
 
-/* Slow, stable planetary motion with larger mobile touch targets. */
-.home-planet{touch-action:manipulation;cursor:pointer}
-.home-planet:after{content:"";position:absolute;inset:-8px;border-radius:50%;background:transparent}
-.home-planet.compact{min-width:18px;min-height:18px}
-@media(max-width:760px){.home-planet:after{inset:-10px}.home-planet:not(.compact){min-width:32px;min-height:32px}.home-planet.compact{min-width:19px;min-height:19px}}
 
 function startHomeMotion(){
  stopHomeMotion();
