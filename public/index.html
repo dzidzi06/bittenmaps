@@ -316,7 +316,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 <div class="toolbar"><nav class="tabs"><button id="tab-global" class="active" type="button">Vue générale</button><button id="tab-detail" type="button">Analyse d’un subnet</button><button id="tab-gated-flow" type="button">Gated Flow</button></nav><div class="picker"><input id="subnet-search" type="search" placeholder="Rechercher un subnet ou une adresse coldkey" autocomplete="off"><select id="subnet"></select></div></div>
 
 <section id="gated-panel" class="gated-panel" aria-live="polite">
- <div class="gated-head"><div><h2>Simulateur Gated Flow · Impact 24 h</h2><div class="gated-kicker">Projection de la part d’émission et du prix Alpha après Gate · Source : TaoSwap</div></div><div class="gated-actions"><button id="gated-refresh" type="button">↻ Actualiser TaoSwap</button><span class="gated-muted" id="gated-block">Bloc —</span></div></div>
+ <div class="gated-head"><div><h2>Simulateur Gated Flow · Projection multi-périodes</h2><div class="gated-kicker">Projection de la part d’émission et du prix Alpha après Gate · Source : TaoSwap</div></div><div class="gated-actions"><button id="gated-refresh" type="button">↻ Actualiser TaoSwap</button><span class="gated-muted" id="gated-block">Bloc —</span></div></div>
  <div class="gated-cards">
   <div class="gated-card"><small>Flow Gate réseau</small><strong id="gated-enabled">—</strong><em id="gated-enabled-detail">Statut TaoSwap</em></div>
   <div class="gated-card"><small>Subnets éligibles</small><strong id="gated-count">—</strong><em>Avec émissions et données Flow</em></div>
@@ -324,9 +324,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
   <div class="gated-card"><small>Paramètres du réseau</small><strong id="gated-params">—</strong><em>Rang cible · température</em></div>
  </div>
  <div class="gated-grid">
-  <div class="gated-box gated-chart-box"><h3>Part d’émission TAO par subnet</h3><div class="gated-chart-legend"><span><i class="gated-legend-swatch current"></i>Part actuelle sans gate</span><span><i class="gated-legend-swatch simulated"></i>Part avec Flow Gate (TaoSwap)</span></div><div id="gated-rows" class="gated-chart-list"><div class="gated-muted">Chargement des données TaoSwap…</div></div><div class="gated-note">Sélectionne un subnet pour calculer sa part après Gate et son impact potentiel sur le prix Alpha pendant 24 h.</div></div>
+  <div class="gated-box gated-chart-box"><h3>Part d’émission TAO par subnet</h3><div class="gated-chart-legend"><span><i class="gated-legend-swatch current"></i>Part actuelle sans gate</span><span><i class="gated-legend-swatch simulated"></i>Part avec Flow Gate (TaoSwap)</span></div><div id="gated-rows" class="gated-chart-list"><div class="gated-muted">Chargement des données TaoSwap…</div></div><div class="gated-note">Sélectionne un subnet et une période pour calculer sa part après Gate et son impact potentiel sur le prix Alpha.</div></div>
   <aside class="gated-box"><h3>Projection du subnet</h3><div class="gated-status" id="gated-status">Chargement du statut réel du réseau…</div>
-   <label class="gated-kicker" for="gated-subnet">Subnet à analyser</label><select id="gated-subnet" class="gated-subnet-select"><option value="">Tous les subnets</option></select>
+   <label class="gated-kicker" for="gated-subnet">Subnet à analyser</label><select id="gated-subnet" class="gated-subnet-select"><option value="">Tous les subnets</option></select><label class="gated-kicker" for="gated-horizon">Période de projection</label><select id="gated-horizon" class="gated-subnet-select"><option value="1">24 heures</option><option value="3">3 jours</option><option value="7">7 jours</option></select>
    <div class="gated-control"><label for="gated-rank">Rang cible K <output id="gated-rank-value">—</output></label><input id="gated-rank" type="range" min="1" max="128" step="1" value="48"></div>
    <div class="gated-control"><label for="gated-temp">Température T <output id="gated-temp-value">—</output></label><input id="gated-temp" type="range" min="1" max="100" step="1" value="50"></div>
    <div class="gated-toggle"><label for="gated-switch">Simuler le Flow Gate activé</label><input id="gated-switch" type="checkbox" checked></div><div class="gated-note">Activé par défaut pour comparer les parts avec et sans gate, même si TaoSwap indique que le gate réseau est actuellement inactif.</div>
@@ -1135,11 +1135,11 @@ function gatedRenderSelected(){
  if(!r){$('gated-selected').innerHTML='Sélectionne un subnet dans le tableau pour afficher sa projection.';return;}
  const simulatedShare=gatedSimShares.has(r.netuid)?gatedSimShares.get(r.netuid):r.gateOn;
  const delta=r.base!==null&&simulatedShare!==null&&simulatedShare!==undefined?simulatedShare-r.base:null;
- const blocksPerDay=7200;
+ const horizonDays=Number($('gated-horizon').value||1);\n const horizonLabel=horizonDays===1?'24 h':horizonDays+' jours';\n const blocksPerDay=7200;
  const networkPerBlock=gatedRows.reduce((sum,x)=>sum+(x.emissionValue!==null&&x.emissionValue>0?x.emissionValue:0),0);
  const networkDaily=networkPerBlock>0?networkPerBlock*blocksPerDay:null;
  const subnetDaily=r.emissionValue!==null?r.emissionValue*blocksPerDay:null;
- const additional=delta!==null&&networkDaily!==null?networkDaily*delta/100:null;
+ const additional=delta!==null&&networkDaily!==null?networkDaily*horizonDays*delta/100:null;
  const build=retention=>{
   if(additional===null||r.reserve===null||r.reserve<=0||r.alphaReserve===null||r.alphaReserve<=0||r.price===null||r.price<=0)return null;
   const pressure=additional*retention,postTaoReserve=r.reserve+pressure;
@@ -1157,14 +1157,14 @@ function gatedRenderSelected(){
  const depthUp=val(r.depthUp2),depthDown=val(r.depthDown2);
  $('gated-selected').innerHTML='<div class="gated-projection"><b>SN'+r.netuid+' — '+escapeHtml(r.name||'Subnet')+'</b>'+unavailable+
  '<div class="gated-projection-grid"><div class="gated-projection-card"><small>Part simulée après Gate</small><strong>'+gatedPct(simulatedShare)+'</strong></div><div class="gated-projection-card"><small>Écart vs sans Gate</small><strong class="'+(delta===null?'':delta>=0?'gated-positive':'gated-negative')+'">'+(delta===null?'—':(delta>0?'+':'')+gatedFmt(delta)+' points')+'</strong></div>'+
- '<div class="gated-projection-card"><small>Variation d’émission théorique / 24 h</small><strong class="'+(additional===null?'':additional>=0?'gated-positive':'gated-negative')+'">'+(additional===null?'—':(additional>0?'+':'')+gatedFmt(additional)+' τ')+'</strong></div><div class="gated-projection-card"><small>Prix Alpha actuel</small><strong>'+(r.price===null?'—':gatedPriceFmt(r.price)+' τ / α')+'</strong></div>'+
+ '<div class="gated-projection-card"><small>Variation d’émission théorique / '+horizonLabel+'</small><strong class="'+(additional===null?'':additional>=0?'gated-positive':'gated-negative')+'">'+(additional===null?'—':(additional>0?'+':'')+gatedFmt(additional)+' τ')+'</strong></div><div class="gated-projection-card"><small>Prix Alpha actuel</small><strong>'+(r.price===null?'—':gatedPriceFmt(r.price)+' τ / α')+'</strong></div>'+
  '<div class="gated-projection-card"><small>Réserve TAO du pool</small><strong>'+val(r.reserve)+'</strong></div><div class="gated-projection-card"><small>Réserve Alpha du pool</small><strong>'+val(r.alphaReserve,' α')+'</strong></div>'+
- '<div class="gated-projection-card"><small>Émission actuelle du subnet</small><strong>'+(r.emissionValue===null?'—':gatedFmt(r.emissionValue)+' τ / bloc')+'</strong></div><div class="gated-projection-card"><small>Émission actuelle / 24 h</small><strong>'+val(subnetDaily)+'</strong></div>'+
+ '<div class="gated-projection-card"><small>Émission actuelle du subnet</small><strong>'+(r.emissionValue===null?'—':gatedFmt(r.emissionValue)+' τ / bloc')+'</strong></div><div class="gated-projection-card"><small>Émission actuelle / '+horizonLabel+'</small><strong>'+val(subnetDaily)+'</strong></div>'+
  '<div class="gated-projection-card"><small>Profondeur achat +2 %</small><strong>'+depthUp+'</strong></div><div class="gated-projection-card"><small>Profondeur vente −2 %</small><strong>'+depthDown+'</strong></div>'+
  '<div class="gated-projection-card"><small>Volume échangé / 24 h</small><strong>'+val(r.volume24h)+'</strong></div><div class="gated-projection-card"><small>Rang Flow · maturité prix</small><strong>'+(r.rank===null?'—':r.rank)+' · '+(r.priceMaturity===null?'—':gatedFmt(r.priceMaturity*100)+' %')+'</strong></div>'+
  '<div class="gated-projection-card"><small>Flow net · crédité</small><strong>'+val(r.flowNet)+' · '+val(r.credited)+'</strong></div></div>'+
- '<b>Prix Alpha estimé à 24 h</b><div class="gated-scenarios">'+scenarioHtml+'</div>'+
- '<div class="gated-method">Le calcul utilise la part simulée affichée ci-dessus (et non la part Gate officielle indépendante du simulateur). Variation théorique = écart de part × émissions réseau estimées sur 24 h. Les scénarios appliquent 25/50/75 % de cette variation à la réserve TAO, puis recalculent le prix avec les réserves TAO et Alpha selon x²/k. Une part en baisse produit donc un impact négatif, une part en hausse un impact positif. Hypothèse simplificatrice : la variation d’émission est assimilée à un flux net dans le pool ; les émissions ne sont pas automatiquement des achats. Ce résultat n’est pas une prévision.</div></div>';
+ '<b>Prix Alpha estimé après '+horizonLabel+'</b><div class="gated-scenarios">'+scenarioHtml+'</div>'+
+ '<div class="gated-method">Le calcul utilise la part simulée affichée ci-dessus (et non la part Gate officielle indépendante du simulateur). Variation théorique = écart de part × émissions réseau estimées sur '+horizonLabel+'. Les scénarios appliquent 25/50/75 % de cette variation à la réserve TAO, puis recalculent le prix avec les réserves TAO et Alpha selon x²/k. Une part en baisse produit donc un impact négatif, une part en hausse un impact positif. Hypothèse simplificatrice : la variation d’émission est assimilée à un flux net dans le pool ; les émissions ne sont pas automatiquement des achats. Ce résultat n’est pas une prévision.</div></div>';
 }
 async function loadGatedFlow(force=false){
  if(gatedLoading)return gatedLoading;
@@ -1209,7 +1209,7 @@ $('tab-gated-flow').onclick=showGatedFlow;
 $('gated-refresh').onclick=()=>loadGatedFlow(true).catch(e=>console.warn(e));
 $('gated-rank').oninput=gatedRecalculate;
 $('gated-temp').oninput=gatedRecalculate;
-$('gated-switch').onchange=gatedRecalculate;
+$('gated-switch').onchange=gatedRecalculate;\n$('gated-horizon').onchange=gatedRenderSelected;
 $('gated-subnet').onchange=()=>{gatedSelected=$('gated-subnet').value?Number($('gated-subnet').value):null;gatedRenderSelected();gatedRecalculate();};
 $('gated-reset').onclick=()=>{if(!gatedContext)return;$('gated-rank').value=String(gatedContext.flow_gate_rank||48);$('gated-temp').value=String(gatedContext.flow_gate_temperature||50);$('gated-switch').checked=true;gatedRecalculate();};
 </script><!-- TEST deploy validation marker -->
