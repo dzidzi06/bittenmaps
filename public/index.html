@@ -424,7 +424,7 @@ function stopIntroAnimation(){if(introFrame){cancelAnimationFrame(introFrame);in
 function startIntroAnimation(){
  stopIntroAnimation();
  if(document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches||nodes.length<2){draw();return;}
- const started=performance.now();let last=started;
+ const started=performance.now();let last=started,lastRender=0;
  nodes.forEach((n,i)=>{const a=((i*137.508)%360)*Math.PI/180;n.vx=Math.cos(a)*(4+(i%5));n.vy=Math.sin(a)*(4+(i%5));n.phase=i*.73;n.dragging=false;});
  const lookup=new Map(nodes.filter(n=>n.address).map(n=>[n.address,n]));
  const alphaLinks=edges.map(e=>({a:lookup.get(e.from),b:lookup.get(e.to)})).filter(e=>e.a&&e.b);
@@ -460,7 +460,10 @@ function startIntroAnimation(){
    }
   }
   // Aucun confinement circulaire : les bulles restent libres dans tout le plan.
-  draw();introFrame=requestAnimationFrame(tick);
+  const mobileOrDense=viewport.w<760||nodes.length>=900;
+  const renderInterval=mobileOrDense?1000/30:1000/60;
+  if(now-(lastRender||0)>=renderInterval){draw();lastRender=now;}
+  introFrame=requestAnimationFrame(tick);
  }
  introFrame=requestAnimationFrame(tick);
 }
@@ -470,18 +473,22 @@ function drawBubble(n){
  const alpha=clustered ? .97 : external ? .38 : secondary ? .72 : .96;
  const radius=Math.max(0,n.r);
  // Rendu premium : halo de groupe discret, dégradé radial et reflet supérieur.
- if(clustered&&radius>2){
+ if(clustered&&radius>2&&viewport.w>=760&&nodes.length<900){
   ctx.save();ctx.beginPath();ctx.arc(n.x,n.y,radius+Math.max(2,Math.min(5,radius*.12)),0,Math.PI*2);
   ctx.strokeStyle=n.fill;ctx.globalAlpha=.22;ctx.lineWidth=Math.max(.7,1/transform.k);ctx.stroke();ctx.restore();
  }
  ctx.beginPath();ctx.arc(n.x,n.y,radius,0,Math.PI*2);
  const base=clustered?n.fill:external?'#8795a8':n.fill;
- const gradient=ctx.createRadialGradient(n.x-radius*.34,n.y-radius*.4,Math.max(.5,radius*.05),n.x,n.y,radius*1.12);
- gradient.addColorStop(0,'rgba(255,255,255,.48)');gradient.addColorStop(.24,base);gradient.addColorStop(1,clustered?'rgba(8,20,34,.72)':'rgba(8,20,34,.42)');
- ctx.fillStyle=gradient;ctx.globalAlpha=alpha;ctx.fill();ctx.globalAlpha=1;
+ const simplifiedRender=viewport.w<760||nodes.length>=900;
+ if(simplifiedRender){ctx.fillStyle=base;ctx.globalAlpha=alpha;ctx.fill();ctx.globalAlpha=1;}
+ else{
+  const gradient=ctx.createRadialGradient(n.x-radius*.34,n.y-radius*.4,Math.max(.5,radius*.05),n.x,n.y,radius*1.12);
+  gradient.addColorStop(0,'rgba(255,255,255,.48)');gradient.addColorStop(.24,base);gradient.addColorStop(1,clustered?'rgba(8,20,34,.72)':'rgba(8,20,34,.42)');
+  ctx.fillStyle=gradient;ctx.globalAlpha=alpha;ctx.fill();ctx.globalAlpha=1;
+ }
  ctx.lineWidth=n.address===selected?3:external&&!clustered?.55:secondary&&!clustered?.85:clustered?1.35:1.2;
  ctx.strokeStyle=n.address===selected?'#fff':clustered?'rgba(225,246,255,.94)':external?'rgba(210,220,232,.5)':'#91a7c7';ctx.stroke();
- if(radius>4){
+ if(radius>4&&viewport.w>=760&&nodes.length<900){
   ctx.beginPath();ctx.arc(n.x-radius*.23,n.y-radius*.27,Math.max(.7,radius*.11),0,Math.PI*2);
   ctx.fillStyle='rgba(255,255,255,.28)';ctx.globalAlpha=alpha;ctx.fill();ctx.globalAlpha=1;
  }
