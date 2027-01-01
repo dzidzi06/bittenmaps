@@ -177,6 +177,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 }
 
 
+
+/* Fiches holder et cluster — masquer les commandes de classement dans la vue détail */
+.side.has-selection .ranking-modes,
+.side.has-selection #back-ranking{display:none!important}
+.side.has-selection .side-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.side.has-selection #side-title{flex:1 1 auto;min-width:0}
+
 /* Fiche individuelle — hiérarchie visuelle, sans changement des données */
 .side.has-selection #selection{
  padding:13px 2px 15px;line-height:1.55;scrollbar-width:thin;scrollbar-color:#385575 transparent
