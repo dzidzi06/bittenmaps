@@ -348,13 +348,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 /* Solar-system landing page — isolated from the existing explorer views. */
 #home-panel{display:none;position:relative;overflow:hidden;margin:12px 0 18px;border:1px solid rgba(112,137,190,.25);border-radius:20px;background:radial-gradient(ellipse at 50% 48%,rgba(110,52,224,.13),transparent 35%),radial-gradient(ellipse at 50% 50%,#10152c 0%,#080d1b 65%,#050914 100%);min-height:650px;color:#f2f5ff}
 .home-view #home-panel{display:block}.home-view .workspace,.home-view #gated-panel,.home-view #gamma-panel{display:none!important}.home-view .picker select{display:none}.home-view .toolbar{margin-bottom:8px}
-.home-intro{position:absolute;z-index:3;left:24px;top:24px;max-width:245px;pointer-events:none}.home-intro h2{font-size:clamp(25px,3vw,42px);line-height:1.04;letter-spacing:-.04em;margin:0 0 12px}.home-intro h2 span{color:#b48aff}.home-intro p{color:#aab8d2;margin:0;font-size:13px;max-width:225px}
-.home-scene{position:relative;width:100%;height:clamp(780px,90vh,1050px);min-height:780px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 51%,rgba(31,45,91,.18),transparent 58%)}.home-universe{position:absolute;inset:0;transform-origin:50% 51%;will-change:transform;touch-action:none;cursor:grab}.home-universe.dragging{cursor:grabbing}.home-starfield{position:absolute;inset:-25%;pointer-events:none;background-image:radial-gradient(#c0cfff .8px,transparent 1.2px),radial-gradient(#7a8dbb .65px,transparent 1.1px),radial-gradient(ellipse at 50% 50%,rgba(93,68,170,.10),transparent 58%);background-size:97px 89px,151px 137px,100% 100%;background-position:13px 17px,54px 62px,center;opacity:.5}.home-orbit{position:absolute;left:50%;top:51%;width:var(--orbit-diameter);height:var(--orbit-diameter);border:1px solid rgba(142,166,224,.22);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 18px rgba(110,129,255,.025),inset 0 0 12px rgba(110,129,255,.018)}.home-orbit:nth-child(2n){border-color:rgba(151,119,255,.25)}.home-orbit:nth-child(3n){border-color:rgba(64,180,210,.20)}
+.home-intro{position:absolute;z-index:5;left:24px;top:20px;max-width:245px;pointer-events:none;padding:12px 14px;border:1px solid rgba(119,143,194,.18);border-radius:16px;background:linear-gradient(135deg,rgba(8,15,30,.94),rgba(8,15,30,.72));backdrop-filter:blur(12px)}.home-intro h2{font-size:clamp(25px,3vw,42px);line-height:1.04;letter-spacing:-.04em;margin:0 0 10px}.home-intro h2 span{color:#b48aff}.home-intro p{color:#aab8d2;margin:0;font-size:13px;max-width:225px}
+.home-scene{position:relative;width:100%;height:clamp(900px,105vh,1180px);min-height:900px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 53%,rgba(31,45,91,.22),transparent 62%),#050b18}.home-universe{position:absolute;width:1200px;height:1200px;left:50%;top:53%;margin-left:-600px;margin-top:-600px;transform-origin:50% 50%;will-change:transform;touch-action:none;cursor:grab}.home-universe.dragging{cursor:grabbing}.home-starfield{position:absolute;inset:-15%;pointer-events:none;background-image:radial-gradient(#c0cfff .8px,transparent 1.2px),radial-gradient(#7a8dbb .65px,transparent 1.1px),radial-gradient(ellipse at 50% 50%,rgba(93,68,170,.14),transparent 58%);background-size:97px 89px,151px 137px,100% 100%;background-position:13px 17px,54px 62px,center;opacity:.5}.home-orbit{position:absolute;left:50%;top:50%;width:var(--orbit-diameter);height:var(--orbit-diameter);border:1px solid rgba(142,166,224,.28);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 18px rgba(110,129,255,.035),inset 0 0 12px rgba(110,129,255,.025)}.home-orbit:nth-child(2n){border-color:rgba(151,119,255,.3)}.home-orbit:nth-child(3n){border-color:rgba(64,180,210,.25)}.home-orbit:after{content:"";position:absolute;inset:5px;border:1px dashed rgba(160,177,220,.045);border-radius:50%}
 .home-tao-sun{position:absolute;z-index:2;left:50%;top:51%;width:clamp(130px,17vw,205px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(circle at 38% 32%,#fff5b4 0%,#ffb52e 18%,#ff7b13 42%,#c7440d 67%,#36102a 100%);box-shadow:0 0 26px 8px rgba(255,152,38,.42),0 0 80px 24px rgba(255,125,32,.2),inset -12px -18px 30px rgba(30,8,24,.4);border:2px solid rgba(255,216,119,.85);color:#160d1a}.home-tao-sun strong{font-size:clamp(23px,3vw,38px);line-height:1.05}.home-tao-sun small{font-weight:850;font-size:clamp(14px,1.8vw,22px);letter-spacing:.08em}.home-tao-sun em{font-style:normal;font-weight:800;font-size:11px;margin-top:5px}
-.home-planet{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:50%;padding:4px;overflow:hidden;cursor:pointer;color:#f8faff;border:1px solid rgba(210,226,255,.62);background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85),var(--planet) 23%,color-mix(in srgb,var(--planet),#061020 60%) 78%,#030711 100%);box-shadow:inset -7px -9px 16px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--planet),transparent 62%);transition:filter .2s ease,border-color .2s ease;will-change:left,top}.home-planet:hover,.home-planet:focus-visible{filter:brightness(1.25);border-color:#fff;outline:2px solid rgba(184,145,255,.8);outline-offset:3px}.home-planet b{font-size:clamp(9px,.85vw,13px);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-planet small{font-size:clamp(8px,.72vw,11px);font-weight:750;line-height:1.15;margin-top:3px;white-space:nowrap}.home-planet .home-emission{font-size:9px;color:#e8d7ff;margin-top:2px}.home-planet.compact b{font-size:10px}.home-planet.compact small,.home-planet.compact .home-emission{display:none}
+.home-planet{position:absolute;z-index:2;display:grid;place-items:center;text-align:center;border-radius:50%;padding:0;overflow:visible;cursor:pointer;color:#f8faff;border:1px solid rgba(225,237,255,.82);background:radial-gradient(circle at 29% 24%,#fff 0%,color-mix(in srgb,var(--planet),#fff 28%) 9%,var(--planet) 36%,color-mix(in srgb,var(--planet),#020817 68%) 78%,#020611 100%);box-shadow:inset -8px -10px 15px rgba(0,0,0,.58),inset 2px 2px 6px rgba(255,255,255,.25),0 0 14px color-mix(in srgb,var(--planet),transparent 42%),0 0 28px color-mix(in srgb,var(--planet),transparent 78%);transition:filter .2s ease,border-color .2s ease;will-change:left,top}.home-planet:hover,.home-planet:focus-visible{filter:brightness(1.3);border-color:#fff;outline:2px solid rgba(184,145,255,.8);outline-offset:3px;z-index:6}.home-planet b{font-size:clamp(9px,.9vw,13px);font-weight:900;line-height:1;letter-spacing:-.03em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px #071020}.home-planet.compact b{font-size:clamp(9px,1vw,12px)}.home-planet.compact small,.home-planet .home-emission{display:none}
 .home-camera{position:absolute;z-index:4;left:18px;bottom:112px;display:flex;align-items:center;gap:6px;padding:5px;border:1px solid rgba(119,143,194,.25);border-radius:12px;background:rgba(8,15,30,.82);backdrop-filter:blur(8px)}.home-camera button{min-width:34px;height:34px;padding:0 9px;border:1px solid rgba(145,164,205,.25);border-radius:8px;background:#142039;color:#eaf0ff;font-weight:800;cursor:pointer}.home-camera button:hover{background:#26365a}.home-camera #home-zoom-reset{font-size:11px;font-weight:700}.home-universe{user-select:none;-webkit-user-select:none}.home-planet{user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.home-summary{position:absolute;z-index:3;right:18px;top:18px;display:grid;gap:7px;width:174px}.home-metric{padding:10px 12px;border:1px solid rgba(119,143,194,.25);border-radius:12px;background:rgba(8,15,30,.82);backdrop-filter:blur(8px)}.home-metric small{display:block;color:#9eacc6;font-size:10px}.home-metric strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}.home-bottom{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:stretch}.home-bottom-card{min-width:0;padding:12px 14px;border:1px solid rgba(119,143,194,.25);border-radius:13px;background:rgba(8,15,30,.88);backdrop-filter:blur(8px)}.home-bottom-card h3{margin:0 0 8px;font-size:12px}.home-top-list{display:flex;gap:6px;overflow:hidden}.home-top-chip{min-width:0;flex:1;padding:6px;border-radius:8px;background:#111d34;text-align:center}.home-top-chip b,.home-top-chip small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home-top-chip b{font-size:11px}.home-top-chip small{font-size:10px;color:#c5a6ff}.home-explore{align-self:center;border:1px solid #a87cff;background:linear-gradient(135deg,#47217e,#171b42);box-shadow:0 0 18px rgba(153,93,255,.24);padding:13px 18px;border-radius:12px;white-space:nowrap}.home-status{position:absolute;z-index:4;left:50%;top:calc(51% + 118px);transform:translateX(-50%);font-size:11px;color:#9eacc6;white-space:nowrap}.home-empty{position:absolute;inset:0;display:grid;place-items:center;color:#aab8d2;text-align:center;padding:30px}
-@media(max-width:760px){#home-panel{border-radius:14px;min-height:760px}.home-scene{height:760px;min-height:760px}.home-intro{left:15px;top:15px;max-width:190px}.home-intro h2{font-size:26px}.home-intro p{font-size:11px;max-width:175px}.home-summary{right:10px;top:12px;width:112px;gap:5px}.home-metric{padding:7px 8px}.home-metric strong{font-size:14px}.home-metric small{font-size:9px}.home-tao-sun{width:94px;top:51%}.home-tao-sun em{font-size:8px}.home-camera{left:10px;bottom:104px;gap:4px;padding:4px}.home-camera button{min-width:30px;height:30px}.home-planet .home-emission{display:none}.home-planet b{font-size:8px}.home-planet small{font-size:7px}.home-bottom{grid-template-columns:1fr;left:10px;right:10px;bottom:10px;gap:6px}.home-bottom-card{padding:8px 10px}.home-bottom-card:nth-child(2){display:none}.home-explore{padding:9px 12px;width:100%}.home-status{top:calc(50% + 74px);font-size:10px}}
+.home-summary{position:absolute;z-index:5;right:18px;top:20px;display:grid;gap:7px;width:174px;padding:8px;border:1px solid rgba(119,143,194,.18);border-radius:16px;background:rgba(8,15,30,.78);backdrop-filter:blur(12px)}.home-metric{padding:10px 12px;border:1px solid rgba(119,143,194,.25);border-radius:12px;background:rgba(8,15,30,.82);backdrop-filter:blur(8px)}.home-metric small{display:block;color:#9eacc6;font-size:10px}.home-metric strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}.home-bottom{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;align-items:stretch}.home-bottom-card{min-width:0;padding:12px 14px;border:1px solid rgba(119,143,194,.25);border-radius:13px;background:rgba(8,15,30,.88);backdrop-filter:blur(8px)}.home-bottom-card h3{margin:0 0 8px;font-size:12px}.home-top-list{display:flex;gap:6px;overflow:hidden}.home-top-chip{min-width:0;flex:1;padding:6px;border-radius:8px;background:#111d34;text-align:center}.home-top-chip b,.home-top-chip small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.home-top-chip b{font-size:11px}.home-top-chip small{font-size:10px;color:#c5a6ff}.home-explore{align-self:center;border:1px solid #a87cff;background:linear-gradient(135deg,#47217e,#171b42);box-shadow:0 0 18px rgba(153,93,255,.24);padding:13px 18px;border-radius:12px;white-space:nowrap}.home-status{display:none}.home-empty{position:absolute;inset:0;display:grid;place-items:center;color:#aab8d2;text-align:center;padding:30px}
+@media(max-width:760px){#home-panel{border-radius:14px;min-height:940px}.home-scene{height:940px;min-height:940px}.home-intro{left:10px;top:10px;max-width:calc(100% - 145px);padding:9px 10px}.home-intro h2{font-size:22px;margin-bottom:7px}.home-intro p{font-size:10px;max-width:160px}.home-summary{right:9px;top:10px;width:124px;gap:4px;padding:5px}.home-metric{padding:6px 7px}.home-metric strong{font-size:13px}.home-metric small{font-size:8px}.home-tao-sun{width:116px;top:50%}.home-tao-sun em{font-size:8px}.home-camera{left:10px;bottom:112px;gap:4px;padding:4px}.home-camera button{min-width:30px;height:30px}.home-planet b{font-size:9px}.home-bottom{grid-template-columns:1fr;left:10px;right:10px;bottom:10px;gap:6px}.home-bottom-card{padding:8px 10px}.home-bottom-card:nth-child(2){display:none}.home-explore{padding:9px 12px;width:100%}.home-status{display:none}}
 @media(prefers-reduced-motion:reduce){.home-planet{transition:none!important}}
 
 /* Slow, stable planetary motion with larger mobile touch targets. */
@@ -1178,18 +1178,13 @@ const homeEmissionFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}
 function stopHomeMotion(){if(homeFrame){cancelAnimationFrame(homeFrame);homeFrame=0;}}
 
 
+const HOME_WORLD_SIZE=1200,HOME_WORLD_CENTER=600;
 function startHomeMotion(){
  stopHomeMotion();
  if(!homeMotionItems.length||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const tick=now=>{
   if(document.hidden){homeFrame=0;return;}
-  const scene=$('home-scene'),w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51;
-  for(const item of homeMotionItems){
-   const angle=item.angle+now*item.speed;
-   const x=cx+Math.cos(angle)*item.rx-item.size/2;
-   const y=cy+Math.sin(angle)*item.ry-item.size/2;
-   item.el.style.left=x+'px';item.el.style.top=y+'px';
-  }
+  for(const item of homeMotionItems){const angle=item.angle+now*item.speed;item.el.style.left=(HOME_WORLD_CENTER+Math.cos(angle)*item.radius-item.size/2)+'px';item.el.style.top=(HOME_WORLD_CENTER+Math.sin(angle)*item.radius-item.size/2)+'px';}
   homeFrame=requestAnimationFrame(tick);
  };
  homeFrame=requestAnimationFrame(tick);
@@ -1199,7 +1194,7 @@ const homePointers=new Map();
 let homePinchDistance=0,homePinchScale=1,homeDragOrigin=null;
 function applyHomeCamera(){const u=$('home-universe');if(!u)return;u.style.transform='translate3d('+homeCamera.x+'px,'+homeCamera.y+'px,0) scale('+homeCamera.scale+')';}
 function zoomHomeAt(next,clientX,clientY){const scene=$('home-scene');if(!scene)return;const rect=scene.getBoundingClientRect(),px=clientX-rect.left-rect.width/2,py=clientY-rect.top-rect.height*.51;const scale=Math.max(.55,Math.min(2.6,next)),ratio=scale/homeCamera.scale;homeCamera.x=px-(px-homeCamera.x)*ratio;homeCamera.y=py-(py-homeCamera.y)*ratio;homeCamera.scale=scale;applyHomeCamera();}
-function resetHomeCamera(){homeCamera={x:0,y:0,scale:1};applyHomeCamera();}
+function resetHomeCamera(scale){homeCamera={x:0,y:0,scale:scale||Math.min(.72,$('home-scene').clientWidth*1.02/HOME_WORLD_SIZE,$('home-scene').clientHeight*.92/HOME_WORLD_SIZE)};applyHomeCamera();}
 function setupHomeNavigation(){
  const universe=$('home-universe'),scene=$('home-scene');if(!universe||universe.dataset.navigationReady)return;universe.dataset.navigationReady='1';
  universe.addEventListener('pointerdown',event=>{if(event.target.closest('button'))return;universe.setPointerCapture(event.pointerId);homePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});if(homePointers.size===1){homeDragOrigin={x:event.clientX,y:event.clientY,camX:homeCamera.x,camY:homeCamera.y};universe.classList.add('dragging');}else if(homePointers.size===2){const p=[...homePointers.values()];homePinchDistance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);homePinchScale=homeCamera.scale;homeDragOrigin=null;}});
@@ -1215,47 +1210,31 @@ function renderHomePlanets(rows){
  const host=$('home-planets'),scene=$('home-scene'),orbitHost=$('home-orbits');if(!host||!scene||!orbitHost)return;
  host.innerHTML='';orbitHost.innerHTML='';homeMotionItems=[];
  const valid=rows.filter(r=>Number.isInteger(r.netuid)&&r.netuid>0);
- const emissions=valid.map(v=>Number(v.emissionValue)).filter(v=>Number.isFinite(v)&&v>0);
- const maxEmission=Math.max(0,...emissions);
+ const emissions=valid.map(v=>Number(v.emissionValue)).filter(v=>Number.isFinite(v)&&v>0),maxEmission=Math.max(0,...emissions);
  const total=valid.reduce((sum,r)=>sum+(Number(r.emissionValue)>0?Number(r.emissionValue):0),0);
- $('home-subnet-count').textContent=String(valid.length);
- $('home-emission-total').textContent=total>0?homeEmissionFmt(total)+' τ':'Indisponible';
- $('home-price-count').textContent=String(valid.filter(r=>Number(r.price)>0).length)+' / '+valid.length;
- const palette=['#4f9dff','#9a70ff','#ff9e43','#42c9d8','#df70bd','#68c77a','#e4b75a'];
+ $('home-subnet-count').textContent=String(valid.length);$('home-emission-total').textContent=total>0?homeEmissionFmt(total)+' τ':'Indisponible';$('home-price-count').textContent=String(valid.filter(r=>Number(r.price)>0).length)+' / '+valid.length;
+ const palette=['#4f9dff','#9a70ff','#ff9e43','#42c9d8','#df70bd','#68c77a','#e4b75a','#4d83df','#bd79e8','#39a6a0'];
  const sorted=[...valid].sort((a,b)=>(Number(b.emissionValue)||0)-(Number(a.emissionValue)||0));
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
- const w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51;
- const orbitCount=10,perOrbit=Math.ceil(valid.length/orbitCount);
- const groups=Array.from({length:orbitCount},()=>[]);
- sorted.forEach((r,rank)=>groups[Math.min(orbitCount-1,Math.floor(rank/perOrbit))].push({r,rank}));
- const sunDiameter=Math.min(205,Math.max(94,Math.min(w*.17,205)));
- const outerRadius=Math.min(w*.46,h*.42),innerRadius=Math.max(88,sunDiameter/2+22);
- const usableOuter=Math.max(innerRadius+orbitCount*18,outerRadius);
+ const orbitCount=10,perOrbit=Math.ceil(valid.length/orbitCount),groups=Array.from({length:orbitCount},()=>[]);
+ sorted.forEach((r,rank)=>groups[Math.min(orbitCount-1,Math.floor(rank/perOrbit))].push(r));
+ const innerRadius=170,outerRadius=530;
  groups.forEach((group,ring)=>{
-  const radius=innerRadius+(usableOuter-innerRadius)*(ring/Math.max(1,orbitCount-1));
+  const radius=innerRadius+(outerRadius-innerRadius)*(ring/Math.max(1,orbitCount-1));
   const orbit=document.createElement('div');orbit.className='home-orbit';orbit.style.setProperty('--orbit-diameter',(radius*2)+'px');orbitHost.appendChild(orbit);
-  const count=group.length;
-  group.forEach(({r,rank},slot)=>{
-   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
-   const ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0;
-   const size=Math.round(13+ratio*5);
-   const angle=(slot/Math.max(1,count))*Math.PI*2-Math.PI/2+ring*.31;
-   const el=document.createElement('button');el.type='button';el.className='home-planet compact';
-   el.style.setProperty('--planet',palette[ring%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
-   const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
-   const emissionText=known?homeEmissionFmt(emission)+' τ':'Émission indisponible';
-   el.innerHTML='<b>SN'+r.netuid+'</b>';
-   el.title=(r.name||'Subnet '+r.netuid)+' · '+priceText+' · '+emissionText;
-   el.setAttribute('aria-label',(r.name||'Subnet')+' numéro '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
-   el.addEventListener('click',()=>openHomeSubnet(r.netuid));
-   host.appendChild(el);
-   const direction=ring%2===0?1:-1;
-   const speed=direction*(0.0000045+ring*0.00000045);
-   homeMotionItems.push({el,size,angle,rx:radius,ry:radius,speed});
+  group.forEach((r,slot)=>{
+   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0,ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0,size=Math.round(24+ratio*18);
+   const angle=(slot/Math.max(1,group.length))*Math.PI*2-Math.PI/2+ring*.19+(ring%2?Math.PI/group.length:0);
+   const el=document.createElement('button');el.type='button';el.className='home-planet compact';el.style.setProperty('--planet',palette[ring%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
+   const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible',emissionText=known?homeEmissionFmt(emission)+' τ':'Émission indisponible';
+   el.innerHTML='<b>'+r.netuid+'</b>';el.title='SN'+r.netuid+' · '+priceText+' · '+emissionText;el.setAttribute('aria-label','Subnet '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
+   el.addEventListener('click',()=>openHomeSubnet(r.netuid));host.appendChild(el);
+   const direction=ring%2===0?1:-1,speed=direction*(0.0000032+ring*0.00000032);homeMotionItems.push({el,size,angle,radius,speed});
   });
  });
- resetHomeCamera();setupHomeNavigation();startHomeMotion();
+ const fitScale=Math.min(.72,scene.clientWidth*1.02/HOME_WORLD_SIZE,scene.clientHeight*.92/HOME_WORLD_SIZE);
+ resetHomeCamera(fitScale);setupHomeNavigation();startHomeMotion();
 }
 async function loadHomeSolarSystem(force=false){
  if(homeLoading)return homeLoading;
