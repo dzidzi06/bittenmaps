@@ -620,6 +620,13 @@ function rebuildDetail(){
 
 async function showDetail(netuid,address=null){
  const token=++requestId,s=subnets.get(Number(netuid));if(!s)return;
+ // Charger le cours Alpha/TAO aussi en accès direct au subnet, sans bloquer l'affichage de la carte.
+ void loadAlphaPrices().then(()=>{
+  if(token!==requestId||mode!=='detail'||Number(detailState?.subnet?.netuid)!==Number(netuid))return;
+  if(holderListMode==='subnet')renderList();
+  if(activeClusterNode&&nodes.includes(activeClusterNode))selectedClusterDetails(activeClusterNode);
+  else if(selected){const current=nodes.find(n=>n.address===selected);if(current)selectedDetails(current);}
+ }).catch(error=>console.warn('Alpha/TAO prices unavailable for subnet '+netuid,error));
  document.body.classList.remove('global-view');$('global-ranking').classList.add('hidden');mode='detail';select.classList.remove('hidden');clear();
  heading('Subnet '+s.netuid+' — '+s.name,'Bulles proportionnelles au stake Alpha · couleurs par groupe · liens issus des transferts observés.');
  $('info').textContent='Chargement des détenteurs…';
