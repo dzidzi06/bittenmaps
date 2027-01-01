@@ -65,12 +65,9 @@ const { chromium } = require('playwright');
   await page.goto('http://127.0.0.1:8765/', { waitUntil: 'networkidle' });
   await page.locator('#tab-detail').click();
   await page.locator('#toggle-panel').click();
-  await page.locator('#show-general-holders').click();
-  await page.waitForFunction(() => document.querySelector('#holder-list .holder-row')?.innerText.includes('SN1 40 α'));
-  if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('≈ 10 τ')) throw new Error('General holder ranking must show each subnet position value in TAO');
   await page.locator('#show-subnet-holders').click();
-  // Wait until the asynchronous subnet index has populated the selector before
-  // changing it; otherwise selectOption can run against the initial empty state.
+  // Test the subnet view first: this catches missing prices when users do not
+  // open the general ranking before navigating to a subnet.
   await page.waitForFunction(() => [...document.querySelector('#subnet').options].some(option => option.value === '1'));
   await page.locator('#subnet').selectOption('1');
   await page.waitForFunction(() => {
@@ -81,7 +78,10 @@ const { chromium } = require('playwright');
   if (!subnetInfo.includes('5 détenteurs recensés')) throw new Error('Subnet detail failed to load after selecting SN1: ' + subnetInfo);
   await page.waitForFunction(() => document.querySelectorAll('#holder-list .holder-row').length === 5);
   await page.waitForFunction(() => document.querySelector('#holder-list .holder-row .holder-amount small')?.textContent.includes('10'));
-  if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('10')) throw new Error('Subnet holder list should show estimated TAO value beside Alpha');
+  if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('10')) throw new Error('Subnet holder list must show estimated TAO value even when opened before the general ranking');
+  await page.locator('#show-general-holders').click();
+  await page.waitForFunction(() => document.querySelector('#holder-list .holder-row')?.innerText.includes('SN1 40 α'));
+  if (!(await page.locator('#holder-list .holder-row').first().innerText()).includes('≈ 10 τ')) throw new Error('General holder ranking must show each subnet position value in TAO');
   await page.locator('#toggle-panel').click();
   await page.waitForFunction(() => !document.querySelector('#side')?.classList.contains('open'));
 
