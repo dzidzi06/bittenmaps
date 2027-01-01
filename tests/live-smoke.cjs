@@ -9,12 +9,12 @@ const { chromium } = require('playwright');
   await page.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\D/g, '')) > 0, { timeout: 30000 });
   await page.locator('#tab-gated-flow').click();
-  await page.locator('#gated-panel h2').getByText(/Impact 24 h/).waitFor({ timeout: 10000 });
+  await page.locator('#gated-panel h2').getByText(/Projection multi-périodes/).waitFor({ timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#gated-rows .gated-chart-row').length > 0, { timeout: 30000 });
   await page.locator('#gated-rows .gated-chart-row').first().click();
   await page.waitForFunction(() => document.querySelectorAll('#gated-selected .gated-scenario').length === 3, { timeout: 10000 });
   const gatedProjection = await page.evaluate(() => ({
-    title: document.querySelector('#gated-panel h2')?.textContent,
+    title: document.querySelector('#gated-panel h2')?.textContent,\n    horizonOptions: [...document.querySelectorAll('#gated-horizon option')].map(option => option.value),
     scenarios: document.querySelectorAll('#gated-selected .gated-scenario').length,
     visibleLegacyControls: [...document.querySelectorAll('.gated-control,.gated-toggle,#gated-reset')].filter(el => getComputedStyle(el).display !== 'none').length,
     poolReserve: [...document.querySelectorAll('#gated-selected .gated-projection-card')].find(el => el.querySelector('small')?.textContent.includes('Réserve TAO du pool'))?.querySelector('strong')?.textContent.trim() || null,
@@ -30,8 +30,8 @@ const { chromium } = require('playwright');
     const change = Number(value.replace(/[^0-9,.-]/g, '').replace(',', '.'));
     return Number.isFinite(change) && Math.sign(change) !== Math.sign(deltaValue) && Math.abs(change) > 0.000001;
   });
-  if (!/Impact 24 h/.test(gatedProjection.title || '') || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth || !gatedProjection.preciseCurrentPrice || directionMismatch) {
-    throw new Error('Gated Flow 24h simulator did not render its three scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
+  if (!/Projection multi-périodes/.test(gatedProjection.title || '') || gatedProjection.horizonOptions.join(',') !== '1,3,7' || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth || !gatedProjection.preciseCurrentPrice || directionMismatch) {
+    throw new Error('Gated Flow multi-period simulator did not render its three scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
   }
   await page.locator('#tab-detail').click();
   const checked = [];
