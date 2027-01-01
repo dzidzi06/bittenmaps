@@ -349,7 +349,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 #home-panel{display:none;position:relative;overflow:hidden;margin:12px 0 18px;border:1px solid rgba(112,137,190,.25);border-radius:20px;background:radial-gradient(ellipse at 50% 48%,rgba(110,52,224,.13),transparent 35%),radial-gradient(ellipse at 50% 50%,#10152c 0%,#080d1b 65%,#050914 100%);min-height:650px;color:#f2f5ff}
 .home-view #home-panel{display:block}.home-view .workspace,.home-view #gated-panel,.home-view #gamma-panel{display:none!important}.home-view .picker select{display:none}.home-view .toolbar{margin-bottom:8px}
 .home-intro{position:absolute;z-index:3;left:24px;top:24px;max-width:245px;pointer-events:none}.home-intro h2{font-size:clamp(25px,3vw,42px);line-height:1.04;letter-spacing:-.04em;margin:0 0 12px}.home-intro h2 span{color:#b48aff}.home-intro p{color:#aab8d2;margin:0;font-size:13px;max-width:225px}
-.home-scene{position:relative;width:100%;height:clamp(610px,72vh,850px);min-height:610px;overflow:hidden;isolation:isolate}.home-starfield{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#a7b9ff 0.7px,transparent 1px),radial-gradient(#7a8dbb .6px,transparent 1px);background-size:97px 89px,151px 137px;background-position:13px 17px,54px 62px;opacity:.38}
+.home-scene{position:relative;width:100%;height:clamp(780px,90vh,1050px);min-height:780px;overflow:hidden;isolation:isolate}.home-starfield{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#a7b9ff 0.7px,transparent 1px),radial-gradient(#7a8dbb .6px,transparent 1px);background-size:97px 89px,151px 137px;background-position:13px 17px,54px 62px;opacity:.38}
 .home-orbit{position:absolute;left:50%;top:51%;border:1px solid rgba(153,127,255,.24);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 22px rgba(110,79,255,.035)}.home-orbit.o1{width:34%;height:30%}.home-orbit.o2{width:53%;height:49%}.home-orbit.o3{width:72%;height:68%}.home-orbit.o4{width:91%;height:87%}.home-orbit.o5{width:108%;height:104%;border-color:rgba(64,148,255,.14)}
 .home-tao-sun{position:absolute;z-index:2;left:50%;top:51%;width:clamp(130px,17vw,205px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(circle at 38% 32%,#fff5b4 0%,#ffb52e 18%,#ff7b13 42%,#c7440d 67%,#36102a 100%);box-shadow:0 0 26px 8px rgba(255,152,38,.42),0 0 80px 24px rgba(255,125,32,.2),inset -12px -18px 30px rgba(30,8,24,.4);border:2px solid rgba(255,216,119,.85);color:#160d1a}.home-tao-sun strong{font-size:clamp(23px,3vw,38px);line-height:1.05}.home-tao-sun small{font-weight:850;font-size:clamp(14px,1.8vw,22px);letter-spacing:.08em}.home-tao-sun em{font-style:normal;font-weight:800;font-size:11px;margin-top:5px}
 .home-planet{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:50%;padding:4px;overflow:hidden;cursor:pointer;color:#f8faff;border:1px solid rgba(210,226,255,.62);background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85),var(--planet) 23%,color-mix(in srgb,var(--planet),#061020 60%) 78%,#030711 100%);box-shadow:inset -7px -9px 16px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--planet),transparent 62%);transition:filter .2s ease,border-color .2s ease;will-change:left,top}.home-planet:hover,.home-planet:focus-visible{filter:brightness(1.25);border-color:#fff;outline:2px solid rgba(184,145,255,.8);outline-offset:3px}.home-planet b{font-size:clamp(9px,.85vw,13px);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-planet small{font-size:clamp(8px,.72vw,11px);font-weight:750;line-height:1.15;margin-top:3px;white-space:nowrap}.home-planet .home-emission{font-size:9px;color:#e8d7ff;margin-top:2px}.home-planet.compact b{font-size:10px}.home-planet.compact small,.home-planet.compact .home-emission{display:none}
@@ -1207,19 +1207,20 @@ function renderHomePlanets(rows){
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
  const w=scene.clientWidth,h=scene.clientHeight,cx=w/2,cy=h*.51;
  // Eight spacious elliptical orbits; radii scale with the scene, not the desktop canvas.
- const orbitCount=Math.max(10,Math.min(12,Math.ceil(valid.length/16)));
+ const orbitCount=10;
  const perOrbit=Math.ceil(valid.length/orbitCount);
  const orbitGroups=Array.from({length:orbitCount},()=>[]);
  sorted.forEach((r,rank)=>orbitGroups[Math.min(orbitCount-1,Math.floor(rank/perOrbit))].push({r,rank}));
+ const outerRadius=Math.min(w*.46,h*.42),innerRadius=Math.min(88,outerRadius*.29);
  orbitGroups.forEach((group,ring)=>{
-  // Keep the innermost orbit safely outside TAO; expand outward without collapsing on mobile.
-  const count=group.length,rx=w*(.20+ring*.024),ry=h*(.14+ring*.029);
+  // Each subnet sits on one distinct circular lane, with visible clearance between planets.
+  const count=group.length,radius=innerRadius+(outerRadius-innerRadius)*(ring/Math.max(1,orbitCount-1));
   group.forEach(({r,rank},slot)=>{
    const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
    const ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0;
-   const rawSize=known?Math.round(23+ratio*29):20;
-   const size=Math.max(20,Math.min(52,rawSize));
-   const angle=(slot/Math.max(1,count))*Math.PI*2-Math.PI/2+ring*.41+(ring%2)*Math.PI/Math.max(1,count);
+   const size=Math.round(17+ratio*7);
+   const angle=(slot/Math.max(1,count))*Math.PI*2-Math.PI/2+ring*.37;
+   const rx=radius,ry=radius;
    const el=document.createElement('button');el.type='button';el.className='home-planet'+(size<29?' compact':'');
    el.style.setProperty('--planet',palette[ring%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
    const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
