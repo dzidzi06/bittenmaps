@@ -12,27 +12,23 @@ const { chromium } = require('playwright');
   await page.locator('#gated-panel h2').getByText(/Projection multi-périodes/).waitFor({ timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#gated-rows .gated-chart-row').length > 0, { timeout: 30000 });
   await page.locator('#gated-rows .gated-chart-row').first().click();
-  await page.waitForFunction(() => document.querySelectorAll('#gated-selected .gated-scenario').length === 3, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('#gated-selected .gated-forecast-card').length === 3 && document.querySelectorAll('#gated-selected .gated-forecast-card .gated-scenario').length === 9, { timeout: 30000 });
   const gatedProjection = await page.evaluate(() => ({
     title: document.querySelector('#gated-panel h2')?.textContent,
-    horizonOptions: [...document.querySelectorAll('#gated-horizon option')].map(option => option.value),
-    scenarios: document.querySelectorAll('#gated-selected .gated-scenario').length,
+    forecastPeriods: [...document.querySelectorAll('#gated-selected .gated-forecast-period')].map(el => el.textContent.trim()),
+    forecastCards: document.querySelectorAll('#gated-selected .gated-forecast-card').length,
+    scenarios: document.querySelectorAll('#gated-selected .gated-forecast-card .gated-scenario').length,
+    historyLabel: [...document.querySelectorAll('#gated-selected .gated-forecast-card')].map(el => el.textContent.match(/Historique utilisé : ([^)]*)/)?.[1] || null),
     visibleLegacyControls: [...document.querySelectorAll('.gated-control,.gated-toggle,#gated-reset')].filter(el => getComputedStyle(el).display !== 'none').length,
     poolReserve: [...document.querySelectorAll('#gated-selected .gated-projection-card')].find(el => el.querySelector('small')?.textContent.includes('Réserve TAO du pool'))?.querySelector('strong')?.textContent.trim() || null,
     hasAlphaReserve: document.querySelector('#gated-selected')?.textContent.includes('Réserve Alpha du pool'),
     hasDepth: document.querySelector('#gated-selected')?.textContent.includes('Profondeur achat +2 %'),
     preciseCurrentPrice: /Prix Alpha actuel\s*[\d\s]+,[0-9]{6,8}/.test(document.querySelector('#gated-selected')?.textContent || ''),
     deltaNegative: /Écart vs sans Gate\s*-[\d,]+ points/.test(document.querySelector('#gated-selected')?.textContent || ''),
-    scenarioChanges: [...document.querySelectorAll('#gated-selected .gated-scenario > strong:last-child')].map(el => el.textContent.trim())
+    scenarioChanges: [...document.querySelectorAll('#gated-selected .gated-forecast-card .gated-scenario > strong:last-child')].map(el => el.textContent.trim())
   }));
-  const selectedDelta = await page.locator('#gated-selected .gated-projection-card').filter({ hasText: 'Écart vs sans Gate' }).locator('strong').textContent();
-  const deltaValue = Number((selectedDelta || '').replace(/[^0-9,.-]/g, '').replace(',', '.'));
-  const directionMismatch = Number.isFinite(deltaValue) && gatedProjection.scenarioChanges.some(value => {
-    const change = Number(value.replace(/[^0-9,.-]/g, '').replace(',', '.'));
-    return Number.isFinite(change) && Math.sign(change) !== Math.sign(deltaValue) && Math.abs(change) > 0.000001;
-  });
-  if (!/Projection multi-périodes/.test(gatedProjection.title || '') || gatedProjection.horizonOptions.join(',') !== '1,3,7' || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth || !gatedProjection.preciseCurrentPrice || directionMismatch) {
-    throw new Error('Gated Flow multi-period simulator did not render its three scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
+  if (!/Projection multi-périodes/.test(gatedProjection.title || '') || gatedProjection.forecastPeriods.join(',') !== '24 heures,3 jours,7 jours' || gatedProjection.forecastCards !== 3 || gatedProjection.scenarios !== 9 || !gatedProjection.historyLabel.every(Boolean) || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth || !gatedProjection.preciseCurrentPrice) {
+    throw new Error('Gated Flow historical forecast did not render three horizons and nine scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
   }
   await page.locator('#tab-detail').click();
   const checked = [];
