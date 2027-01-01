@@ -5,7 +5,48 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = [];
+  await page.addInitScript(() => {
+    window.__bmPerf = { frames: [], longTasks: [] };
+    let previous = 0;
+    const sample = now => {
+      if (previous) window.__bmPerf.frames.push(now - previous);
+      previous = now;
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    if ('PerformanceObserver' in window) {
+      try {
+        new PerformanceObserver(list => window.__bmPerf.longTasks.push(...list.getEntries().map(entry => entry.duration)))
+          .observe({ type: 'longtask', buffered: true });
+      } catch {}
+    }
+  });
   page.on('pageerror', error => errors.push(error.message));
+  const measureMapPerformance = async (target, label) => {
+    await target.evaluate(() => { window.__bmPerf.frames = []; window.__bmPerf.longTasks = []; });
+    await target.waitForTimeout(1400);
+    return target.evaluate(name => {
+      const frames = window.__bmPerf.frames || [];
+      const sorted = [...frames].sort((a, b) => a - b);
+      const percentile = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))] : null;
+      const debug = window.__bittenMapsDebug?.();
+      const durations = performance.getEntriesByType('resource')
+        .filter(entry => /\\/data\\/(index|transfers|\\d+)\\.json/.test(entry.name))
+        .map(entry => ({ name: new URL(entry.name).pathname, durationMs: Math.round(entry.duration), transferBytes: entry.transferSize || 0 }));
+      return {
+        label: name,
+        nodes: debug?.nodes?.length || 0,
+        edges: debug?.edges || 0,
+        frames: frames.length,
+        fps: frames.length ? Math.round(1000 / (frames.reduce((sum, value) => sum + value, 0) / frames.length)) : 0,
+        frameP95Ms: percentile(.95) === null ? null : Math.round(percentile(.95) * 10) / 10,
+        frameMaxMs: sorted.length ? Math.round(sorted[sorted.length - 1] * 10) / 10 : null,
+        longTasks: (window.__bmPerf.longTasks || []).length,
+        longTaskMaxMs: window.__bmPerf.longTasks?.length ? Math.round(Math.max(...window.__bmPerf.longTasks) * 10) / 10 : 0,
+        dataRequests: durations
+      };
+    }, label);
+  };
   await page.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\D/g, '')) > 0, { timeout: 30000 });
   await page.locator('#tab-detail').click();
@@ -37,6 +78,7 @@ const { chromium } = require('playwright');
       if (visibleLocks < 1) throw new Error('Subnet 17 map did not apply TaoSwap lock data to any visible bubble');
     }
     const fullLoadMs = Date.now() - startedAt;
+    const performance = await measureMapPerformance(page, 'desktop subnet '+netuid);
     const result = await page.evaluate(async id => {
       const [transfers, debug] = await Promise.all([
         fetch('/data/transfers/'+id+'.json?live-check='+Date.now(), { cache: 'no-store' }).then(r => r.json()),
@@ -66,7 +108,7 @@ const { chromium } = require('playwright');
       throw new Error('Subnet '+netuid+' TAO toggle should remain hidden in the current interface');
     }
     checked.push({ subnet: netuid, firstMapMs, fullLoadMs, alphaEdges: result.alphaCount, taoEdges: result.taoCount,
-      alphaNodes: result.debug.nodes.length, toggleHidden: true });
+      alphaNodes: result.debug.nodes.length, toggleHidden: true, performance });
   }
   await page.locator('#subnet').selectOption('1');
   await page.waitForFunction(() => Number(window.__bittenMapsDebug?.()?.nodes?.length || 0) > 0, { timeout: 30000 });
@@ -106,8 +148,9 @@ const { chromium } = require('playwright');
   if (mobileLayout.panelHeight > 0.72 * mobileLayout.viewportHeight || mobileLayout.panelBottom > mobileLayout.viewportHeight + 2 || mobileLayout.mapHeight < 420 || mobileLayout.selectionBottom > mobileLayout.toolsTop + 2 || mobileLayout.toolsBottom > mobileLayout.listTop + 2) {
     throw new Error('Mobile detail panel layout invalid: '+JSON.stringify(mobileLayout));
   }
+  const mobilePerformance = await measureMapPerformance(mobile, 'mobile subnet 75');
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
-  console.log('Live TEST Worker browser test passed:', JSON.stringify({ checked, map, mobileLayout }));
+  console.log('Live TEST Worker browser test passed:', JSON.stringify({ checked, map, mobileLayout, mobilePerformance }));
   await mobile.close();
   await browser.close();
 })().catch(error => { console.error(error); process.exit(1); });
