@@ -247,6 +247,27 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
  .side.has-selection .detail-stat{min-height:0}
 }
 
+
+/* Mobile detail sheets — prevent horizontal overflow in holder and cluster cards */
+@media(max-width:760px){
+  .side.has-selection{width:auto;max-width:none;overflow:hidden}
+  .side.has-selection #selection{width:100%;max-width:100%;min-width:0;overflow-x:hidden;overscroll-behavior-x:contain}
+  .side.has-selection #selection>*{min-width:0;max-width:100%}
+  .side.has-selection .detail-grid,
+  .side.has-selection .cluster-trade-grid{display:grid;width:100%;max-width:100%;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .side.has-selection .detail-stat,
+  .side.has-selection .cluster-trade-card{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .side.has-selection .detail-stat b{display:block;max-width:100%;overflow-wrap:anywhere;word-break:normal}
+  .side.has-selection .cluster-trade-panel{width:100%;max-width:100%;min-width:0;overflow:hidden}
+  .side.has-selection .cluster-trade-head>*,
+  .side.has-selection .cluster-trade-card>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .side.has-selection .cluster-member{width:100%;min-width:0;max-width:100%}
+}
+@media(max-width:420px){
+  .side.has-selection .detail-grid,
+  .side.has-selection .cluster-trade-grid{grid-template-columns:minmax(0,1fr)}
+}
+
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
