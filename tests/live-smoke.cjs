@@ -8,6 +8,19 @@ const { chromium } = require('playwright');
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\D/g, '')) > 0, { timeout: 30000 });
+  await page.locator('#tab-gated-flow').click();
+  await page.locator('#gated-panel h2').getByText(/Impact 24 h/).waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('#gated-rows .gated-chart-row').length > 0, { timeout: 30000 });
+  await page.locator('#gated-rows .gated-chart-row').first().click();
+  await page.waitForFunction(() => document.querySelectorAll('#gated-selected .gated-scenario').length === 3, { timeout: 10000 });
+  const gatedProjection = await page.evaluate(() => ({
+    title: document.querySelector('#gated-panel h2')?.textContent,
+    scenarios: document.querySelectorAll('#gated-selected .gated-scenario').length,
+    visibleLegacyControls: [...document.querySelectorAll('.gated-control,.gated-toggle,#gated-reset')].filter(el => getComputedStyle(el).display !== 'none').length
+  }));
+  if (!/Impact 24 h/.test(gatedProjection.title || '') || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0) {
+    throw new Error('Gated Flow 24h simulator did not render its three scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
+  }
   await page.locator('#tab-detail').click();
   const checked = [];
   for (const netuid of [1, 17, 64, 75]) {
