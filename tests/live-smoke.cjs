@@ -20,11 +20,16 @@ const { chromium } = require('playwright');
     poolReserve: [...document.querySelectorAll('#gated-selected .gated-projection-card')].find(el => el.querySelector('small')?.textContent.includes('Réserve TAO du pool'))?.querySelector('strong')?.textContent.trim() || null,
     hasAlphaReserve: document.querySelector('#gated-selected')?.textContent.includes('Réserve Alpha du pool'),
     hasDepth: document.querySelector('#gated-selected')?.textContent.includes('Profondeur achat +2 %'),
-    preciseCurrentPrice: /Prix Alpha actuel\\s*[\\d\\s]+,[0-9]{6,8}/.test(document.querySelector('#gated-selected')?.textContent || ''),
-    deltaNegative: /Écart vs sans Gate\\s*-[\\d,]+ points/.test(document.querySelector('#gated-selected')?.textContent || ''),
+    preciseCurrentPrice: /Prix Alpha actuel\s*[\d\s]+,[0-9]{6,8}/.test(document.querySelector('#gated-selected')?.textContent || ''),
+    deltaNegative: /Écart vs sans Gate\s*-[\d,]+ points/.test(document.querySelector('#gated-selected')?.textContent || ''),
     scenarioChanges: [...document.querySelectorAll('#gated-selected .gated-scenario > strong:last-child')].map(el => el.textContent.trim())
   }));
-  const directionMismatch = gatedProjection.deltaNegative && gatedProjection.scenarioChanges.some(value => !value.startsWith('-'));
+  const selectedDelta = await page.locator('#gated-selected .gated-projection-card').filter({ hasText: 'Écart vs sans Gate' }).locator('strong').textContent();
+  const deltaValue = Number((selectedDelta || '').replace(/[^0-9,.-]/g, '').replace(',', '.'));
+  const directionMismatch = Number.isFinite(deltaValue) && gatedProjection.scenarioChanges.some(value => {
+    const change = Number(value.replace(/[^0-9,.-]/g, '').replace(',', '.'));
+    return Number.isFinite(change) && Math.sign(change) !== Math.sign(deltaValue) && Math.abs(change) > 0.000001;
+  });
   if (!/Impact 24 h/.test(gatedProjection.title || '') || gatedProjection.scenarios !== 3 || gatedProjection.visibleLegacyControls !== 0 || !gatedProjection.poolReserve || !gatedProjection.hasAlphaReserve || !gatedProjection.hasDepth || !gatedProjection.preciseCurrentPrice || directionMismatch) {
     throw new Error('Gated Flow 24h simulator did not render its three scenarios or legacy controls remain visible: '+JSON.stringify(gatedProjection));
   }
