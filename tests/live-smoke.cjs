@@ -37,7 +37,8 @@ const { chromium } = require('playwright');
   }
   await page.locator('#tab-gamma').click();
   await page.locator('#gamma-panel h2').getByText(/Flux Gamma entre subnets/).waitFor({ timeout: 10000 });
-  await page.waitForFunction(() => /Couverture (complète|partielle)/.test(document.querySelector('#gamma-coverage')?.textContent || ''), { timeout: 30000 });
+  const gammaCleanup = await page.evaluate(() => ({ coverage: document.querySelector('#gamma-coverage'), method: document.querySelector('.gamma-method'), subtitle: document.querySelector('#gamma-panel .gamma-head p')?.textContent || '' }));
+  if (gammaCleanup.coverage || gammaCleanup.method || /Source\s*:\s*TaoSwap/i.test(gammaCleanup.subtitle)) throw new Error('Gamma source and coverage notices should be absent: '+JSON.stringify({ coverage: !!gammaCleanup.coverage, method: !!gammaCleanup.method, subtitle: gammaCleanup.subtitle }));
   await page.locator('[data-gamma-period="30d"]').click();
   if (await page.locator('[data-gamma-period="30d"]').getAttribute('aria-pressed') !== 'true') throw new Error('Gamma 30-day filter did not activate');
   await page.locator('[data-gamma-kind="emission"]').click();
