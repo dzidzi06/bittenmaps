@@ -1230,8 +1230,7 @@ async function loadHomeSolarSystem(force=false){
  return homeLoading;
 }
 function openHomeSubnet(netuid){
- stopHomeMotion();document.body.classList.remove('home-view');$('tab-home').classList.remove('active');select.value=String(netuid);
- setMode('detail');showDetail(Number(netuid));
+ stopHomeMotion();select.value=String(netuid);setMode('detail');
 }
 function showHome(){
  document.body.classList.remove('global-view','gated-view','gamma-view');document.body.classList.add('home-view');
