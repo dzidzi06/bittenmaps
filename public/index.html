@@ -297,8 +297,8 @@ function draw(){if(!ctx)return;const {w,h,dpr}=viewport;ctx.setTransform(dpr,0,0
   const x1=a.x+ux*start,y1=a.y+uy*start,x2=b.x-ux*end,y2=b.y-uy*end;
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
   ctx.setLineDash([]);ctx.lineWidth=.75/transform.k;ctx.globalAlpha=.24;ctx.strokeStyle='#a9b8ca';ctx.stroke();
-  const t=.64,ax=a.x+dx*t,ay=a.y+dy*t,size=Math.max(2.2,3/transform.k);
-  ctx.beginPath();ctx.moveTo(ax+ux*size,ay+uy*size);ctx.lineTo(ax-ux*size*.8+px*size*.72,ay-uy*size*.8+py*size*.72);ctx.lineTo(ax-ux*size*.8-px*size*.72,ay-uy*size*.8-py*size*.72);ctx.closePath();ctx.fillStyle='#c2cfdd';ctx.globalAlpha=.58;ctx.fill();
+  // Les pointes de flèche sont volontairement retirées : elles se superposaient aux bulles
+  // et pouvaient être confondues avec des marqueurs. Les liaisons restent visibles.
  }
  ctx.setLineDash([]);ctx.globalAlpha=1;for(const n of nodes)drawBubble(n);ctx.restore();}
 function lockStatusLabel(status){return status==='locked'?'Verrouillé':status==='partial'?'Partiellement verrouillé':status==='unlocked'?'Aucun verrou actif':'Indisponible';}
