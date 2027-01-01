@@ -1305,7 +1305,6 @@ function renderGamma(){
  $('gamma-tao-total').textContent=gammaNumber(tao)+' τ';
  $('gamma-emission-total').textContent=gammaNumber(emission)+' τ';
  $('gamma-edge-count').textContent=String(filtered.length);
- $('gamma-coverage')?.textContent=(gammaSnapshot.complete===true?'Couverture complète : ':'Couverture partielle : ')+gammaSnapshot.subnets_complete+'/'+gammaSnapshot.subnet_count+' subnets · collecte '+new Date(gammaSnapshot.updated_at).toLocaleString('fr-FR')+' · événements TaoSwap confirmés uniquement.';
  const svg=$('gamma-map-svg'),empty=$('gamma-empty'),detail=$('gamma-detail-content');
  if(!visible.length){svg.innerHTML='';empty.classList.remove('hidden');detail.textContent='Aucun flux sur cette période.';return;}
  empty.classList.add('hidden');
@@ -1334,7 +1333,7 @@ function renderGamma(){
 }
 async function loadGamma(force=false){
  if(gammaLoading)return gammaLoading;
- gammaLoading=(async()=>{if(force)$('gamma-coverage')?.textContent='Actualisation des données…';
+ gammaLoading=(async()=>{
   const response=await fetch('/data/gamma-flows.json'+(force?'?t='+Date.now():''),{cache:force?'no-store':'default'});
   if(!response.ok)throw new Error('Snapshot Gamma indisponible ('+response.status+').');
   const data=await response.json();if(data.source!=='taoswap'||!Array.isArray(data.edges))throw new Error('Snapshot TaoSwap Gamma invalide.');
