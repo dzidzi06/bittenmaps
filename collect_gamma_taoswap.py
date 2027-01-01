@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect verified TaoSwap Gamma mints for the BittenMaps TEST flow map.
+"""Collect verified TaoSwap Gamma mints for the BittenMaps TEST flow map (rolling windows).
 
 Only chain-indexed mint and emission_mint events are included. No inferred
 wallet-to-subnet attribution is made.
