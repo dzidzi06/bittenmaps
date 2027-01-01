@@ -120,12 +120,25 @@ def main():
                     "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0,
                     "first_time": timestamp, "last_time": timestamp,
                     "accounts": set(), "first_block": int(row.get("block") or 0),
-                    "last_block": int(row.get("block") or 0)
+                    "last_block": int(row.get("block") or 0),
+                    "windows": {
+                        "24h": {"events": 0, "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0},
+                        "7d": {"events": 0, "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0},
+                        "30d": {"events": 0, "tao_value_rao": 0, "tao_paid_rao": 0, "gamma_rao": 0}
+                    }
                 })
                 edge["events"] += 1
                 edge["tao_value_rao"] += max(0, value_rao)
                 edge["tao_paid_rao"] += max(0, tao_rao)
                 edge["gamma_rao"] += max(0, gamma)
+                age = datetime.now(timezone.utc) - when
+                for window, days in (("24h", 1), ("7d", 7), ("30d", 30)):
+                    if age <= timedelta(days=days):
+                        bucket = edge["windows"][window]
+                        bucket["events"] += 1
+                        bucket["tao_value_rao"] += max(0, value_rao)
+                        bucket["tao_paid_rao"] += max(0, tao_rao)
+                        bucket["gamma_rao"] += max(0, gamma)
                 if timestamp < edge["first_time"]:
                     edge["first_time"] = timestamp
                 if timestamp > edge["last_time"]:
@@ -144,7 +157,7 @@ def main():
                 break
             page += 1
         coverage[str(target)] = {
-            "complete": complete, "rows_scanned": sum(1 for _ in ()),
+            "complete": complete, "rows_scanned": rows_for_subnet,
             "gamma_events": rows_for_subnet,
             "oldest": oldest.isoformat() if oldest else None,
             "newest": newest.isoformat() if newest else None,
@@ -162,7 +175,13 @@ def main():
             "accounts_count": len(edge["accounts"]),
             "tao_value": round(edge["tao_value_rao"] / 1e9, 9),
             "tao_paid": round(edge["tao_paid_rao"] / 1e9, 9),
-            "gamma": round(edge["gamma_rao"] / 1e9, 9)
+            "gamma": round(edge["gamma_rao"] / 1e9, 9),
+            "windows": {window: {
+                **bucket,
+                "tao_value": round(bucket["tao_value_rao"] / 1e9, 9),
+                "tao_paid": round(bucket["tao_paid_rao"] / 1e9, 9),
+                "gamma": round(bucket["gamma_rao"] / 1e9, 9)
+            } for window, bucket in edge["windows"].items()}
         })
     serialized.sort(key=lambda e: (-e["tao_value_rao"], e["source_type"], e["source_netuid"] or 0, e["target_netuid"]))
     snapshot = {
