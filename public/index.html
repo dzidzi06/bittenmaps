@@ -1168,6 +1168,13 @@ let homeRows=[],homeLoadedAt=0,homeFrame=0,homeMotionItems=[],homeLoading=null;
 const homeFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:6}).format(Number(n));
 const homeEmissionFmt=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(Number(n));
 function stopHomeMotion(){if(homeFrame){cancelAnimationFrame(homeFrame);homeFrame=0;}}
+
+/* Slow, stable planetary motion with larger mobile touch targets. */
+.home-planet{touch-action:manipulation;cursor:pointer}
+.home-planet:after{content:"";position:absolute;inset:-8px;border-radius:50%;background:transparent}
+.home-planet.compact{min-width:18px;min-height:18px}
+@media(max-width:760px){.home-planet:after{inset:-10px}.home-planet:not(.compact){min-width:32px;min-height:32px}.home-planet.compact{min-width:19px;min-height:19px}}
+
 function startHomeMotion(){
  stopHomeMotion();
  if(!homeMotionItems.length||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1199,12 +1206,20 @@ function renderHomePlanets(rows){
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
  const w=scene.clientWidth,h=scene.clientHeight,scale=Math.min(w/1200,h/760),cx=w/2,cy=h*.51;
- valid.forEach((r,i)=>{
+ const emissionRank=new Map(sorted.map((r,index)=>[r.netuid,index]));
+ const ringCounts=[0,0,0,0,0,0];
+ valid.forEach(r=>{const rank=emissionRank.get(r.netuid)??valid.length;ringCounts[Math.min(5,Math.floor(rank/25))]++;});
+ const ringSeen=[0,0,0,0,0,0];
+ valid.forEach((r)=>{
   const emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
   const ratio=known&&maxEmission>0?Math.sqrt(emission/maxEmission):0;
-  const size=known?Math.round(13+ratio*45):12;
-  const angle=(i*2.399963229728653)+Math.PI/2;
-  const ring=1+Math.floor(i/28),rx=(105+ring*75),ry=(76+ring*52);
+  const rank=emissionRank.get(r.netuid)??valid.length;
+  const size=known?Math.round(18+ratio*34):17;
+  const ring=Math.min(5,Math.floor(rank/25));
+  const slot=ringSeen[ring]++;
+  const count=Math.max(1,ringCounts[ring]);
+  const angle=(slot/count)*Math.PI*2-Math.PI/2+ring*.21;
+  const rx=112+ring*62,ry=82+ring*48;
   const el=document.createElement('button');el.type='button';el.className='home-planet'+(size<25?' compact':'');
   el.style.setProperty('--planet',palette[i%palette.length]);el.style.width=size+'px';el.style.height=size+'px';
   const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
@@ -1214,7 +1229,7 @@ function renderHomePlanets(rows){
   el.setAttribute('aria-label',(r.name||'Subnet')+' numéro '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir la carte à bulles et clusters.');
   el.addEventListener('click',()=>openHomeSubnet(r.netuid));
   host.appendChild(el);
-  homeMotionItems.push({el,size,angle,rx,ry,speed:(i%2?1:-1)*(.000025+(i%7)*.000003)});
+  homeMotionItems.push({el,size,angle,rx,ry,speed:.0000045+(ring*.00000045)+(slot%3)*.00000018});
  });
  startHomeMotion();
 }
