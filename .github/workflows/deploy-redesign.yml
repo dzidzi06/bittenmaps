@@ -145,3 +145,4 @@ jobs:
 # Mobile Gamma viewport-fit deployment trigger
 # Gamma mobile tap-target refinement deployment trigger
 # Gamma mobile label alignment and sizing deployment trigger
+# Gamma mobile left inset correction deployment trigger
