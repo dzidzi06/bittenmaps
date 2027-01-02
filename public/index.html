@@ -395,6 +395,24 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
  body.home-view .home-bottom{display:none}
  body.home-view .home-scene{height:calc(100vh - 190px);min-height:720px}
 }
+
+@media(max-width:760px){
+ body.home-view header{display:flex!important;padding:7px 12px!important;min-height:48px}
+ body.home-view header .brand{gap:8px}
+ body.home-view header .mark{width:30px;height:30px;font-size:15px}
+ body.home-view header h1{font-size:17px;margin:0}
+ body.home-view header .subtitle{display:none}
+ body.home-view .stats{display:none!important}
+ body.home-view .toolbar{margin:4px 0 6px}
+ body.home-view .home-scene{height:calc(100dvh - 190px);min-height:620px}
+ body.home-view .home-universe{top:53%!important}
+ body.home-view .home-planet{transition:none}
+ body.home-view .home-camera{top:8px;right:8px;left:auto;bottom:auto}
+}
+.home-orbit-track{animation:home-orbit-spin var(--orbit-duration,180s) linear infinite var(--orbit-direction,normal);transform-origin:50% 50%}
+.home-orbit-track .home-planet{animation:home-planet-counter var(--orbit-duration,180s) linear infinite;transform-origin:center}
+@keyframes home-planet-counter{from{rotate:0deg}to{rotate:-360deg}}
+@media(prefers-reduced-motion:reduce){.home-orbit-track,.home-orbit-track .home-planet{animation:none!important}}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
@@ -1249,51 +1267,43 @@ function renderHomePlanets(rows){
  const sorted=[...valid].sort((a,b)=>(Number(b.emissionValue)||0)-(Number(a.emissionValue)||0));
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
- // Grand plan de travail carré : TAO au centre, subnets regroupés autour.
- const WORLD=1500,C=750,TAO_R=76,GAP=18;
+ // Monde spatial étendu : cinq anneaux orbitaux, TAO fixe au centre.
+ const WORLD=2200,C=1100,TAO_R=68,GAP=12;
  HOME_WORLD_SIZE=WORLD;HOME_WORLD_CENTER=C;
  universe.style.width=WORLD+'px';universe.style.height=WORLD+'px';
  universe.style.left='50%';universe.style.top='53%';universe.style.marginLeft=(-WORLD/2)+'px';universe.style.marginTop=(-WORLD/2)+'px';
  const max=Math.max(1,...sorted.map(r=>Number(r.emissionValue)||0));
  const positives=sorted.map(r=>Number(r.emissionValue)).filter(v=>v>0);
  const minPositive=positives.length?Math.min(...positives):1;
+ const ringCount=5,ringCounts=Array.from({length:ringCount},(_,k)=>Math.ceil((sorted.length-k)/ringCount));
+ const ringRadii=[260,390,525,665,810];
  const items=sorted.map((r,index)=>{
   const e=Math.max(0,Number(r.emissionValue)||0);
   const ratio=e>0?Math.log1p(e/minPositive)/Math.log1p(max/minPositive):0;
-  // Taille logarithmique pour garder les petits subnets visibles sans effacer les écarts.
-  const radius=42+Math.pow(Math.max(0,Math.min(1,ratio)),.68)*92;
-  const angle=index*2.399963229728653;
-  const ring=TAO_R+radius+GAP+Math.sqrt(index+1)*38;
-  const x=C+Math.cos(angle)*ring,y=C+Math.sin(angle)*ring;return {r,radius,x,y,baseX:x,baseY:y,vx:0,vy:0,index,angle,ring};
+  const radius=25+Math.pow(Math.max(0,Math.min(1,ratio)),.68)*31;
+  const ring=index%ringCount,slot=Math.floor(index/ringCount),count=ringCounts[ring];
+  const angle=(slot/count)*Math.PI*2+ring*.31;
+  const orbit=ringRadii[ring],x=C+Math.cos(angle)*orbit,y=C+Math.sin(angle)*orbit;
+  return {r,radius,x,y,baseX:x,baseY:y,vx:0,vy:0,index,angle,ring,orbit};
  });
- // Simulation déterministe de type force layout : répulsion, collision et attraction radiale.
- // Pas d'orbites : les positions sont libres et les distances s'ajustent pour former un cluster compact.
- for(let step=0;step<520;step++){
-  const cooling=1-step/600;
-  for(let i=0;i<items.length;i++){
-   const p=items[i];
-   for(let j=i+1;j<items.length;j++){
-    const q=items[j],dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||.001,min=p.radius+q.radius+GAP;
-    if(d<min){
-     const push=(min-d)*.38*cooling,ux=dx/d,uy=dy/d;
-     p.vx-=ux*push;p.vy-=uy*push;q.vx+=ux*push;q.vy+=uy*push;
-    }
-   }
-   const dx=p.x-C,dy=p.y-C,d=Math.hypot(dx,dy)||1;
-   const target=TAO_R+p.radius+GAP+Math.sqrt(p.index+1)*34;
-   const radial=(target-d)*.02*cooling;
-   p.vx+=dx/d*radial;p.vy+=dy/d*radial;
-  }
-  for(const p of items){
-   p.vx*=.72;p.vy*=.72;p.x+=p.vx;p.y+=p.vy;
-   const dx=p.x-C,dy=p.y-C,d=Math.hypot(dx,dy)||1,min=TAO_R+p.radius+GAP;
-   if(d<min){p.x=C+dx/d*min;p.y=C+dy/d*min;}
-  }
- }
- // Déplace le cluster vers le centre et dimensionne le cadrage sur son emprise réelle.
- const extent=Math.max(520,...items.map(p=>Math.hypot(p.x-C,p.y-C)+p.radius))+30;
- const scaleFactor=Math.min(1,690/extent);
- items.forEach(p=>{p.x=C+(p.x-C)*scaleFactor;p.y=C+(p.y-C)*scaleFactor;p.baseX=p.x;p.baseY=p.y;p.radius*=scaleFactor;});
+ // Anneaux dessinés séparément ; chaque anneau tourne lentement dans son propre sens.
+ const ns='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 '+WORLD+' '+WORLD);svg.setAttribute('width',WORLD);svg.setAttribute('height',WORLD);
+ svg.setAttribute('aria-hidden','true');svg.classList.add('home-network-links');
+ ringRadii.forEach(radius=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',C);c.setAttribute('cy',C);c.setAttribute('r',radius);c.setAttribute('fill','none');c.setAttribute('stroke','rgba(145,174,225,.20)');c.setAttribute('stroke-width','1.5');c.setAttribute('stroke-dasharray','3 12');svg.appendChild(c);});
+ host.appendChild(svg);
+ const tao=document.createElement('div');tao.className='home-tao-core';
+ tao.style.left=C+'px';tao.style.top=C+'px';
+ tao.innerHTML='<strong>τ</strong><b>TAO</b><small>Réseau</small>';
+ tao.setAttribute('aria-label','TAO, centre fixe du réseau Bittensor');host.appendChild(tao);
+ const tracks=Array.from({length:ringCount},(_,ring)=>{
+  const track=document.createElement('div');track.className='home-orbit-track home-orbit-track-'+ring;
+  track.style.setProperty('--orbit-duration',(150+ring*75)+'s');
+  track.style.setProperty('--orbit-direction',ring%2?'reverse':'normal');
+  track.style.left='0';track.style.top='0';track.style.width='100%';track.style.height='100%';
+  host.appendChild(track);return track;
+ });
  homeMotionItems=items;
  // Traits radiaux discrets : ils matérialisent l'appartenance au réseau, pas des transferts inventés.
  const ns='http://www.w3.org/2000/svg';
@@ -1318,6 +1328,7 @@ function renderHomePlanets(rows){
   el.style.setProperty('--planet',palette[index%palette.length]);
   el.style.width=(item.radius*2)+'px';el.style.height=(item.radius*2)+'px';
   el.style.left=item.x+'px';el.style.top=item.y+'px';
+  el.style.transform='translate(-50%,-50%)';
   item.element=el;
   el.addEventListener('pointerdown',event=>{
    if(event.button!==0&&event.pointerType==='mouse')return;
