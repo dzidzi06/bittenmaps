@@ -1287,11 +1287,11 @@ function renderHomePlanets(rows){
   return {r,radius,x,y,baseX:x,baseY:y,vx:0,vy:0,index,angle,ring,orbit};
  });
  // Anneaux dessinés séparément ; chaque anneau tourne lentement dans son propre sens.
- const ns='http://www.w3.org/2000/svg';
- const svg=document.createElementNS(ns,'svg');
+ const orbitSvgNS='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(orbitSvgNS,'svg');
  svg.setAttribute('viewBox','0 0 '+WORLD+' '+WORLD);svg.setAttribute('width',WORLD);svg.setAttribute('height',WORLD);
  svg.setAttribute('aria-hidden','true');svg.classList.add('home-network-links');
- ringRadii.forEach(radius=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',C);c.setAttribute('cy',C);c.setAttribute('r',radius);c.setAttribute('fill','none');c.setAttribute('stroke','rgba(145,174,225,.20)');c.setAttribute('stroke-width','1.5');c.setAttribute('stroke-dasharray','3 12');svg.appendChild(c);});
+ ringRadii.forEach(radius=>{const c=document.createElementNS(orbitSvgNS,'circle');c.setAttribute('cx',C);c.setAttribute('cy',C);c.setAttribute('r',radius);c.setAttribute('fill','none');c.setAttribute('stroke','rgba(145,174,225,.20)');c.setAttribute('stroke-width','1.5');c.setAttribute('stroke-dasharray','3 12');svg.appendChild(c);});
  host.appendChild(svg);
  const tao=document.createElement('div');tao.className='home-tao-core';
  tao.style.left=C+'px';tao.style.top=C+'px';
