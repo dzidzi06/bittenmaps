@@ -6,6 +6,9 @@ on:
     branches: ["bittenmaps-redesign"]
     paths:
       - "public/**"
+      - "solar/**"
+      - "package.json"
+      - "vite.config.ts"
       - "collect.py"
       - "collect_conviction_taoswap.py"
       - "collect_transfers_taoswap.py"
