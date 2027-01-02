@@ -132,23 +132,15 @@ const { chromium } = require('playwright');
   mobile.on('pageerror', error => errors.push('mobile: '+error.message));
   await mobile.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await mobile.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\\D/g, '')) > 0, { timeout: 30000 });
-  await mobile.locator('#tab-detail').click();
-  await mobile.locator('#subnet').selectOption('75');
-  await mobile.waitForFunction(() => Number(window.__bittenMapsDebug?.()?.nodes?.length || 0) > 0, { timeout: 30000 });
-  await mobile.locator('#toggle-panel').click();
-  await mobile.locator('#side.open').waitFor({ state: 'visible', timeout: 10000 });
+  await mobile.waitForFunction(() => document.body.classList.contains('home-view') && document.querySelectorAll('#home-planets .home-planet').length >= 100, { timeout: 30000 });
   const mobileLayout = await mobile.evaluate(() => {
-    const panel = document.querySelector('#side').getBoundingClientRect();
-    const selection = document.querySelector('#selection').getBoundingClientRect();
-    const tools = document.querySelector('.list-tools').getBoundingClientRect();
-    const list = document.querySelector('#holder-list').getBoundingClientRect();
-    const map = document.querySelector('#map').getBoundingClientRect();
-    return { panelHeight: panel.height, panelBottom: panel.bottom, viewportHeight: innerHeight, mapWidth: map.width, mapHeight: map.height, mapBottom: map.bottom, selectionBottom: selection.bottom, toolsTop: tools.top, toolsBottom: tools.bottom, listTop: list.top, position: getComputedStyle(document.querySelector('#side')).position };
+    const scene = document.querySelector('#home-scene').getBoundingClientRect();
+    const panel = document.querySelector('#home-panel').getBoundingClientRect();
+    const visible = getComputedStyle(document.querySelector('#home-panel')).display !== 'none';
+    return { viewportWidth: innerWidth, viewportHeight: innerHeight, sceneWidth: scene.width, sceneHeight: scene.height, panelWidth: panel.width, panelHeight: panel.height, visible, planets: document.querySelectorAll('#home-planets .home-planet').length };
   });
-  const expectedMobileMapHeight = Math.max(390, mobileLayout.viewportHeight - (mobileLayout.mapWidth <= 380 ? 205 : 190));
-  if (Math.abs(mobileLayout.mapHeight - expectedMobileMapHeight) > 3) throw new Error('Mobile map should respect the available viewport height: '+JSON.stringify({ actual: mobileLayout.mapHeight, expected: expectedMobileMapHeight }));
-  if (mobileLayout.panelHeight > 0.72 * mobileLayout.viewportHeight || mobileLayout.panelBottom > mobileLayout.viewportHeight + 2 || mobileLayout.mapHeight < 420 || mobileLayout.selectionBottom > mobileLayout.toolsTop + 2 || mobileLayout.toolsBottom > mobileLayout.listTop + 2) {
-    throw new Error('Mobile detail panel layout invalid: '+JSON.stringify(mobileLayout));
+  if (!mobileLayout.visible || mobileLayout.sceneWidth < mobileLayout.viewportWidth - 4 || mobileLayout.sceneHeight < 800 || mobileLayout.planets < 100) {
+    throw new Error('Mobile solar-system homepage did not fill the map area or render the subnet planets: '+JSON.stringify(mobileLayout));
   }
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
   console.log('Live TEST Worker browser test passed:', JSON.stringify({ checked, map, mobileLayout }));
