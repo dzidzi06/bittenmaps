@@ -1268,15 +1268,15 @@ function renderHomePlanets(rows){
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
  // Monde spatial étendu : cinq anneaux orbitaux, TAO fixe au centre.
- const WORLD=2200,C=1100,TAO_R=68,GAP=12;
+ const WORLD=2400,C=1200,TAO_R=68,GAP=12;
  HOME_WORLD_SIZE=WORLD;HOME_WORLD_CENTER=C;
  universe.style.width=WORLD+'px';universe.style.height=WORLD+'px';
  universe.style.left='50%';universe.style.top='53%';universe.style.marginLeft=(-WORLD/2)+'px';universe.style.marginTop=(-WORLD/2)+'px';
  const max=Math.max(1,...sorted.map(r=>Number(r.emissionValue)||0));
  const positives=sorted.map(r=>Number(r.emissionValue)).filter(v=>v>0);
  const minPositive=positives.length?Math.min(...positives):1;
- const ringCount=5,ringCounts=Array.from({length:ringCount},(_,k)=>Math.ceil((sorted.length-k)/ringCount));
- const ringRadii=[260,390,525,665,810];
+ const ringCount=7,ringCounts=Array.from({length:ringCount},(_,k)=>Math.ceil((sorted.length-k)/ringCount));
+ const ringRadii=[260,400,540,680,820,960,1100];
  const items=sorted.map((r,index)=>{
   const e=Math.max(0,Number(r.emissionValue)||0);
   const ratio=e>0?Math.log1p(e/minPositive)/Math.log1p(max/minPositive):0;
@@ -1358,7 +1358,7 @@ function renderHomePlanets(rows){
   el.innerHTML='<b>SN'+r.netuid+'</b>';
   el.title='SN'+r.netuid+' · '+priceText+' · '+emissionText;
   el.setAttribute('aria-label','Subnet '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir le subnet.');
-  el.addEventListener('click',()=>{if(!homeSuppressClick)openHomeSubnet(r.netuid);});host.appendChild(el);
+  el.addEventListener('click',()=>{if(!homeSuppressClick)openHomeSubnet(r.netuid);});tracks[item.ring].appendChild(el);
  });
  const fitScale=scene.clientWidth<=600?Math.min(.82,scene.clientWidth*1.32/WORLD,scene.clientHeight*1.12/WORLD):Math.min(1.02,scene.clientWidth*1.32/WORLD,scene.clientHeight*1.12/WORLD);
  resetHomeCamera(fitScale);setupHomeNavigation();startHomeMotion();
