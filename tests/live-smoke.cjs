@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
     canvas: !!document.querySelector('#solar-react-root canvas'),
     title: document.querySelector('.solar-caption h1')?.textContent.trim() || '',
     planetCount: document.querySelector('.solar-caption small')?.textContent.trim() || '',
-    taoCore: !!document.querySelector('.tao-core'),
+    taoCore: /TAO · SOLAR CORE/.test(document.querySelector('.solar-price')?.textContent || ''),
     header: document.querySelector('.solar-brand')?.textContent || ''
   }));
   if (!solarHome.visible || !solarHome.canvas || !/Alpha Galaxy/i.test(solarHome.title) || !/24 planètes/.test(solarHome.planetCount) || !solarHome.taoCore || !/BittenMaps/.test(solarHome.header)) throw new Error('Immersive TAO solar system did not render correctly: '+JSON.stringify(solarHome));
@@ -141,7 +141,7 @@ const { chromium } = require('playwright');
     const scene = document.querySelector('#home-scene').getBoundingClientRect();
     const panel = document.querySelector('#home-panel').getBoundingClientRect();
     const visible = getComputedStyle(document.querySelector('#home-panel')).display !== 'none';
-    return { viewportWidth: innerWidth, viewportHeight: innerHeight, sceneWidth: scene.width, sceneHeight: scene.height, panelWidth: panel.width, panelHeight: panel.height, visible, canvas: !!document.querySelector('#solar-react-root canvas'), taoCore: !!document.querySelector('.tao-core'), planetCount: document.querySelector('.solar-caption small')?.textContent.trim() || '' };
+    return { viewportWidth: innerWidth, viewportHeight: innerHeight, sceneWidth: scene.width, sceneHeight: scene.height, panelWidth: panel.width, panelHeight: panel.height, visible, canvas: !!document.querySelector('#solar-react-root canvas'), taoCore: /TAO · SOLAR CORE/.test(document.querySelector('.solar-price')?.textContent || ''), planetCount: document.querySelector('.solar-caption small')?.textContent.trim() || '' };
   });
   if (!mobileLayout.visible || mobileLayout.sceneWidth < mobileLayout.viewportWidth - 4 || mobileLayout.sceneHeight < 620 || !mobileLayout.canvas || !mobileLayout.taoCore || !/24 planètes/.test(mobileLayout.planetCount)) {
     throw new Error('Mobile solar-system homepage did not fill the map area or render the TAO system: '+JSON.stringify(mobileLayout));
