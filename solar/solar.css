@@ -1,1 +1,26 @@
 #solar-react-root{position:absolute;inset:0;z-index:2}.solar-root{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#17102c,#080b1b 48%,#02040b);color:#f5f2eb;font-family:Inter,system-ui,sans-serif}.solar-root canvas{position:absolute;inset:0}.solar-header{position:absolute;z-index:5;left:28px;right:28px;top:24px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}.solar-brand{display:flex;align-items:center;gap:12px}.solar-brand>span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#ffe4a0,#f38b22 70%,#7d310f);color:#271105;font-size:25px;font-weight:800;box-shadow:0 0 24px #e98a3b66}.solar-brand b,.solar-brand small,.solar-price small{display:block}.solar-brand b{font-size:19px}.solar-brand small,.solar-price small{font-size:9px;letter-spacing:.2em;color:#9da6c2}.solar-price{text-align:right}.solar-price b{display:block;margin-top:4px}.solar-caption{position:absolute;z-index:5;left:32px;top:28%;max-width:290px;pointer-events:none;text-shadow:0 2px 24px #000}.solar-caption>span{font-size:9px;letter-spacing:.24em;color:#c69b6b}.solar-caption h1{font-size:clamp(28px,3.8vw,52px);line-height:1.02;letter-spacing:-.055em;margin:12px 0}.solar-caption h1 em{font-style:normal;color:#e8b76e}.solar-caption p{color:#b4bbd0;font-size:12px;max-width:220px}.solar-caption>small{font-size:10px;color:#8f9ab6}.tao-core{width:125px;height:125px;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:50%;color:#351707;background:radial-gradient(circle at 38% 30%,#fff5b9,#ffc44d 28%,#ed7a18 65%,#8d2b0d);box-shadow:0 0 32px 12px #f7a43c88,0 0 88px 35px #f0782380,inset -12px -15px 25px #64220a88}.tao-core strong{font-size:43px;line-height:.9}.tao-core b{font-size:18px;letter-spacing:.16em}.tao-core small{font-size:8px;font-weight:700;letter-spacing:.08em}.planet-label{padding:4px 8px;border-radius:20px;background:#07101bd9;border:1px solid #9db8df55;color:#eaf1ff;font-size:9px;white-space:nowrap;box-shadow:0 4px 18px #0009}.solar-detail{position:absolute;z-index:8;right:26px;top:50%;transform:translateY(-50%);width:min(310px,calc(100% - 32px));padding:22px;border:1px solid #d5b17d55;border-radius:18px;background:#101a2bef;box-shadow:0 18px 70px #000a}.solar-detail>button{float:right;background:#ffffff16;color:white;border:0;font-size:22px}.solar-detail>small{color:#e4b979;letter-spacing:.16em}.solar-detail h2{font-size:27px;margin:8px 0}.solar-bottom{position:absolute;z-index:5;left:28px;right:28px;bottom:22px;display:flex;justify-content:space-between;align-items:center;color:#8e9bb8;font-size:9px;letter-spacing:.14em}.solar-bottom button{border:1px solid #c5a16b66;border-radius:20px;background:#12182b99;color:#e7c48f;padding:8px 13px;font-size:9px}@media(max-width:700px){.solar-header{left:15px;right:15px;top:14px}.solar-brand>span{width:34px;height:34px}.solar-caption{left:18px;top:17%;max-width:220px}.solar-caption h1{font-size:31px}.tao-core{width:100px;height:100px}.tao-core strong{font-size:34px}.solar-bottom{left:12px;right:12px;bottom:12px;font-size:7px}.solar-bottom>span:nth-child(2){display:none}.solar-detail{top:auto;bottom:55px;right:10px;transform:none;width:calc(100% - 20px);padding:16px}}
+/* Home solar scene: let the 3D system become the page's main content */
+#solar-react-root{position:absolute!important;inset:0!important;width:100%;height:100%;z-index:4}
+.solar-root{position:absolute!important;inset:0!important;width:100%;height:100%;min-height:100%;overflow:hidden}
+.solar-root>.solar-header,.solar-root>.solar-caption,.solar-root>.solar-bottom{display:none!important}
+.solar-root canvas{width:100%!important;height:100%!important;display:block}
+.planet-label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:86px;max-width:86px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff;text-align:center;text-shadow:0 1px 5px #000,0 0 9px #000;font-size:10px;font-weight:800;line-height:1.05;white-space:normal;overflow:hidden}
+.planet-label b{font-size:10px;color:#fff}
+.planet-label small{display:block;max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px;font-weight:750;color:#fff}
+.tao-core{width:148px;height:148px;border:1px solid #ffe4a8aa}
+.tao-core strong{font-family:Georgia,serif;font-size:82px;line-height:1;color:#351707;text-shadow:0 2px 3px #fff4}
+.tao-core b{font-size:15px;letter-spacing:.2em}
+@media(max-width:760px){
+  #home-panel{height:calc(100dvh - 245px)!important;min-height:560px!important}
+  .home-scene{height:calc(100dvh - 245px)!important;min-height:560px!important;max-height:none!important}
+  .solar-root{min-height:560px}
+  .tao-core{width:116px;height:116px}
+  .tao-core strong{font-size:66px}
+  .planet-label{width:66px;max-width:66px;font-size:9px}
+  .planet-label b{font-size:9px}
+  .planet-label small{max-width:62px;font-size:7px}
+}
+@media(max-width:420px){
+  #home-panel{height:calc(100dvh - 235px)!important;min-height:520px!important}
+  .home-scene{height:calc(100dvh - 235px)!important;min-height:520px!important}
+}
