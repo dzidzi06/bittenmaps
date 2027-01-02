@@ -1303,7 +1303,7 @@ function renderHomePlanets(rows){
  // Déplace le cluster vers le centre et dimensionne le cadrage sur son emprise réelle.
  const extent=Math.max(520,...items.map(p=>Math.hypot(p.x-C,p.y-C)+p.radius))+30;
  const scaleFactor=Math.min(1,690/extent);
- items.forEach(p=>{p.x=C+(p.x-C)*scaleFactor;p.y=C+(p.y-C)*scaleFactor;p.radius*=scaleFactor;});
+ items.forEach(p=>{p.x=C+(p.x-C)*scaleFactor;p.y=C+(p.y-C)*scaleFactor;p.baseX=p.x;p.baseY=p.y;p.radius*=scaleFactor;});
  homeMotionItems=items;
  // Traits radiaux discrets : ils matérialisent l'appartenance au réseau, pas des transferts inventés.
  const ns='http://www.w3.org/2000/svg';
