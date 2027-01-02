@@ -425,22 +425,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 .home-tao-core:before{content:"";position:absolute;inset:-17px;border:1px solid rgba(255,202,103,.42);border-radius:50%;box-shadow:0 0 18px rgba(255,171,56,.2);pointer-events:none}
 @media(max-width:760px){.home-planet b{font-size:9px}.home-planet small{font-size:7px}.home-planet .home-emission{display:none}.home-tao-core{width:128px;height:128px}.home-tao-core strong{font-size:36px}.home-tao-core b{font-size:17px}}
 
-
-
-/* Restore the proven radial bubble layout as the full-screen home map. */
-body.home-view #home-panel{height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#030611!important}
-body.home-view .home-scene{height:calc(100dvh - 205px)!important;min-height:680px!important;max-height:none!important;width:100%!important;margin:0!important;border-radius:0!important;overflow:hidden!important;background:radial-gradient(ellipse at 50% 48%,rgba(28,38,76,.38),transparent 64%),#030611!important}
-body.home-view .home-intro,body.home-view .home-summary,body.home-view .home-bottom,body.home-view .home-status{display:none!important}
-body.home-view .home-camera{top:12px!important;right:12px!important;left:auto!important;bottom:auto!important}
-body.home-view .home-universe{top:50%!important}
-body.home-view .home-tao-sun{display:grid!important}
-body.home-view .home-orbit{display:block!important}
-@media(max-width:760px){
- body.home-view .home-scene{height:calc(100dvh - 190px)!important;min-height:660px!important}
- body.home-view .home-camera{top:8px!important;right:8px!important}
-}
-
-</style><!-- holder-detail-ranking-separation --><meta name="bittenmaps-test-revision" content="solar-hero-expanded" />
+#home-panel{min-height:calc(100vh - 90px);height:calc(100vh - 90px);border:0;border-radius:0;margin:0;background:#030611}.home-scene{height:100%;min-height:0;background:#030611}.home-scene:has(#solar-react-root)>:not(#solar-react-root){display:none!important}#solar-react-root{position:absolute;inset:0;z-index:3}
+</style><!-- holder-detail-ranking-separation --><meta name="bittenmaps-test-revision" content="solar-hero-expanded" /><link rel="stylesheet" href="/solar-app/assets/solar.css" />
 </head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
@@ -450,6 +436,7 @@ body.home-view .home-orbit{display:block!important}
 
 <section id="home-panel" aria-label="Cluster du réseau Bittensor">
  <div class="home-scene" id="home-scene" aria-label="Carte en cluster interactive des subnets Bittensor">
+  <div id="solar-react-root" aria-label="Système solaire immersif BittenMaps"></div>
   <div class="home-universe" id="home-universe">
    <div class="home-starfield" aria-hidden="true"></div>
    <div id="home-orbits" aria-hidden="true"></div>
@@ -1610,6 +1597,6 @@ $('tab-gamma').onclick=showGamma;
 $('gamma-refresh').onclick=()=>loadGamma(true).catch(e=>console.warn(e));
 document.querySelectorAll('[data-gamma-period]').forEach(button=>button.addEventListener('click',()=>{gammaPeriod=button.dataset.gammaPeriod;document.querySelectorAll('[data-gamma-period]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});gammaSelectedEdge=null;renderGamma();}));
 document.querySelectorAll('[data-gamma-kind]').forEach(button=>button.addEventListener('click',()=>{gammaKind=button.dataset.gammaKind;document.querySelectorAll('[data-gamma-kind]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});gammaSelectedEdge=null;renderGamma();}));
-</script><!-- TEST deploy validation marker -->
+</script><script type="module" src="/solar-app/solar.js"></script><!-- TEST deploy validation marker -->
 </body>
 </html>
