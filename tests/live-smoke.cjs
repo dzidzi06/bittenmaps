@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\D/g, '')) > 0, { timeout: 30000 });
   await page.waitForFunction(() => document.body.classList.contains('home-view') && document.querySelectorAll('#home-planets .home-planet').length > 0, { timeout: 30000 });
   const solarHome = await page.evaluate(() => ({
@@ -130,7 +130,7 @@ const { chromium } = require('playwright');
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   mobile.on('pageerror', error => errors.push('mobile: '+error.message));
-  await mobile.goto(base, { waitUntil: 'networkidle', timeout: 60000 });
+  await mobile.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await mobile.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\\D/g, '')) > 0, { timeout: 30000 });
   await mobile.locator('#tab-detail').click();
   await mobile.locator('#subnet').selectOption('75');
