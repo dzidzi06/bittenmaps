@@ -29,6 +29,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: bittenmaps-redesign
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build React Three Fiber solar homepage
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
