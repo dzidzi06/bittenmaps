@@ -1268,7 +1268,7 @@ function renderHomePlanets(rows){
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
  // Monde spatial étendu : cinq anneaux orbitaux, TAO fixe au centre.
- const WORLD=2400,C=1200,TAO_R=68,GAP=12;
+ const WORLD=3000,C=1500,TAO_R=76,GAP=18;
  HOME_WORLD_SIZE=WORLD;HOME_WORLD_CENTER=C;
  universe.style.width=WORLD+'px';universe.style.height=WORLD+'px';
  universe.style.left='50%';universe.style.top='53%';universe.style.marginLeft=(-WORLD/2)+'px';universe.style.marginTop=(-WORLD/2)+'px';
@@ -1276,28 +1276,24 @@ function renderHomePlanets(rows){
  const positives=sorted.map(r=>Number(r.emissionValue)).filter(v=>v>0);
  const minPositive=positives.length?Math.min(...positives):1;
  const ringCount=7,ringCounts=Array.from({length:ringCount},(_,k)=>Math.ceil((sorted.length-k)/ringCount));
- const ringRadii=[260,400,540,680,820,960,1100];
+ const ringRadii=[420,565,710,855,1000,1145,1290];
  const items=sorted.map((r,index)=>{
   const e=Math.max(0,Number(r.emissionValue)||0);
   const ratio=e>0?Math.log1p(e/minPositive)/Math.log1p(max/minPositive):0;
-  const radius=25+Math.pow(Math.max(0,Math.min(1,ratio)),.68)*31;
+  const radius=18+Math.pow(Math.max(0,Math.min(1,ratio)),.68)*20;
   const ring=index%ringCount,slot=Math.floor(index/ringCount),count=ringCounts[ring];
   const angle=(slot/count)*Math.PI*2+ring*.31;
   const orbit=ringRadii[ring],x=C+Math.cos(angle)*orbit,y=C+Math.sin(angle)*orbit;
   return {r,radius,x,y,baseX:x,baseY:y,vx:0,vy:0,index,angle,ring,orbit};
  });
  // Anneaux dessinés séparément ; chaque anneau tourne lentement dans son propre sens.
- const orbitSvgNS='http://www.w3.org/2000/orbitSvg';
- const orbitSvg=document.createElementNS(orbitSvgNS,'orbitSvg');
+ const orbitSvgNS='http://www.w3.org/2000/svg';
+ const orbitSvg=document.createElementNS(orbitSvgNS,'svg');
  orbitSvg.setAttribute('viewBox','0 0 '+WORLD+' '+WORLD);orbitSvg.setAttribute('width',WORLD);orbitSvg.setAttribute('height',WORLD);
  orbitSvg.setAttribute('aria-hidden','true');orbitSvg.classList.add('home-network-links');
  ringRadii.forEach(radius=>{const c=document.createElementNS(orbitSvgNS,'circle');c.setAttribute('cx',C);c.setAttribute('cy',C);c.setAttribute('r',radius);c.setAttribute('fill','none');c.setAttribute('stroke','rgba(145,174,225,.20)');c.setAttribute('stroke-width','1.5');c.setAttribute('stroke-dasharray','3 12');orbitSvg.appendChild(c);});
  host.appendChild(orbitSvg);
- const taoCoreElement=document.createElement('div');taoCoreElement.className='home-taoCoreElement-core';
- taoCoreElement.style.left=C+'px';taoCoreElement.style.top=C+'px';
- taoCoreElement.innerHTML='<strong>τ</strong><b>TAO</b><small>Réseau</small>';
- taoCoreElement.setAttribute('aria-label','TAO, centre fixe du réseau Bittensor');host.appendChild(taoCoreElement);
- const tracks=Array.from({length:ringCount},(_,ring)=>{
+  const tracks=Array.from({length:ringCount},(_,ring)=>{
   const track=document.createElement('div');track.className='home-orbit-track home-orbit-track-'+ring;
   track.style.setProperty('--orbit-duration',(150+ring*75)+'s');
   track.style.setProperty('--orbit-direction',ring%2?'reverse':'normal');
@@ -1324,7 +1320,7 @@ function renderHomePlanets(rows){
  tao.setAttribute('aria-label','TAO, centre du réseau Bittensor');host.appendChild(tao);
  items.forEach((item,index)=>{
   const r=item.r,emission=Number(r.emissionValue),price=Number(r.price),known=Number.isFinite(emission)&&emission>0;
-  const el=document.createElement('button');el.type='button';el.className='home-planet compact';
+  const el=document.createElement('button');el.type='button';el.className='home-planet';
   el.style.setProperty('--planet',palette[index%palette.length]);
   el.style.width=(item.radius*2)+'px';el.style.height=(item.radius*2)+'px';
   el.style.left=item.x+'px';el.style.top=item.y+'px';
@@ -1355,12 +1351,12 @@ function renderHomePlanets(rows){
   el.addEventListener('pointerup',finishDrag);el.addEventListener('pointercancel',finishDrag);
   const priceText=Number.isFinite(price)&&price>0?homeFmt(price)+' τ/α':'Prix indisponible';
   const emissionText=known?homeEmissionFmt(emission)+' τ':'Émission indisponible';
-  el.innerHTML='<b>SN'+r.netuid+'</b>';
+  el.innerHTML='<b>#'+r.netuid+' '+escapeHtml(r.name||'Subnet')+'</b><small>'+priceText+'</small><span class="home-emission">Émission '+emissionText+'</span>';
   el.title='SN'+r.netuid+' · '+priceText+' · '+emissionText;
   el.setAttribute('aria-label','Subnet '+r.netuid+', prix '+priceText+', émission '+emissionText+'. Ouvrir le subnet.');
   el.addEventListener('click',()=>{if(!homeSuppressClick)openHomeSubnet(r.netuid);});tracks[item.ring].appendChild(el);
  });
- const fitScale=scene.clientWidth<=600?Math.min(.82,scene.clientWidth*1.32/WORLD,scene.clientHeight*1.12/WORLD):Math.min(1.02,scene.clientWidth*1.32/WORLD,scene.clientHeight*1.12/WORLD);
+ const fitScale=scene.clientWidth<=600?Math.min(.92,scene.clientWidth*1.72/WORLD,scene.clientHeight*1.48/WORLD):Math.min(1.12,scene.clientWidth*1.48/WORLD,scene.clientHeight*1.32/WORLD);
  resetHomeCamera(fitScale);setupHomeNavigation();startHomeMotion();
 }
 async function loadHomeSolarSystem(force=false){
