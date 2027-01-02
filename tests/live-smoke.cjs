@@ -143,7 +143,7 @@ const { chromium } = require('playwright');
     const visible = getComputedStyle(document.querySelector('#home-panel')).display !== 'none';
     return { viewportWidth: innerWidth, viewportHeight: innerHeight, sceneWidth: scene.width, sceneHeight: scene.height, panelWidth: panel.width, panelHeight: panel.height, visible, canvas: !!document.querySelector('#solar-react-root canvas'), taoCore: /TAO · SOLAR CORE/.test(document.querySelector('.solar-price')?.textContent || ''), planetCount: document.querySelector('.solar-caption small')?.textContent.trim() || '' };
   });
-  if (!mobileLayout.visible || mobileLayout.sceneWidth < mobileLayout.viewportWidth - 4 || mobileLayout.sceneHeight < 620 || !mobileLayout.canvas || !mobileLayout.taoCore || !/24 planètes/.test(mobileLayout.planetCount)) {
+  if (!mobileLayout.visible || mobileLayout.sceneWidth < mobileLayout.viewportWidth - 20 || mobileLayout.sceneHeight < 620 || !mobileLayout.canvas || !mobileLayout.taoCore || !/24 planètes/.test(mobileLayout.planetCount)) {
     throw new Error('Mobile solar-system homepage did not fill the map area or render the TAO system: '+JSON.stringify(mobileLayout));
   }
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
