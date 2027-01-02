@@ -413,6 +413,17 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 .home-orbit-track .home-planet{animation:home-planet-counter var(--orbit-duration,180s) linear infinite;transform-origin:center}
 @keyframes home-planet-counter{from{rotate:0deg}to{rotate:-360deg}}
 @media(prefers-reduced-motion:reduce){.home-orbit-track,.home-orbit-track .home-planet{animation:none!important}}
+
+/* Solar system prototype: readable planetary labels and visible luminous orbits. */
+.home-network-links circle{stroke:rgba(132,166,235,.36);stroke-width:2;filter:drop-shadow(0 0 5px rgba(109,147,255,.3))}
+.home-orbit-track .home-planet{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:5px;line-height:1.05;white-space:normal;overflow:hidden}
+.home-planet b{display:block;width:100%;font-size:clamp(8px,.72vw,11px);font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-planet small{display:block;font-size:clamp(7px,.58vw,9px);font-weight:750;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff4d7}
+.home-planet .home-emission{display:block;font-size:clamp(6px,.5vw,8px);line-height:1.1;color:#d9e8ff;white-space:nowrap}
+.home-planet:hover,.home-planet:focus-visible{z-index:10;filter:brightness(1.25) saturate(1.12);box-shadow:inset -8px -10px 15px rgba(0,0,0,.4),0 0 18px color-mix(in srgb,var(--planet),transparent 20%),0 0 38px color-mix(in srgb,var(--planet),transparent 55%)}
+.home-tao-core{background:radial-gradient(circle at 34% 27%,#fffde1 0%,#ffe47a 18%,#ffad2e 46%,#d95a12 72%,#68220e 100%);box-shadow:0 0 30px 10px rgba(255,178,54,.55),0 0 95px 34px rgba(255,117,25,.25),inset -12px -16px 25px rgba(48,20,5,.38)}
+.home-tao-core:before{content:"";position:absolute;inset:-17px;border:1px solid rgba(255,202,103,.42);border-radius:50%;box-shadow:0 0 18px rgba(255,171,56,.2);pointer-events:none}
+@media(max-width:760px){.home-planet b{font-size:9px}.home-planet small{font-size:7px}.home-planet .home-emission{display:none}.home-tao-core{width:128px;height:128px}.home-tao-core strong{font-size:36px}.home-tao-core b{font-size:17px}}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
@@ -1301,18 +1312,6 @@ function renderHomePlanets(rows){
   host.appendChild(track);return track;
  });
  homeMotionItems=items;
- // Traits radiaux discrets : ils matérialisent l'appartenance au réseau, pas des transferts inventés.
- const ns='http://www.w3.org/2000/svg';
- const svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox','0 0 '+WORLD+' '+WORLD);svg.setAttribute('width',WORLD);svg.setAttribute('height',WORLD);
- svg.setAttribute('aria-hidden','true');svg.classList.add('home-network-links');
- items.forEach(p=>{
-  const line=document.createElementNS(ns,'line');
-  line.setAttribute('x1',C);line.setAttribute('y1',C);line.setAttribute('x2',p.x);line.setAttribute('y2',p.y);
-  line.setAttribute('stroke','rgba(145,174,225,.19)');line.setAttribute('stroke-width','1.35');
-  svg.appendChild(line);
- });
- host.appendChild(svg);
  // TAO est un nœud central fixe, distinct des bulles subnet.
  const tao=document.createElement('div');tao.className='home-tao-core';
  tao.style.left=C+'px';tao.style.top=C+'px';
