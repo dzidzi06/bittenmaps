@@ -1271,10 +1271,10 @@ function renderHomePlanets(rows){
   const e=Math.max(0,Number(r.emissionValue)||0);
   const ratio=e>0?Math.log1p(e/minPositive)/Math.log1p(max/minPositive):0;
   // Taille logarithmique pour garder les petits subnets visibles sans effacer les écarts.
-  const radius=18+Math.pow(Math.max(0,Math.min(1,ratio)),.68)*48;
+  const radius=24+Math.pow(Math.max(0,Math.min(1,ratio)),.68)*60;
   const angle=index*2.399963229728653;
   const ring=TAO_R+radius+GAP+Math.sqrt(index+1)*45;
-  return {r,radius,x:C+Math.cos(angle)*ring,y:C+Math.sin(angle)*ring,vx:0,vy:0,index,angle,ring};
+  const x=C+Math.cos(angle)*ring,y=C+Math.sin(angle)*ring;return {r,radius,x,y,baseX:x,baseY:y,vx:0,vy:0,index,angle,ring};
  });
  // Simulation déterministe de type force layout : répulsion, collision et attraction radiale.
  // Pas d'orbites : les positions sont libres et les distances s'ajustent pour former un cluster compact.
@@ -1340,14 +1340,15 @@ function renderHomePlanets(rows){
    if(distance>4)homeDragMoved=true;
    if(!homeDragMoved)return;
    const rect=scene.getBoundingClientRect();
-   item.x=(event.clientX-(rect.left+rect.width/2+homeCamera.x))/homeCamera.scale+C;
-   item.y=(event.clientY-(rect.top+rect.height*.53+homeCamera.y))/homeCamera.scale+C;
+   const nextX=(event.clientX-(rect.left+rect.width/2+homeCamera.x))/homeCamera.scale+C;
+   const nextY=(event.clientY-(rect.top+rect.height*.53+homeCamera.y))/homeCamera.scale+C;
+   item.vx=(nextX-item.x)*.22;item.vy=(nextY-item.y)*.22;item.x=nextX;item.y=nextY;
    el.style.left=item.x+'px';el.style.top=item.y+'px';
    if(item.line){item.line.setAttribute('x2',item.x);item.line.setAttribute('y2',item.y);}
   });
   const finishDrag=event=>{
    if(homeDraggedItem!==item)return;
-   if(homeDragMoved){const rect=scene.getBoundingClientRect();const px=(event.clientX-(rect.left+rect.width/2+homeCamera.x))/homeCamera.scale+C,py=(event.clientY-(rect.top+rect.height*.53+homeCamera.y))/homeCamera.scale+C;item.vx=(px-item.x)*.18;item.vy=(py-item.y)*.18;homeSuppressClick=true;setTimeout(()=>{homeSuppressClick=false;},180);}
+   if(homeDragMoved){item.vx*=1.35;item.vy*=1.35;homeSuppressClick=true;setTimeout(()=>{homeSuppressClick=false;},180);}
    homeDraggedItem=null;homeDragStart=null;el.classList.remove('is-dragging');
   };
   el.addEventListener('pointerup',finishDrag);el.addEventListener('pointercancel',finishDrag);
