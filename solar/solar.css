@@ -24,3 +24,28 @@
   #home-panel{height:calc(100dvh - 235px)!important;min-height:520px!important}
   .home-scene{height:calc(100dvh - 235px)!important;min-height:520px!important}
 }
+
+/* Cinematic solar direction: keep the HTML interface legible above the 3D scene. */
+.solar-root{background:radial-gradient(ellipse at 50% 48%,#17102c 0%,#090d20 43%,#02040b 100%)}
+.solar-root>.solar-header,.solar-root>.solar-caption,.solar-root>.solar-bottom{display:flex!important}
+.solar-header{left:clamp(16px,3vw,48px);right:clamp(16px,3vw,48px);top:clamp(14px,2.4vh,30px);padding:11px 15px;border:1px solid rgba(183,198,235,.13);border-radius:16px;background:linear-gradient(110deg,rgba(5,10,23,.72),rgba(8,12,26,.28));backdrop-filter:blur(14px)}
+.solar-caption{display:block;left:clamp(18px,4vw,64px);top:34%;max-width:290px;padding:17px 19px;border:1px solid rgba(176,192,232,.12);border-radius:17px;background:linear-gradient(120deg,rgba(5,9,21,.78),rgba(5,9,21,.2));backdrop-filter:blur(9px)}
+.solar-caption h1{font-size:clamp(30px,3.2vw,48px)}
+.solar-caption p{font-size:13px;line-height:1.6}
+.solar-bottom{left:clamp(16px,3vw,48px);right:clamp(16px,3vw,48px);bottom:clamp(12px,2vh,24px);padding:10px 14px;border:1px solid rgba(183,198,235,.12);border-radius:14px;background:rgba(4,8,19,.58);backdrop-filter:blur(12px)}
+.planet-label{padding:5px 8px;border:1px solid rgba(185,205,245,.25);border-radius:10px;background:linear-gradient(145deg,rgba(7,13,28,.88),rgba(7,13,28,.54));box-shadow:0 5px 22px rgba(0,0,0,.42);text-shadow:0 1px 5px #000;white-space:nowrap}
+.planet-label b{font-size:10px;letter-spacing:.04em;color:#f5e8d2}
+.planet-label small{font-size:8px;color:#c5d0e7}
+@media(max-width:760px){
+ .solar-header{left:9px;right:9px;top:8px;padding:7px 9px}
+ .solar-caption{left:10px;top:17%;max-width:190px;padding:10px 12px}
+ .solar-caption h1{font-size:25px;margin:6px 0}
+ .solar-caption p{font-size:10px;margin:5px 0}
+ .solar-caption>span{font-size:7px}
+ .solar-bottom{left:8px;right:8px;bottom:8px;padding:7px 9px}
+ .solar-bottom>span:nth-child(2){display:none}
+ .solar-brand b{font-size:15px}
+ .solar-brand small,.solar-price small{font-size:7px}
+ .solar-price b{font-size:10px}
+ .planet-label{padding:3px 5px}
+}
