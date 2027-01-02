@@ -1293,10 +1293,10 @@ function renderHomePlanets(rows){
  orbitSvg.setAttribute('aria-hidden','true');orbitSvg.classList.add('home-network-links');
  ringRadii.forEach(radius=>{const c=document.createElementNS(orbitSvgNS,'circle');c.setAttribute('cx',C);c.setAttribute('cy',C);c.setAttribute('r',radius);c.setAttribute('fill','none');c.setAttribute('stroke','rgba(145,174,225,.20)');c.setAttribute('stroke-width','1.5');c.setAttribute('stroke-dasharray','3 12');orbitSvg.appendChild(c);});
  host.appendChild(orbitSvg);
- const tao=document.createElement('div');tao.className='home-tao-core';
- tao.style.left=C+'px';tao.style.top=C+'px';
- tao.innerHTML='<strong>τ</strong><b>TAO</b><small>Réseau</small>';
- tao.setAttribute('aria-label','TAO, centre fixe du réseau Bittensor');host.appendChild(tao);
+ const taoCoreElement=document.createElement('div');taoCoreElement.className='home-taoCoreElement-core';
+ taoCoreElement.style.left=C+'px';taoCoreElement.style.top=C+'px';
+ taoCoreElement.innerHTML='<strong>τ</strong><b>TAO</b><small>Réseau</small>';
+ taoCoreElement.setAttribute('aria-label','TAO, centre fixe du réseau Bittensor');host.appendChild(taoCoreElement);
  const tracks=Array.from({length:ringCount},(_,ring)=>{
   const track=document.createElement('div');track.className='home-orbit-track home-orbit-track-'+ring;
   track.style.setProperty('--orbit-duration',(150+ring*75)+'s');
