@@ -372,6 +372,29 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 .home-planet{transform:translate(-50%,-50%);z-index:3;min-width:0!important;min-height:0!important}.home-planet{touch-action:none;cursor:grab}.home-planet.is-dragging{cursor:grabbing;z-index:8;filter:brightness(1.22);box-shadow:0 0 0 5px rgba(139,184,255,.2),0 12px 30px rgba(0,0,0,.4)}
 .home-planet b{font-size:clamp(9px,.8vw,13px);padding:2px;text-align:center}
 .home-tao-sun{display:none!important}
+
+/* Mobile home map: reclaim vertical space for subnet labels. */
+@media(max-width:760px){
+ body.home-view header{display:none!important}
+ body.home-view .toolbar{margin:4px 0 7px;gap:6px;display:flex;flex-direction:column;align-items:stretch}
+ body.home-view .tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none;padding-bottom:2px}
+ body.home-view .tabs::-webkit-scrollbar{display:none}
+ body.home-view .tabs button{flex:0 0 auto;padding:7px 10px;font-size:12px}
+ body.home-view .picker{min-width:0;width:100%;display:block}
+ body.home-view #subnet-search{padding:9px 11px;font-size:14px}
+ body.home-view #home-panel{min-height:0;border-radius:10px}
+ body.home-view .home-scene{height:calc(100dvh - 160px);min-height:680px;max-height:none}
+ body.home-view .home-intro,
+ body.home-view .home-summary,
+ body.home-view .home-bottom{display:none!important}
+ body.home-view .home-camera{left:auto;right:9px;top:9px;bottom:auto}
+ body.home-view .home-universe{top:50%!important}
+}
+@media(min-width:761px){
+ body.home-view .home-intro{display:none}
+ body.home-view .home-bottom{display:none}
+ body.home-view .home-scene{height:calc(100vh - 190px);min-height:720px}
+}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
