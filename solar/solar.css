@@ -11,9 +11,9 @@
 .tao-core strong{font-family:Georgia,serif;font-size:82px;line-height:1;color:#351707;text-shadow:0 2px 3px #fff4}
 .tao-core b{font-size:15px;letter-spacing:.2em}
 @media(max-width:760px){
-  #home-panel{height:calc(100dvh - 245px)!important;min-height:560px!important}
-  .home-scene{height:calc(100dvh - 245px)!important;min-height:560px!important;max-height:none!important}
-  .solar-root{min-height:560px}
+  #home-panel{height:calc(100dvh - 245px)!important;min-height:620px!important}
+  .home-scene{height:calc(100dvh - 245px)!important;min-height:620px!important;max-height:none!important}
+  .solar-root{min-height:620px}
   .tao-core{width:116px;height:116px}
   .tao-core strong{font-size:66px}
   .planet-label{width:66px;max-width:66px;font-size:9px}
@@ -21,8 +21,8 @@
   .planet-label small{max-width:62px;font-size:7px}
 }
 @media(max-width:420px){
-  #home-panel{height:calc(100dvh - 235px)!important;min-height:520px!important}
-  .home-scene{height:calc(100dvh - 235px)!important;min-height:520px!important}
+  #home-panel{height:calc(100dvh - 235px)!important;min-height:620px!important}
+  .home-scene{height:calc(100dvh - 235px)!important;min-height:620px!important}
 }
 
 /* Cinematic solar direction: keep the HTML interface legible above the 3D scene. */
