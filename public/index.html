@@ -424,6 +424,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 .home-tao-core{background:radial-gradient(circle at 34% 27%,#fffde1 0%,#ffe47a 18%,#ffad2e 46%,#d95a12 72%,#68220e 100%);box-shadow:0 0 30px 10px rgba(255,178,54,.55),0 0 95px 34px rgba(255,117,25,.25),inset -12px -16px 25px rgba(48,20,5,.38)}
 .home-tao-core:before{content:"";position:absolute;inset:-17px;border:1px solid rgba(255,202,103,.42);border-radius:50%;box-shadow:0 0 18px rgba(255,171,56,.2);pointer-events:none}
 @media(max-width:760px){.home-planet b{font-size:9px}.home-planet small{font-size:7px}.home-planet .home-emission{display:none}.home-tao-core{width:128px;height:128px}.home-tao-core strong{font-size:36px}.home-tao-core b{font-size:17px}}
+
+#home-panel{min-height:calc(100vh - 90px);height:calc(100vh - 90px);border:0;border-radius:0;margin:0;background:#030611}.home-scene{height:100%;min-height:0;background:#030611}.home-scene:has(#solar-react-root)>:not(#solar-react-root){display:none!important}#solar-react-root{position:absolute;inset:0;z-index:3}
 </style><!-- holder-detail-ranking-separation --></head>
 <body>
 <header><div class="brand"><div class="mark">B</div><div><h1>BittenMaps</h1><p class="subtitle">Cartographie on-chain des détenteurs Alpha · Bittensor</p></div></div></header>
@@ -433,6 +435,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.ranking-table th:
 
 <section id="home-panel" aria-label="Cluster du réseau Bittensor">
  <div class="home-scene" id="home-scene" aria-label="Carte en cluster interactive des subnets Bittensor">
+  <div id="solar-react-root" aria-label="Système solaire immersif BittenMaps"></div>
   <div class="home-universe" id="home-universe">
    <div class="home-starfield" aria-hidden="true"></div>
    <div id="home-orbits" aria-hidden="true"></div>
@@ -1593,6 +1596,6 @@ $('tab-gamma').onclick=showGamma;
 $('gamma-refresh').onclick=()=>loadGamma(true).catch(e=>console.warn(e));
 document.querySelectorAll('[data-gamma-period]').forEach(button=>button.addEventListener('click',()=>{gammaPeriod=button.dataset.gammaPeriod;document.querySelectorAll('[data-gamma-period]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});gammaSelectedEdge=null;renderGamma();}));
 document.querySelectorAll('[data-gamma-kind]').forEach(button=>button.addEventListener('click',()=>{gammaKind=button.dataset.gammaKind;document.querySelectorAll('[data-gamma-kind]').forEach(item=>{const active=item===button;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active));});gammaSelectedEdge=null;renderGamma();}));
-</script><!-- TEST deploy validation marker -->
+</script><script type="module" src="/solar-app/solar.js"></script><!-- TEST deploy validation marker -->
 </body>
 </html>
