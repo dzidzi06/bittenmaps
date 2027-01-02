@@ -1219,14 +1219,14 @@ function renderHomePlanets(rows){
  const sorted=[...valid].sort((a,b)=>(Number(b.emissionValue)||0)-(Number(a.emissionValue)||0));
  $('home-top-emissions').innerHTML=sorted.slice(0,5).map(r=>'<div class="home-top-chip"><b>SN'+r.netuid+'</b><small>'+(Number(r.emissionPercent)>0?homeEmissionFmt(r.emissionPercent)+' %':'—')+'</small></div>').join('');
  $('home-status').textContent=valid.length+' subnets · données TaoSwap';
- const orbitCount=10,weights=[8,9,11,12,13,14,15,16,23,26],groups=Array.from({length:orbitCount},()=>[]);
+ const orbitCount=7,weights=[10,12,14,16,18,22,25],groups=Array.from({length:orbitCount},()=>[]);
  const weightTotal=weights.reduce((a,b)=>a+b,0),allocations=weights.map(w=>Math.floor(valid.length*w/weightTotal));
  let remaining=valid.length-allocations.reduce((a,b)=>a+b,0);
  const remainders=weights.map((w,i)=>({i,value:valid.length*w/weightTotal-allocations[i]})).sort((a,b)=>b.value-a.value);
  for(let i=0;i<remaining;i++)allocations[remainders[i].i]++;
  let cursor=0;
  allocations.forEach((count,ring)=>{groups[ring]=sorted.slice(cursor,cursor+count);cursor+=count;});
- const mobileScene=scene.clientWidth<=600,worldCenter=600,innerRadius=mobileScene?155:170,outerRadius=530;
+ const mobileScene=scene.clientWidth<=600,worldCenter=600,innerRadius=mobileScene?190:200,outerRadius=550;
  groups.forEach((group,ring)=>{
   if(!group.length)return;
   const radius=innerRadius+(outerRadius-innerRadius)*(ring/Math.max(1,orbitCount-1));
