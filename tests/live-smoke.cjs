@@ -9,16 +9,14 @@ const { chromium } = require('playwright');
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\D/g, '')) > 0, { timeout: 30000 });
   await page.waitForFunction(() => document.body.classList.contains('home-view') && document.querySelector('#solar-react-root canvas'), { timeout: 30000 });
-  await page.waitForFunction(() => /24 planètes/.test(document.querySelector('.solar-caption')?.textContent || ''), { timeout: 30000 });
   const solarHome = await page.evaluate(() => ({
     visible: getComputedStyle(document.querySelector('#home-panel')).display !== 'none',
     canvas: !!document.querySelector('#solar-react-root canvas'),
-    title: document.querySelector('.solar-caption h1')?.textContent.trim() || '',
-    planetCount: document.querySelector('.solar-caption small')?.textContent.trim() || '',
+    captionPresent: !!document.querySelector('.solar-caption'),
     taoCore: /TAO · SOLAR CORE/.test(document.querySelector('.solar-price')?.textContent || ''),
     header: document.querySelector('.solar-brand')?.textContent || ''
   }));
-  if (!solarHome.visible || !solarHome.canvas || !/Alpha Galaxy/i.test(solarHome.title) || !/24 planètes/.test(solarHome.planetCount) || !solarHome.taoCore || !/BittenMaps/.test(solarHome.header)) throw new Error('Immersive TAO solar system did not render correctly: '+JSON.stringify(solarHome));
+  if (!solarHome.visible || !solarHome.canvas || solarHome.captionPresent || !solarHome.taoCore || !/BittenMaps/.test(solarHome.header)) throw new Error('Immersive TAO solar system did not render correctly: '+JSON.stringify(solarHome));
   await page.locator('#tab-gated-flow').click();
   await page.locator('#gated-panel h2').getByText(/Projection multi-périodes/).waitFor({ timeout: 10000 });
   await page.waitForFunction(() => document.querySelectorAll('#gated-rows .gated-chart-row').length > 0, { timeout: 30000 });
@@ -136,14 +134,13 @@ const { chromium } = require('playwright');
   await mobile.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await mobile.waitForFunction(() => Number(document.querySelector('#stat-subnets')?.textContent.replace(/\\D/g, '')) > 0, { timeout: 30000 });
   await mobile.waitForFunction(() => document.body.classList.contains('home-view') && document.querySelector('#solar-react-root canvas'), { timeout: 30000 });
-  await mobile.waitForFunction(() => /24 planètes/.test(document.querySelector('.solar-caption')?.textContent || ''), { timeout: 30000 });
   const mobileLayout = await mobile.evaluate(() => {
     const scene = document.querySelector('#home-scene').getBoundingClientRect();
     const panel = document.querySelector('#home-panel').getBoundingClientRect();
     const visible = getComputedStyle(document.querySelector('#home-panel')).display !== 'none';
-    return { viewportWidth: innerWidth, viewportHeight: innerHeight, sceneWidth: scene.width, sceneHeight: scene.height, panelWidth: panel.width, panelHeight: panel.height, visible, canvas: !!document.querySelector('#solar-react-root canvas'), taoCore: /TAO · SOLAR CORE/.test(document.querySelector('.solar-price')?.textContent || ''), planetCount: document.querySelector('.solar-caption small')?.textContent.trim() || '' };
+    return { viewportWidth: innerWidth, viewportHeight: innerHeight, sceneWidth: scene.width, sceneHeight: scene.height, panelWidth: panel.width, panelHeight: panel.height, visible, canvas: !!document.querySelector('#solar-react-root canvas'), taoCore: /TAO · SOLAR CORE/.test(document.querySelector('.solar-price')?.textContent || ''), captionPresent: !!document.querySelector('.solar-caption') };
   });
-  if (!mobileLayout.visible || mobileLayout.sceneWidth < mobileLayout.viewportWidth - 20 || mobileLayout.sceneHeight < 620 || !mobileLayout.canvas || !mobileLayout.taoCore || !/24 planètes/.test(mobileLayout.planetCount)) {
+  if (!mobileLayout.visible || mobileLayout.sceneWidth < mobileLayout.viewportWidth - 20 || mobileLayout.sceneHeight < 620 || !mobileLayout.canvas || !mobileLayout.taoCore || mobileLayout.captionPresent) {
     throw new Error('Mobile solar-system homepage did not fill the map area or render the TAO system: '+JSON.stringify(mobileLayout));
   }
   if (errors.length) throw new Error('Live browser JavaScript errors: ' + errors.join(' | '));
